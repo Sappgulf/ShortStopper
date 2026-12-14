@@ -18,6 +18,20 @@ try {
   const popup=await browser.newPage();
   await popup.goto(extensionOrigin+'/adapters/chrome/popup/popup.html');
   await popup.locator('#enabled:checked').waitFor({state:'attached'});
+  await popup.getByText("Blocking on 6 of 6 sites", {exact:true}).waitFor();
+  assert.equal(await popup.getByText("Strict YouTube redirect", {exact:true}).isVisible(), false);
+  await popup.getByText("Advanced blocking", {exact:true}).press("Enter");
+  assert.equal(await popup.getByText("Strict YouTube redirect", {exact:true}).isVisible(), true);
+  await popup.getByText("Advanced blocking", {exact:true}).press("Enter");
+  await popup.locator("#blockPinterestWatch").uncheck();
+  await popup.getByText("Blocking on 5 of 6 sites", {exact:true}).waitFor();
+  await popup.locator("#blockPinterestWatch").check();
+  await popup.getByText("Blocking on 6 of 6 sites", {exact:true}).waitFor();
+  if (process.env.SHORTSTOPPER_POPUP_CAPTURE) {
+    await popup.setViewportSize({width:360,height:600});
+    await popup.locator("body").screenshot({path:process.env.SHORTSTOPPER_POPUP_CAPTURE});
+  }
+
   const options=await browser.newPage();
   await options.goto(extensionOrigin+'/adapters/chrome/options/options.html');
   await options.locator('#enabled:checked').waitFor({state:'attached'});

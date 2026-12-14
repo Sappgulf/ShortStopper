@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
   color-scheme: dark;
   --bg-gradient: linear-gradient(135deg, #000000 0%, #050505 100%);
@@ -7,13 +5,13 @@
   --glass-border: rgba(255, 255, 255, 0.05);
   --glass-hover: rgba(255, 255, 255, 0.04);
   --fg: #f8fafc;
-  --muted: #64748b;
+  --muted: #a3aebd;
   --accent: #4ade80;
   /* Neon Green */
   --accent-glow: rgba(74, 222, 128, 0.2);
   --danger: #ff0055;
   --success: #4ade80;
-  --font-main: 'Inter', -apple-system, system-ui, sans-serif;
+  --font-main: system-ui, -apple-system, sans-serif;
   --radius-xl: 18px;
   --radius-lg: 12px;
   --radius-md: 8px;
@@ -27,7 +25,7 @@
 body {
   margin: 0;
   padding: 16px;
-  width: 360px;
+  width: min(360px, 100vw);
   background: var(--bg-gradient);
   color: var(--fg);
   font-family: var(--font-main);
@@ -40,7 +38,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   padding: 0 4px;
 }
 
@@ -84,7 +82,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 6px 10px;
+  min-height: 36px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
@@ -95,7 +94,6 @@ body {
 .row:hover {
   background: var(--glass-hover);
   border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-1px);
 }
 
 .row span {
@@ -316,4 +314,21 @@ input[type="checkbox"]:checked::before {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
+}
+
+.brand h1 { font: inherit; margin: 0; text-transform: none; }
+.control-summary { border: 1px solid #304438; background: #101711; border-radius: 12px; padding: 4px 8px 8px; }
+.primary-switch { border: 0; background: transparent; font-size: 15px; }
+#blockingSummary { margin: 0 10px 2px; color: #c1d5c6; font-size: 12px; }
+.site-switches { display: grid; gap: 3px; margin: 6px 0; }
+.site-switches h2 { margin: 0 2px 2px; color: var(--muted); font-size: 12px; }
+.secondary-controls { border: 1px solid #303842; border-radius: 8px; }
+.secondary-controls summary { cursor: pointer; padding: 8px 10px; }
+.secondary-body { display: grid; gap: 4px; padding: 0 8px 8px; }
+.foot { flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.btn:not(.ghost) { color: #071d10; }
+:where(summary, a, button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; }
+  .btn:hover { transform: none; }
 }

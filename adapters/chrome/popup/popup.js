@@ -34,9 +34,18 @@ const TOGGLE_IDS = [
 ];
 
 function $(id) { return document.getElementById(id); }
+let statusTimer;
 function setStatus(t) {
+  clearTimeout(statusTimer);
   $("status").textContent = t || "";
-  if (t) setTimeout(() => setStatus(""), 1200);
+  if (t) statusTimer = setTimeout(() => setStatus(""), 2500);
+}
+
+function refreshBlockingSummary(settings) {
+  const sites = TOGGLE_IDS.filter(key => key.startsWith("block") && settings[key]).length;
+  $("blockingSummary").textContent = !settings.enabled ? "Paused on all sites"
+    : sites === 0 ? "No sites selected"
+    : `Blocking on ${sites} of 6 sites`;
 }
 function norm(k) { return String(k || "").trim().toLowerCase(); }
 
@@ -52,8 +61,8 @@ async function sendToTab(tabId, msg) {
 
 async function loadCounter() {
   const res = await sendRuntimeMessage({ type: "ns.getTotals" });
-  const total = res?.blockedTotal ?? 0;
-  $("counterTag").textContent = `${total} blocked today`;
+  const total = res?.blockedTotal;
+  $("counterTag").textContent = Number.isFinite(total) ? `${total} blocked today` : "Count unavailable";
 }
 
 async function ensureAdblockPermission() {
@@ -122,7 +131,7 @@ async function refreshAdblockInsights(tabId, settings) {
   if (!enableBtn || !refreshBtn || !note || !totalNode || !videoNode || !videoLabel) return;
 
   const insightsOn = !!settings.adblockInsights;
-  const adblockOn = !!settings.adBlockEnabled;
+  const adblockOn = !!settings.enabled && !!settings.adBlockEnabled;
   const hasPerm = await hasInsightsPermission();
 
   enableBtn.style.display = insightsOn && hasPerm ? "none" : "";
@@ -181,11 +190,12 @@ async function refreshAdblockInsights(tabId, settings) {
 }
 
 (async function init() {
-  await loadCounter();
+  void loadCounter();
 
   const settings = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
 
   for (const id of TOGGLE_IDS) $(id).checked = !!settings[id];
+  refreshBlockingSummary(settings);
 
   const tab = await getActiveTab();
   const tabId = tab?.id;
@@ -263,13 +273,21 @@ async function refreshAdblockInsights(tabId, settings) {
         }
       }
 
-      settings[id] = $(id).checked;
-      await setSync({ [id]: settings[id] });
+      const value = $(id).checked;
+      try {
+        await setSync({ [id]: value });
+      } catch {
+        $(id).checked = settings[id];
+        setStatus("Couldn’t save. Try again.");
+        return;
+      }
+      settings[id] = value;
+      refreshBlockingSummary(settings);
       setStatus("Saved");
       if (tabId) await sendToTab(tabId, { type: "ns.reapply" });
       await loadCounter();
 
-      if (id === "adBlockEnabled" || id === "adblockInsights") {
+      if (id === "enabled" || id === "adBlockEnabled" || id === "adblockInsights") {
         await refreshAdblockInsights(tabId, settings);
         setTimeout(() => refreshAdblockInsights(tabId, settings), 350);
       }
@@ -338,5 +356,8 @@ async function refreshAdblockInsights(tabId, settings) {
     await refreshAdblockInsights(tabId, settings);
   });
 
+  $("enabled").disabled = false;
   await refreshAdblockInsights(tabId, settings);
-})();
+})().catch(() => {
+  $("blockingSummary").textContent = "Couldn’t load settings. Close and reopen ShortStopper.";
+});

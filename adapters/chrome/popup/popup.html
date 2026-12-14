@@ -4,9 +4,6 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="popup.css" />
   <title>ShortStopper</title>
 </head>
@@ -14,18 +11,106 @@
 <body>
   <header class="top">
     <div class="brand">
-      <img src="../../../assets/icon16.png" class="logo-mini" />
-      <span>ShortStopper</span>
+      <img src="../../../assets/icon16.png" class="logo-mini" alt="" />
+      <h1>ShortStopper</h1>
     </div>
-    <div class="tag" id="counterTag">0 BLOCKED TODAY</div>
+    <div class="tag" id="counterTag">Loading count…</div>
   </header>
 
   <main class="card">
+    <section class="control-summary" aria-label="Blocking status">
+      <label class="row primary-switch">
+        <span>Short-form blocking</span>
+        <input id="enabled" type="checkbox" disabled />
+      </label>
+      <p id="blockingSummary" role="status">Loading settings…</p>
+    </section>
+
+    <section class="site-switches" aria-labelledby="supportedSites">
+      <h2 id="supportedSites">Sites</h2>
+      <label class="row">
+        <span>YouTube Shorts</span>
+        <input id="blockYouTubeShorts" type="checkbox" />
+      </label>
+      <label class="row">
+        <span>Instagram Reels</span>
+        <input id="blockInstagramReels" type="checkbox" />
+      </label>
+      <label class="row">
+        <span>Facebook Reels</span>
+        <input id="blockFacebookReels" type="checkbox" />
+      </label>
+      <label class="row">
+        <span>TikTok</span>
+        <input id="blockTikTok" type="checkbox" />
+      </label>
+      <label class="row">
+        <span>Snapchat Spotlight</span>
+        <input id="blockSnapchatSpotlight" type="checkbox" />
+      </label>
+      <label class="row">
+        <span>Pinterest Watch</span>
+        <input id="blockPinterestWatch" type="checkbox" />
+      </label>
+    </section>
+
+    <details class="secondary-controls">
+      <summary>Advanced blocking</summary>
+      <div class="secondary-body">
+
     <label class="row">
-      <span>Enabled</span>
-      <input id="enabled" type="checkbox" />
+      <span>Allowlist mode (YouTube only)</span>
+      <input id="whitelistMode" type="checkbox" />
     </label>
 
+    <div class="mini" id="channelSection">
+      <div class="muted">This channel (YouTube)</div>
+      <div id="channelKey" class="mono">Detecting…</div>
+
+      <div class="row2">
+        <button class="btn" id="toggleWhitelist" type="button" disabled>…</button>
+        <select id="channelMode" class="select" aria-label="Blocking for this channel" disabled>
+          <option value="both">Hide + Redirect</option>
+          <option value="hide">Hide only</option>
+          <option value="redirect">Redirect only</option>
+          <option value="off">Off on this channel</option>
+        </select>
+      </div>
+    </div>
+
+
+    <label class="row">
+      <span>Strict YouTube redirect</span>
+      <input id="strictRedirect" type="checkbox" />
+    </label>
+
+    <label class="row">
+      <span>Redirect blocked pages</span>
+      <input id="redirectShorts" type="checkbox" />
+    </label>
+
+    <label class="row">
+      <span>Hide short-form shelves (YouTube)</span>
+      <input id="hideShelves" type="checkbox" />
+    </label>
+    <label class="row">
+      <span>Hide short-form links</span>
+      <input id="hideLinks" type="checkbox" />
+    </label>
+    <label class="row">
+      <span>Hide short-form nav entries</span>
+      <input id="hideSidebarEntry" type="checkbox" />
+    </label>
+    <label class="row">
+      <span>Hide channel Shorts tab (YouTube)</span>
+      <input id="hideChannelShortsTab" type="checkbox" />
+    </label>
+
+      </div>
+    </details>
+    <details class="secondary-controls">
+      <summary>Ads and trackers</summary>
+      <div class="secondary-body">
     <label class="row">
       <span>Block ads/trackers (basic)</span>
       <input id="adBlockEnabled" type="checkbox" />
@@ -55,92 +140,14 @@
       <button class="btn" id="adblockInsightsEnable" type="button">Enable insights</button>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="mini">
-      <div class="muted small">Block short-form on</div>
-      <label class="row">
-        <span>YouTube Shorts</span>
-        <input id="blockYouTubeShorts" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Instagram Reels</span>
-        <input id="blockInstagramReels" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Facebook Reels</span>
-        <input id="blockFacebookReels" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>TikTok</span>
-        <input id="blockTikTok" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Snapchat Spotlight</span>
-        <input id="blockSnapchatSpotlight" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Pinterest Watch</span>
-        <input id="blockPinterestWatch" type="checkbox" />
-      </label>
-    </div>
-
-    <div class="divider"></div>
-
-    <label class="row">
-      <span>Allowlist mode (YouTube only)</span>
-      <input id="whitelistMode" type="checkbox" />
-    </label>
-
-    <div class="mini" id="channelSection">
-      <div class="muted">This channel (YouTube)</div>
-      <div id="channelKey" class="mono">Detecting…</div>
-
-      <div class="row2">
-        <button class="btn" id="toggleWhitelist" type="button" disabled>…</button>
-        <select id="channelMode" class="select" disabled>
-          <option value="both">Hide + Redirect</option>
-          <option value="hide">Hide only</option>
-          <option value="redirect">Redirect only</option>
-          <option value="off">Off on this channel</option>
-        </select>
       </div>
-    </div>
-
-    <div class="divider"></div>
-
-    <label class="row">
-      <span>Strict redirect (YouTube only, fastest)</span>
-      <input id="strictRedirect" type="checkbox" />
-    </label>
-
-    <label class="row">
-      <span>Redirect short-form pages → Home</span>
-      <input id="redirectShorts" type="checkbox" />
-    </label>
-
-    <label class="row">
-      <span>Hide short-form shelves (YouTube)</span>
-      <input id="hideShelves" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide short-form links</span>
-      <input id="hideLinks" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide short-form nav entries</span>
-      <input id="hideSidebarEntry" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide channel Shorts tab (YouTube)</span>
-      <input id="hideChannelShortsTab" type="checkbox" />
-    </label>
+    </details>
 
     <footer class="foot">
       <a href="#" id="openStats">Stats</a>
       <a href="#" id="openOptions">Options</a>
       <button class="linkbtn" id="resetToday" type="button">Reset today</button>
-      <span class="muted" id="status"></span>
+      <span class="muted" id="status" role="status"></span>
     </footer>
   </main>
 

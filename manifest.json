@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ShortStopper",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Block short-form video (Shorts/Reels/TikTok) with per-channel modes, whitelist mode, and local stats.",
   "action": {
     "default_title": "ShortStopper",
