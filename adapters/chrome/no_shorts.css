@@ -1,38 +1,5 @@
-/* ============================================================================
-   ShortStopper CSS - Cosmetic Filtering
-   ============================================================================
-   This CSS is ALWAYS injected on matched sites. It hides shorts content
-   immediately without waiting for JavaScript to set data attributes.
-   ============================================================================ */
-
-/* ----------------------------------------------------------------------------
-   ALWAYS HIDE: YouTube Shorts - These rules apply unconditionally
-   ---------------------------------------------------------------------------- */
-
-/* YouTube Shorts shelf on homepage */
-ytd-reel-shelf-renderer,
-ytd-rich-shelf-renderer[is-shorts],
-ytd-rich-section-renderer:has(ytd-reel-shelf-renderer),
-ytd-rich-section-renderer:has([is-shorts]) {
-  display: none !important;
-}
-
-/* Shorts items in search/feeds */
-ytd-reel-item-renderer,
-ytd-video-renderer[is-shorts],
-ytd-grid-video-renderer[is-shorts],
-ytd-rich-item-renderer[is-shorts],
-ytd-rich-item-renderer[is-shorts-grid] {
-  display: none !important;
-}
-
-/* Shorts nav links */
-a[href="/shorts"],
-a[href^="/shorts?"],
-a[href^="/feed/shorts"],
-a[title="Shorts"],
-ytd-guide-entry-renderer:has(a[href*="/shorts"]),
-ytd-mini-guide-entry-renderer:has(a[href*="/shorts"]) {
+/* ShortStopper's cosmetic rules are enabled only after settings are loaded. */
+:root[data-ns-enabled="true"][data-ns-hide-links="true"] [data-ns-hidden-link] {
   display: none !important;
 }
 
@@ -41,6 +8,7 @@ ytd-mini-guide-entry-renderer:has(a[href*="/shorts"]) {
    ---------------------------------------------------------------------------- */
 :root[data-ns-preblock="true"] {
   background: Canvas !important;
+  overflow: hidden !important;
 }
 
 :root[data-ns-preblock="true"] body {

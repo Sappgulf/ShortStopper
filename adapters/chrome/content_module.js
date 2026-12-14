@@ -269,7 +269,7 @@ function hideShortFormLinksOnce(rootEl, effective) {
     const card = cardSelector ? a.closest(cardSelector) || a : a;
     if (card.dataset.nsCounted === "1") return;
     card.dataset.nsCounted = "1";
-    card.style.setProperty("display", "none", "important");
+    card.dataset.nsHiddenLink = "";
     hiddenNow++;
   });
 
@@ -476,10 +476,11 @@ function setupClickInterception() {
   window.addEventListener(
     "click",
     (e) => {
-      if (!effective?.enabled) return;
+      if (!effective?.enabled || e.defaultPrevented || e.button !== 0 ||
+          e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-      const anchor = e.target.closest("a[href]");
-      if (!anchor) return;
+      const anchor = e.target?.closest?.("a[href]");
+      if (!anchor || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
 
       const raw = anchor.getAttribute("href") || "";
       if (!raw) return;
@@ -519,8 +520,8 @@ function setupClickInterception() {
           }
         }
 
-        // Fallback: show overlay or hard hide if already on the way
-        showBlockedOverlay(siteId);
+        if (blockGate.shouldCount(u.href)) bumpBlocked(1, effective.__statsKey || null);
+        showBlockedOverlay(siteId, u.href);
       }
     },
     true
@@ -531,19 +532,21 @@ function setupClickInterception() {
 // MAIN APPLY LOGIC
 // ============================================================================
 
-function showBlockedOverlay(siteId) {
+function showBlockedOverlay(siteId, interceptedUrl) {
   const label = getSiteConfig(siteId)?.label || "Short-form";
   showBlockOverlay({
     label,
     onBack: () => {
-      try {
-        history.back();
-      } catch {
-        location.href = `${location.origin}/`;
+      if (interceptedUrl) {
+        clearBlockOverlay();
+        return;
       }
+      const home = getSiteConfig(siteId)?.home || `${location.origin}/`;
+      if (home !== location.href && isSafeRedirectTarget(siteId, home)) location.replace(home);
     },
     onAllowOnce: () => {
       enableBypass(siteId);
+      if (interceptedUrl) location.assign(interceptedUrl);
     },
     onOptions: () => {
       sendRuntimeMessage({ type: "ns.openOptions" });

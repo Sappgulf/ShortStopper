@@ -72,6 +72,12 @@ function testShouldBlockRoute() {
 
 function testStrictRedirectRulesetGating() {
   assert.equal(
+    shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS, blockYouTubeShorts: false }),
+    false,
+    "The per-site off switch must disable the strict YouTube redirect"
+  );
+
+  assert.equal(
     shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS }),
     true,
     "Strict redirect ruleset should be enabled by default"

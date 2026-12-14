@@ -72,6 +72,7 @@ export function shouldEnableShortsRuleset(settings) {
 
   return (
     !!settings.enabled &&
+    settings.blockYouTubeShorts !== false &&
     !!settings.redirectShorts &&
     !!settings.strictRedirect &&
     !settings.whitelistMode &&
@@ -83,7 +84,7 @@ export function shouldEnableShortsRuleset(settings) {
  * @param {import("../storage/settings.js").Settings} settings
  */
 export function shouldEnableAdBlockRuleset(settings) {
-  return !!settings.adBlockEnabled;
+  return !!settings.enabled && !!settings.adBlockEnabled;
 }
 
 /**

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sappgulf/ShortStopper/archive/refs/heads/main.zip">Download ZIP</a> •
+  <a href="https://github.com/Sappgulf/ShortStopper/releases/latest">Download ZIP</a> •
   <a href="#install">Install</a> •
   <a href="#features">Features</a> •
   <a href="#privacy">Privacy</a>
@@ -33,18 +33,32 @@ ShortStopper blocks short-form video feeds across major platforms while keeping 
 
 ### Chrome (Recommended)
 
-1. [Download the ZIP](https://github.com/Sappgulf/ShortStopper/archive/refs/heads/main.zip)
-2. Unzip the downloaded file
+1. On the [latest release](https://github.com/Sappgulf/ShortStopper/releases/latest), download **ShortStopper-chrome.zip** from Assets (not the source ZIP).
+2. Unzip the file into a folder you can keep, such as Documents/ShortStopper.
 3. Open `chrome://extensions` in Chrome
 4. Enable **Developer mode** (toggle in top right)
-5. Click **Load unpacked**
-6. Select the unzipped `ShortStopper-main` folder
+5. Click **Load unpacked**.
+6. Select the extracted folder that contains `manifest.json`. Pin ShortStopper from the extensions menu to reach its pause and site controls.
 
-> **Note:** Chrome requires Developer mode for extensions not from the Web Store. This is the standard way to install unpacked extensions.
+> This is an unpacked Chrome release, not a Chrome Web Store listing. For an update, replace the files in the same unpacked folder and use **Reload** on its extension card. Then reload any site tabs that were already open.
+
+### Build and verify from source
+
+```sh
+npm ci
+npm run build
+npm test
+npm run check:build
+bash scripts/package-chrome.sh
+```
+
+To run clean-browser tests against local copies of the supported routes, use `npx playwright install chromium` and `npm run test:browser`. No login or personal browser data is needed.
+
+The package carries a generated, self-contained content script so Chrome does not need to load extension modules through the page. The build dependency is not part of the installed extension.
 
 ### Safari (macOS)
 
-Requires Xcode (Safari Web Extension converter is bundled with Xcode).
+Safari conversion is a developer workflow, not a verified consumer installer. It requires Xcode and has not been verified as part of the Chrome release.
 
 1. Run `scripts/package-safari-macos.sh`
 2. Open the generated Xcode project at `dist/safari-macos/project/ShortStopperSafari/ShortStopperSafari.xcodeproj` if you want to sign/run it
@@ -60,7 +74,7 @@ Optional bundle ID override:
 
 ### Core blocking
 - **Smart route detection** — Blocks short-form feeds while allowing normal watch pages, search results, and profiles
-- **Overlay-first blocking** — Prevents redirect loops and keeps SPA navigation stable
+- **Route-aware blocking** — Converts YouTube Shorts to ordinary watch pages, redirects blocked feeds, and offers a blocking dialog where redirecting is inappropriate
 - **Per-site toggles** — Enable/disable blocking for each platform individually
 
 ### YouTube extras

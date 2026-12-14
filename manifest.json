@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ShortStopper",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "Block short-form video (Shorts/Reels/TikTok) with per-channel modes, whitelist mode, and local stats.",
   "action": {
     "default_title": "ShortStopper",
@@ -89,67 +89,21 @@
     "rule_resources": [
       {
         "id": "shorts_redirect",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/shorts_redirect.json"
       },
       {
         "id": "basic_block",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/basic_block.json"
       },
       {
         "id": "cosmetic_block",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/cosmetic_block.json"
       }
     ]
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "adapters/chrome/content_module.js",
-        "adapters/chrome/storage.js",
-        "storage/settings.js",
-        "storage/stats.js",
-        "runtime/channel.js",
-        "runtime/navigation.js",
-        "runtime/route_cache.js",
-        "runtime/session_state.js",
-        "runtime/debug.js",
-        "policy/decision.js",
-        "policy/route_policy.js",
-        "policy/shortform.js",
-        "policy/shorts.js",
-        "policy/settings_policy.js",
-        "ui/overlay.js",
-        "ui/page_visibility.js",
-        "ui/root_flags.js",
-        "platform/chrome.js",
-        "platform/messages.js"
-      ],
-      "matches": [
-        "https://www.youtube.com/*",
-        "https://m.youtube.com/*",
-        "https://youtube.com/*",
-        "https://www.instagram.com/*",
-        "https://m.instagram.com/*",
-        "https://instagram.com/*",
-        "https://www.facebook.com/*",
-        "https://m.facebook.com/*",
-        "https://facebook.com/*",
-        "https://www.tiktok.com/*",
-        "https://m.tiktok.com/*",
-        "https://tiktok.com/*",
-        "https://www.snapchat.com/*",
-        "https://m.snapchat.com/*",
-        "https://snapchat.com/*",
-        "https://www.pinterest.com/*",
-        "https://m.pinterest.com/*",
-        "https://pinterest.com/*"
-      ],
-      "use_dynamic_url": true
-    }
-  ],
   "content_scripts": [
     {
       "matches": [
@@ -174,10 +128,11 @@
       ],
       "run_at": "document_start",
       "css": [
-        "adapters/chrome/no_shorts.css"
+        "adapters/chrome/no_shorts.css",
+        "adapters/chrome/block-overlay.css"
       ],
       "js": [
-        "adapters/chrome/content.js"
+        "adapters/chrome/generated/content.js"
       ]
     }
   ],
