@@ -1,172 +1,66 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="ShortStopper blocks Shorts and Reels without breaking normal browsing." />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <title>ShortStopper - Block Shorts and Reels</title>
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="assets/icon48.png" sizes="48x48" />
-  <link rel="icon" href="assets/icon128.png" sizes="128x128" />
-  <link rel="apple-touch-icon" href="assets/icon128.png" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ShortStopper is a desktop Chrome extension that blocks short-form feeds and leaves ordinary browsing alone.">
+  <meta name="theme-color" content="#101411">
+  <meta property="og:title" content="ShortStopper">
+  <meta property="og:description" content="Keep the videos. Skip the short-form feed.">
+  <meta property="og:image" content="https://austinmadeit.com/og/shortstopper.jpg">
+  <link rel="canonical" href="https://short-stopper.vercel.app/">
+  <link rel="icon" href="/assets/icon48.png" sizes="48x48">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+  <title>ShortStopper · Block short-form feeds</title>
 </head>
-
 <body>
-  <header class="nav">
-    <div class="brand">
-      <img src="assets/logo.png" alt="ShortStopper logo" class="brand-logo" />
-      <div class="brand-title">ShortStopper</div>
-    </div>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#tactics">Tactical Advantage</a>
-      <a href="#missions">Deploy</a>
-      <a href="#intelligence">Intel Briefing</a>
-    </nav>
-    <div class="nav-cta">
-      <a class="btn primary" href="#missions">Join the Resistance</a>
-    </div>
+  <a class="skip" href="#top">Skip to content</a>
+  <header class="site-head wrap">
+    <a href="#top" class="brand"><img src="/assets/icon48.png" alt="" width="28" height="28">ShortStopper</a>
+    <nav aria-label="Main"><a href="#missions">Install</a><a href="#intelligence">FAQ</a><a href="https://github.com/Sappgulf/ShortStopper">Source</a></nav>
   </header>
-
-  <main>
-    <section class="hero" id="top">
-      <div class="hero-copy">
-        <div class="eyebrow">ANTIDOTE FOR THE INFINITE SCROLL</div>
-        <h1>STOP THE<br>BRAIN ROT.</h1>
-        <p class="subtitle">The algorithm wants your attention. We're here to take it back by force.</p>
-        <div class="cta-row">
-          <a class="btn primary" data-link="zip" data-label="Download Extension (ZIP)"
-            data-disabled-label="Download coming soon" href="bin/shortstopper.zip">Liberate Your Browser (ZIP)</a>
-        </div>
-        <div class="cta-row secondary">
-          <span class="note">Warning: Contains high-potency focus-enhancing code.</span>
-        </div>
+  <main class="wrap" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="label">Desktop Chrome extension</p>
+        <h1 id="hero-title">Keep the videos.<br>Skip the feed.</h1>
+        <p class="lede">Block short-form feeds without giving up normal videos, search, and profiles. Pick the sites you want to block.</p>
+        <div class="hero-actions"><a href="/download" class="primary">Download for Chrome</a><a href="#missions" class="text-link">See install steps</a></div>
+        <p class="download-note">Version 1.5.1 · ZIP · Requires “Load unpacked”</p>
       </div>
-      <div class="hero-visual">
-        <img src="assets/slop_vs_shortstopper.png" alt="Your Brain on Slop vs Your Brain on ShortStopper"
-          class="meme-image" />
-      </div>
+      <figure class="hero-shot">
+        <img src="/assets/shortstopper-popup.webp" width="360" height="558" alt="ShortStopper’s toolbar with a main switch and individual controls for six sites.">
+        <figcaption>The ShortStopper toolbar in Chromium</figcaption>
+      </figure>
     </section>
 
-    <div class="caution-banner">
-      <span class="glitch">LIVE FEED: SLOP INTERCEPTED. DOPAMINE TRAP NEUTRALIZED.</span>
-    </div>
-
-    <section class="section" id="tactics">
-      <div class="section-head">
-        <h2>Tactical Advantages</h2>
-        <p>ShortStopper uses advanced interception techniques to keep you from falling into the dopamine abyss.</p>
-      </div>
-      <div class="feature-grid">
-        <article class="feature-card">
-          <div class="icon">🚫</div>
-          <h3>SPA Signal Jamming</h3>
-          <p>We hijack clicks *before* the browser even thinks about loading a Short. No loops, no lag, no slop.</p>
-        </article>
-        <article class="feature-card">
-          <div class="icon">🛡️</div>
-          <h3>Immediate Quarantine</h3>
-          <p>ShortStopper sends YouTube Shorts to the regular video player and blocks short-form feeds without taking away ordinary videos, searches, or profiles.</p>
-        </article>
-        <article class="feature-card">
-          <div class="icon">🔍</div>
-          <h3>Slop Filter 5000</h3>
-          <p>Aggressive CSS purging hides Reels, Shorts, and Spotlight shelves before they can rot your retinas.</p>
-        </article>
-        <article class="feature-card">
-          <div class="icon">🤐</div>
-          <h3>Zero Data Leakage</h3>
-          <p>Everything stays local. The algorithm can't track what it can't see. Your focus is your own.</p>
-        </article>
-      </div>
+    <section class="band release" id="tactics" aria-labelledby="release-title">
+      <div><p class="label">Release notes</p><h2 id="release-title">What changed in 1.5.1</h2></div>
+      <div><p>The toolbar now puts the main switch and all six site controls up front. Advanced settings stay available, and the popup no longer loads a remote font.</p>
+      <p class="muted">I tested the packaged extension in a clean Chromium profile against fixtures for YouTube, Instagram, Facebook, TikTok, Snapchat, and Pinterest.</p></div>
     </section>
 
-    <section class="section install" id="missions">
-      <div class="section-head">
-        <h2>Deployment Orders</h2>
-        <p>Ready to deploy? Follow these steps to secure your perimeter. Installation takes less than 30 seconds.</p>
-      </div>
-      <div class="install-flow">
-        <div class="step">
-          <div class="step-num">01</div>
-          <div class="step-content">
-            <h3>Extract Tactical Package</h3>
-            <p>Download the extension ZIP and extract it into a folder you can keep.</p>
-            <a class="btn primary small" href="bin/shortstopper.zip">Download ShortStopper (ZIP)</a>
-          </div>
-        </div>
-
-        <div class="step">
-          <div class="step-num">02</div>
-          <div class="step-content">
-            <h3>Activate Developer Mode</h3>
-            <p>Open the Extensions portal and toggle <strong>Developer Mode</strong> in the top right.</p>
-            <div class="copy-box">
-              <code>chrome://extensions</code>
-              <button class="btn-copy" onclick="copyToClipboard('chrome://extensions', this)">Copy URL</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="step visual">
-          <img src="assets/chrome_tutorial.png" alt="How to install: Toggle Developer Mode and Load Unpacked"
-            class="tutorial-image" />
-        </div>
-
-        <div class="step">
-          <div class="step-num">03</div>
-          <div class="step-content">
-            <h3>Infiltrate Browser</h3>
-            <p>Click <strong>Load unpacked</strong> and select the <code>ShortStopper</code> folder you extracted in
-              Phase 1. <em>(Usually <code>~/Downloads/ShortStopper</code>)</em></p>
-            <div class="success-badge">MISSION COMPLETE</div>
-          </div>
-        </div>
-      </div>
+    <section class="band" id="missions" aria-labelledby="install-title">
+      <p class="label">Manual install</p>
+      <h2 id="install-title">Install on desktop Chrome</h2>
+      <p class="section-lede">This ZIP is a direct download, not a Chrome Web Store listing. You’ll need to load it once in Developer mode.</p>
+      <ol class="steps">
+        <li><h3>Download and unzip</h3><p>Extract the ZIP into a folder you plan to keep.</p><div class="step-ui"><a href="/download">Download ZIP</a></div></li>
+        <li><h3>Open Extensions</h3><p>Paste this address into Chrome’s address bar, then turn on Developer mode.</p><div class="step-ui"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions" hidden>Copy</button></div></li>
+        <li><h3>Load the folder</h3><p>Choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</p><div class="step-ui"><span>Load unpacked</span></div></li>
+      </ol>
+      <p class="copy-status" data-copy-status role="status"></p>
+      <p class="muted">Reload any tabs that were already open.</p>
     </section>
 
-    <section class="section" id="intelligence">
-      <div class="section-head">
-        <h2>Intelligence Briefing</h2>
-        <p>Answers for the curious resistance fighters.</p>
-      </div>
-      <div class="faq-grid">
-        <div class="faq-item">
-          <h3>Why isn't this on the Web Store?</h3>
-          <p>The lobbyists of Big Slop don't want you to have this kind of power. Distributed directly for maximum
-            purity.</p>
-        </div>
-        <div class="faq-item">
-          <h3>Wait, is this a virus?</h3>
-          <p>The only thing we're infecting is the algorithm's profit margins. Audit the code yourself; we're open
-            source.</p>
-        </div>
-        <div class="faq-item">
-          <h3>Will it break my YouTube?</h3>
-          <p>No. We surgical-strike Shorts while leaving the normal videos, comments, and search results intact.</p>
-        </div>
-      </div>
+    <section class="band faq" id="intelligence" aria-labelledby="faq-title">
+      <h2 id="faq-title">Good to know</h2>
+      <details><summary>What happens to regular videos?</summary><p>When redirecting is enabled, YouTube Shorts open in the regular video player. Other short-form feeds can be blocked without disabling the entire site.</p></details>
+      <details><summary>How do I update?</summary><p>Replace the files in your existing extension folder, choose <strong>Reload</strong> on the ShortStopper card in Chrome, then refresh any open site tabs.</p></details>
+      <details><summary>What does it store?</summary><p>No ShortStopper account or analytics. Chrome stores your preferences and local counters; if you enable Chrome Sync, settings can sync through Chrome. See the <a href="https://github.com/Sappgulf/ShortStopper/blob/main/PRIVACY.md">privacy notes</a>.</p></details>
     </section>
   </main>
-
-  <footer class="footer">
-    <div class="footer-left">
-      <div class="brand">
-        <img src="assets/logo.png" alt="ShortStopper" class="footer-logo" />
-        <span>ShortStopper</span>
-      </div>
-      <div class="muted small">v<span id="versionValue">-</span> | Last Brief Update <span id="updatedValue">-</span>
-      </div>
-    </div>
-    <div class="footer-right">
-      <div class="muted small">Copyright &copy; 2025 The Resistance</div>
-    </div>
-  </footer>
-
-  <script src="app.js"></script>
+  <footer class="wrap site-foot"><span>ShortStopper by <a href="https://austinmadeit.com/">Austin</a></span><a href="https://github.com/Sappgulf/ShortStopper/releases/tag/v1.5.1">Release on GitHub</a></footer>
 </body>
-
 </html>

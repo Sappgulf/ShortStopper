@@ -1,34 +1,7 @@
-# ShortStopper Website
+# ShortStopper site
 
-Static landing page for ShortStopper. No build step required.
+Static product page deployed from this directory by the root Vercel configuration.
 
-## Local preview
+Preview with `python3 -m http.server --directory site 8080`. Vercel redirects `/download` to `/bin/shortstopper.zip`; in a plain local server, open the ZIP path directly. The install guide and release notes do not depend on JavaScript. The only script copies Chrome’s extensions address when the clipboard API is available.
 
-```bash
-cd site
-python3 -m http.server 8080
-# Open http://localhost:8080
-```
-
-## Deploy to GitHub Pages
-
-1. Go to repo **Settings → Pages**
-2. Set source to **Deploy from a branch**
-3. Select `main` branch and `/site` folder
-4. Save
-
-Your site will be live at `https://sappgulf.github.io/ShortStopper/`
-
-## Configuration
-
-Edit `app.js` to update download links:
-
-```js
-const CONFIG = {
-  WEBSTORE_URL: "",  // Chrome Web Store URL (when available)
-  DOWNLOAD_ZIP_URL: "https://github.com/Sappgulf/ShortStopper/archive/refs/heads/main.zip",
-  SOURCE_URL: "https://github.com/Sappgulf/ShortStopper"
-};
-```
-
-Empty URLs show "Coming soon" with disabled buttons.
+When publishing a new release, update the version and release links in `index.html` and `manifest.json`, and use the root packaging script to refresh the ZIP.
