@@ -54,3 +54,10 @@ button[data-copy] { min-height:36px; border:1px solid var(--line); border-radius
  .hero-shot { width:min(100%,25rem); }
  .hero { gap:1.5rem; }
 }
+
+.setup-check { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.65rem 1.5rem; align-items:start; border:1px solid var(--line); border-radius:8px; padding:1rem; margin-top:1rem; background:var(--surface); }
+.setup-check p { margin-top:.35rem; max-width:66ch; color:var(--quiet); font-size:.93rem; }
+.install-links { padding:0; margin:0; list-style:none; }
+.install-links a, .help-next a { display:inline-flex; align-items:center; min-height:44px; font-size:.9rem; }
+.help-next { margin-top:.35rem; }
+@media (max-width: 700px) { .setup-check { grid-template-columns:minmax(0,1fr); } }

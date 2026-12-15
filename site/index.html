@@ -18,7 +18,7 @@
   <a class="skip" href="#top">Skip to content</a>
   <header class="site-head wrap">
     <a href="#top" class="brand"><img src="/assets/icon48.png" alt="" width="28" height="28">ShortStopper</a>
-    <nav aria-label="Main"><a href="#missions">Install</a><a href="#intelligence">FAQ</a><a href="https://github.com/Sappgulf/ShortStopper">Source</a></nav>
+    <nav aria-label="Main"><a href="#missions">Install</a><a href="#troubleshoot">Help</a><a href="https://github.com/Sappgulf/ShortStopper">Source</a></nav>
   </header>
   <main class="wrap" id="top">
     <section class="hero" aria-labelledby="hero-title">
@@ -51,7 +51,21 @@
         <li><h3>Load the folder</h3><p>Choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</p><div class="step-ui"><span>Load unpacked</span></div></li>
       </ol>
       <p class="copy-status" data-copy-status role="status"></p>
-      <p class="muted">Reload any tabs that were already open.</p>
+      <div class="setup-check">
+        <div><h3>Check that it loaded</h3><p>Make sure the ShortStopper card appears and is enabled. Open the puzzle menu in Chrome, pin ShortStopper, and check that short-form blocking and your site switch are on. Reload any tabs you already had open.</p></div>
+        <ul class="install-links">
+          <li><a href="#troubleshoot">Get help installing</a></li>
+          <li><a href="/checksums/ShortStopper-1.5.1-SHA256.txt" download>Download ZIP checksum</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band faq" id="troubleshoot" aria-labelledby="help-title">
+      <h2 id="help-title">Having trouble installing?</h2>
+      <details><summary>Chrome says the manifest is missing</summary><p>Extract the ZIP first. In the folder picker, choose the folder that directly contains <code>manifest.json</code>, not the ZIP or its parent folder.</p></details>
+      <details><summary>I don’t see “Load unpacked”</summary><p>Use desktop Chrome and check that Developer mode is on. On a managed work or school browser, your administrator may have disabled it. Don’t change managed settings to get around that restriction.</p></details>
+      <details><summary>It’s installed, but I still see short videos</summary><p>Open the toolbar and check both the main switch and the switch for that site. Reload the affected tab. If it still happens, report the site, Chrome version, and what you expected. Leave out private URLs and account details.</p></details>
+      <p class="help-next"><a href="https://github.com/Sappgulf/ShortStopper/issues">See known issues or report a problem</a></p>
     </section>
 
     <section class="band faq" id="intelligence" aria-labelledby="faq-title">
