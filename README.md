@@ -5,7 +5,7 @@
 <h1 align="center">ShortStopper</h1>
 
 <p align="center">
-  <strong>Block short-form video feeds without breaking normal browsing.</strong>
+  <strong>Block short-form video feeds and ads without breaking normal browsing.</strong>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 ## What it does
 
-ShortStopper blocks short-form video feeds across major platforms while keeping the rest of the site fully functional.
+ShortStopper blocks short-form video feeds and ads on six sites and leaves the rest of each site working.
 
 **Supported platforms:**
 - YouTube Shorts
@@ -78,6 +78,13 @@ Optional bundle ID override:
 - **Route-aware blocking** — Opens a Short in the regular YouTube player, redirects blocked feeds to the site's home page, and covers the page with a dialog where there is nowhere safe to go (TikTok's home page is its feed)
 - **Per-site toggles** — Enable/disable blocking for each platform individually
 
+### Ad blocking
+- **Its own switch** — In the popup and on the Options page, on by default
+- **Labelled ads** — Hides posts, results and banners the site itself marks as ads on YouTube, Instagram, Facebook, Pinterest and in TikTok search
+- **YouTube video ads** — Runs them at high speed, muted, behind a cover, and jumps to the ad's end when that is safe. Your video, its speed and its sound come back when the ad ends
+- **Creators' own content stays** — Merch, paid partnerships and sponsor reads are never hidden
+- **No request blocking** — No filter lists, no extra permissions and nothing downloaded. Ads a site doesn't label, or builds into the video itself, can still show
+
 ### YouTube extras
 - **Allowlist mode** — Block Shorts everywhere except channels you whitelist
 - **Per-channel overrides** — Fine-grained control for specific channels
@@ -93,7 +100,7 @@ Optional bundle ID override:
 3. Short-form routes trigger a redirect or a blocking dialog
 4. CSS rules hide Shorts shelves, links, and nav entries
 
-Version 1.6.0 removed the ad blocker and the separate strict redirect. ShortStopper now does one job and asks Chrome for one permission, `storage`, plus access to the six sites.
+Version 1.7.0 rebuilt the ad blocker. It has a visible switch, works only on the six sites and needs no permission of its own: ShortStopper asks Chrome for `storage` and access to those sites, nothing else.
 
 ## Privacy
 
@@ -112,7 +119,6 @@ See [PRIVACY.md](PRIVACY.md) for details.
 - Manifest V3 architecture
 - Strict Content Security Policy
 - Minimal permissions (only requested sites)
-- Optional permissions for ad blocking (user must approve)
 - All data validated before use
 
 See [SECURITY.md](SECURITY.md) for details.

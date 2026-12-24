@@ -1,12 +1,12 @@
 # ShortStopper privacy policy
 
-Last updated: December 24, 2026. Applies to ShortStopper 1.6.0 and later.
+Last updated: December 24, 2026. Applies to ShortStopper 1.7.0 and later.
 
-ShortStopper is a browser extension that blocks short-form video feeds on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest. It has no servers, no accounts, no ads and no analytics. Nothing it handles is sent to its developer or to anyone else.
+ShortStopper is a browser extension that blocks short-form video feeds and ads on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest. It has no servers, no accounts and no analytics, and it shows no ads of its own. Nothing it handles is sent to its developer or to anyone else.
 
 ## What it looks at
 
-On those six sites only, ShortStopper reads the page's address and links so it can tell a short-form feed from the rest of the site. On YouTube it also reads the channel's handle, so your allowlist and per-channel settings can work. This happens inside your browser, and ShortStopper doesn't keep a record of the pages, videos or channels you visit.
+On those six sites only, ShortStopper reads the page's address and links so it can tell a short-form feed from the rest of the site. On YouTube it also reads the channel's handle, so your allowlist and per-channel settings can work. To block ads, it looks for the labels a site puts on them, such as "Sponsored", and for YouTube's own sign that an ad is playing. This happens inside your browser, and ShortStopper doesn't keep a record of the pages, videos or channels you visit.
 
 ## What it keeps
 
@@ -22,7 +22,7 @@ If Chrome Sync is on, Chrome copies your settings to your other signed-in browse
 
 - It doesn't send, sell or share any data.
 - It doesn't use data for advertising, lending or credit decisions.
-- It doesn't load code or anything else from the internet.
+- It doesn't load code, ad lists or anything else from the internet.
 
 ShortStopper's use of information follows the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
@@ -31,11 +31,11 @@ ShortStopper's use of information follows the Chrome Web Store User Data Policy,
 | Permission | Why it's needed |
 |------------|-----------------|
 | `storage` | To remember your settings and the daily counts |
-| Access to the six sites | To recognize and block short-form pages there, and hide the links that lead to them |
+| Access to the six sites | To recognize and block short-form pages there, hide the links that lead to them, and hide or speed through ads |
 
 ## Your choices
 
-You can clear today's count from the toolbar, remove channels or reset every setting on the Options page, and delete everything by removing the extension.
+You can clear today's count from the toolbar, switch ad blocking off, remove channels or reset every setting on the Options page, and delete everything by removing the extension.
 
 ## Questions or changes
 

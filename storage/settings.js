@@ -12,6 +12,7 @@
  * @property {boolean} hideLinks
  * @property {boolean} hideSidebarEntry
  * @property {boolean} hideChannelShortsTab
+ * @property {boolean} hideAds
  * @property {boolean} whitelistMode
  * @property {string[]} channelWhitelist
  * @property {Record<string, "hide" | "redirect" | "both" | "off">} channelOverrides
@@ -42,6 +43,8 @@ export const DEFAULT_SETTINGS = {
   hideLinks: true,
   hideSidebarEntry: true,
   hideChannelShortsTab: true,
+
+  hideAds: true,
 
   whitelistMode: false,
   channelWhitelist: [],
@@ -103,6 +106,7 @@ export function sanitizeSettings(raw) {
     hideLinks: !!merged.hideLinks,
     hideSidebarEntry: !!merged.hideSidebarEntry,
     hideChannelShortsTab: !!merged.hideChannelShortsTab,
+    hideAds: !!merged.hideAds,
     whitelistMode: !!merged.whitelistMode,
     channelWhitelist: whitelist,
     channelOverrides: overrides

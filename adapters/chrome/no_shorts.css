@@ -38,6 +38,7 @@
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shorts,
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shorts-video-renderer,
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-item-section-renderer:has(ytd-reel-shelf-renderer):not(:has(a[href^="/watch"])),
 /* Shelves that hold only Shorts. A shelf that also holds normal videos stays. */
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shelf-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])),
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-rich-shelf-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])),
@@ -125,6 +126,9 @@
    TIKTOK - Short-form content hiding
    ============================================================================ */
 
+:root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] a[data-e2e="nav-foryou"],
+:root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] div:has(> a[data-e2e="nav-foryou"]),
+:root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] div:has(> a[data-e2e="nav-explore"]),
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] a[href*="/foryou"],
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] a[href*="/fyp"],
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-sidebar="true"] a[href*="/explore"],
@@ -137,4 +141,54 @@
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-shelves="true"] [data-e2e="user-post-item"],
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-shelves="true"] [class*="AVideoContainer"] {
   display: none !important;
+}
+
+/* ============================================================================
+   ADS - only parts the site itself marks as ads. Its own switch turns these on.
+   ============================================================================ */
+
+:root[data-ns-hide-ads="true"] [data-ns-ad],
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-ad-slot-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-in-feed-ad-layout-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer),
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-rich-section-renderer:has(> #content > ytd-ad-slot-renderer),
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-display-ad-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-promoted-video-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-promoted-sparkles-text-search-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-promoted-sparkles-web-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-search-pyv-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-compact-promoted-video-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-carousel-ad-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-companion-slot-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-action-companion-ad-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-video-masthead-ad-v3-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-player-legacy-desktop-watch-ads-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytm-promoted-sparkles-web-renderer,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] ytm-companion-slot,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] #masthead-ad,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] #player-ads,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] .ytp-ad-overlay-container,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] .ytp-ad-image-overlay,
+:root[data-ns-hide-ads="true"][data-ns-site="pinterest"] [data-grid-item]:has([data-test-id="oneTapPromotedPin"]) {
+  display: none !important;
+}
+
+/* A YouTube video ad runs at high speed behind this cover. */
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] .html5-video-player[data-ns-skipping-ad] video,
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] .html5-video-player[data-ns-skipping-ad] .ytp-ad-module {
+  opacity: 0 !important;
+}
+
+:root[data-ns-hide-ads="true"][data-ns-site="youtube"] .html5-video-player[data-ns-skipping-ad]::after {
+  content: "Skipping ad…";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #fff;
+  font: 500 16px/1.4 system-ui, sans-serif;
+  pointer-events: none;
 }

@@ -20,7 +20,8 @@ const TOGGLE_IDS = [
   "hideShelves",
   "hideLinks",
   "hideSidebarEntry",
-  "hideChannelShortsTab"
+  "hideChannelShortsTab",
+  "hideAds"
 ];
 
 const SITE_IDS = TOGGLE_IDS.filter((id) => id.startsWith("block"));
@@ -137,6 +138,9 @@ function updateStatusStrip(settings) {
   $("statusEnabledCard").dataset.state = enabled ? "on" : "off";
   $("statusSites").textContent = `${sites} of ${SITE_IDS.length}`;
   $("statusSitesCard").dataset.state = enabled && sites ? "on" : "off";
+  const ads = enabled && !!settings?.hideAds;
+  $("statusAds").textContent = ads ? "Blocked" : "Shown";
+  $("statusAdsCard").dataset.state = ads ? "on" : "off";
 }
 
 async function openStats() {

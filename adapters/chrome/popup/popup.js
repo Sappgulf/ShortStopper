@@ -24,7 +24,8 @@ const TOGGLE_IDS = [
   "hideShelves",
   "hideLinks",
   "hideSidebarEntry",
-  "hideChannelShortsTab"
+  "hideChannelShortsTab",
+  "hideAds"
 ];
 
 function $(id) { return document.getElementById(id); }
@@ -38,8 +39,8 @@ function setStatus(t) {
 function refreshBlockingSummary(settings) {
   const sites = TOGGLE_IDS.filter(key => key.startsWith("block") && settings[key]).length;
   $("blockingSummary").textContent = !settings.enabled ? "Paused on all sites"
-    : sites === 0 ? "No sites selected"
-    : `Blocking on ${sites} of 6 sites`;
+    : sites === 0 ? (settings.hideAds ? "Blocking ads only" : "Nothing selected")
+    : `Short videos off on ${sites} of 6 sites${settings.hideAds ? ", ads too" : ""}`;
 }
 function norm(k) { return String(k || "").trim().toLowerCase(); }
 

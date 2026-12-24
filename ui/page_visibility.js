@@ -1,3 +1,5 @@
+import { setRootMarks } from "./root_flags.js";
+
 function pauseMedia(event) {
   if (event.target instanceof HTMLMediaElement) event.target.pause();
 }
@@ -5,7 +7,7 @@ function pauseMedia(event) {
 /** Hide the page, and keep anything on it from playing out of sight. */
 export function hardHidePage() {
   try {
-    document.documentElement.setAttribute("data-ns-preblock", "true");
+    setRootMarks({ "data-ns-preblock": "true" });
     document.addEventListener("play", pauseMedia, true);
     for (const media of document.querySelectorAll("video, audio")) media.pause();
   } catch {}
@@ -13,7 +15,7 @@ export function hardHidePage() {
 
 export function unhidePage() {
   try {
-    document.documentElement.removeAttribute("data-ns-preblock");
+    setRootMarks({ "data-ns-preblock": null });
     document.removeEventListener("play", pauseMedia, true);
   } catch {}
 }

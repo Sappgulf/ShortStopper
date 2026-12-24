@@ -142,6 +142,10 @@ function classifyInstagram(pathname) {
   if (!IG_RESERVED.has(parts[0]) && parts[1] === "reels") {
     return { action: "block", reason: "profile_reels_tab", isFeed: true };
   }
+  // Instagram puts the person's name first when it links to one of their reels.
+  if (!IG_RESERVED.has(parts[0]) && parts[1] === "reel") {
+    return { action: "block", reason: "reel", isFeed: true };
+  }
 
   if (parts[0] === "p") return { action: "allow", reason: "post" };
   if (parts[0] === "explore") return { action: "allow", reason: "explore" };
@@ -170,6 +174,11 @@ function classifyFacebook(pathname) {
   }
   if (parts[0] === "watch" && parts[1] === "reels") {
     return { action: "block", reason: "watch_reels", isFeed: true };
+  }
+
+  // A page's own Reels tab
+  if (parts[1] === "reels" || parts[1] === "reels_tab") {
+    return { action: "block", reason: "profile_reels_tab", isFeed: true };
   }
 
   // Explicit allows

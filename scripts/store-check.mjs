@@ -20,6 +20,11 @@ assert.deepEqual([...manifest.content_scripts[0].matches].sort(), hosts, "host a
 for (const host of hosts) assert.match(host, /^https:\/\/((www|m)\.)?[a-z]+\.com\/\*$/, `${host} is wider than one named site`);
 
 assert.equal(manifest.content_security_policy.extension_pages.includes("http"), false, "extension pages must not load remote code");
+// Ad blocking has to be stated and switchable, not a hidden extra.
+assert.match(manifest.description, /\bads\b/, "the summary must name ad blocking");
+for (const page of ["popup", "options"]) {
+  assert.match(await readFile(`adapters/chrome/${page}/${page}.html`, "utf8"), /Block ads<\/span>\s*<input id="hideAds"/, `${page} must show the ad switch`);
+}
 for (const page of ["popup", "options", "stats"]) {
   const html = await readFile(`adapters/chrome/${page}/${page}.html`, "utf8");
   assert(!/(src|href)="(https?:)?\/\//.test(html), `${page} must not load anything from the web`);

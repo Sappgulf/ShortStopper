@@ -62,8 +62,8 @@ function scene(kind, title, text) {
 const which = new URLSearchParams(location.search).get("s") || "1";
 
 if (which === "1") {
-  scene("", "Keep the videos. Skip the feed.", "Blocks short-form feeds on six sites. Search, profiles and regular videos stay.")
-    .append(await page("adapters/chrome/popup/popup.html", { w: 360, h: 516, x: 752, y: 106, scale: 1.14 }));
+  scene("", "Keep the videos. Skip the feed.", "Blocks short-form feeds and ads on six sites. Search, profiles and regular videos stay.")
+    .append(await page("adapters/chrome/popup/popup.html", { w: 360, h: 562, x: 760, y: 90, scale: 1.1 }));
 }
 if (which === "2") {
   const s = scene("", "Blocked, and still your call.", "Go back, allow it for ten minutes, or change your settings.");
@@ -83,7 +83,7 @@ if (which === "4") {
     .append(await page("adapters/chrome/stats/stats.html", { w: 1152, h: 640, x: 64, y: 180 }));
 }
 if (which === "5") {
-  scene("top", "Every switch in one place.", "No account, no ads and no tracking.")
+  scene("top", "Every switch in one place.", "Ads have their own switch. No account and no tracking.")
     .append(await page("adapters/chrome/options/options.html", { w: 1152, h: 640, x: 64, y: 180 }));
 }
 if (which === "tile") {

@@ -13,7 +13,7 @@
         <div class="eyebrow">ShortStopper</div>
         <h1>Options</h1>
         <p class="intro muted">
-          Choose where ShortStopper works and how strict it is. Allowlist mode blocks Shorts everywhere except
+          Choose where ShortStopper works, how strict it is and whether it blocks ads. Allowlist mode blocks Shorts everywhere except
           channels you add (YouTube only). A mode set for one channel wins on that channel's pages.
         </p>
       </div>
@@ -28,6 +28,10 @@
       <div class="status-card" id="statusSitesCard">
         <div class="status-label">Sites blocked</div>
         <div class="status-value" id="statusSites">—</div>
+      </div>
+      <div class="status-card" id="statusAdsCard">
+        <div class="status-label">Ads</div>
+        <div class="status-value" id="statusAds">—</div>
       </div>
     </section>
 
@@ -47,9 +51,14 @@
 
       <section class="panel panel-settings" aria-label="Global settings">
         <div class="section-label">Blocking behavior</div>
-        <label class="row row-toggle"><span>Enabled</span><input id="enabled" type="checkbox" /></label>
+        <label class="row row-toggle"><span>ShortStopper on</span><input id="enabled" type="checkbox" /></label>
         <label class="row row-toggle"><span>Redirect blocked pages</span><input id="redirectShorts" type="checkbox" /></label>
         <label class="row row-toggle"><span>Allowlist mode (YouTube only)</span><input id="whitelistMode" type="checkbox" /></label>
+
+        <div class="section-divider" role="presentation"></div>
+        <div class="section-label">Ads</div>
+        <label class="row row-toggle"><span>Block ads</span><input id="hideAds" type="checkbox" /></label>
+        <p class="helper muted small">Hides posts and banners the site marks as ads, and runs through YouTube video ads at high speed, muted. Creators' own posts, merch and paid partnerships stay. Works on every site here except Snapchat. A site may ask you to turn off ad blocking. If it does, you can switch this off here.</p>
 
         <div class="section-divider" role="presentation"></div>
         <div class="section-label">UI cleanup</div>

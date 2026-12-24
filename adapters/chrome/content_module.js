@@ -18,6 +18,7 @@ import {
 } from "../../platform/chrome.js";
 import { CONTENT_MESSAGE_TYPES, getMessageType } from "../../platform/messages.js";
 import { getSettings } from "./storage.js";
+import { hideLabelledAds, setAdBlocking } from "../../runtime/ad_blocker.js";
 
 // ============================================================================
 // CONSTANTS
@@ -30,16 +31,13 @@ const SITE_LINK_SELECTORS = {
     'a[href*="youtube.com/shorts/"]',
     'a[href*="youtube.com/feed/shorts"]'
   ],
-  instagram: [
-    'a[href^="/reel/"]',
-    'a[href^="/reels"]',
-    'a[href*="instagram.com/reel/"]',
-    'a[href*="instagram.com/reels"]'
-  ],
+  // Instagram also puts the person's name first: /name/reel/ID
+  instagram: ['a[href*="/reel/"]', 'a[href*="/reels"]'],
   facebook: [
     'a[href^="/reel/"]',
     'a[href^="/reels"]',
     'a[href^="/watch/reels"]',
+    'a[href*="/reels_tab"]',
     'a[href*="facebook.com/reel/"]',
     'a[href*="facebook.com/reels"]',
     'a[href*="facebook.com/watch/reels"]'
@@ -129,6 +127,7 @@ let navToken = 0;
 let linkObserver = null;
 let scheduleRouteCheck = null;
 let pendingMutations = [];
+let adsActive = false;
 let mutationFlushTimer = null;
 const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set([
   "enabled",
@@ -143,6 +142,7 @@ const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set([
   "hideLinks",
   "hideSidebarEntry",
   "hideChannelShortsTab",
+  "hideAds",
   "whitelistMode",
   "channelWhitelist",
   "channelOverrides"
@@ -199,6 +199,9 @@ function getPolicyForUrl(siteId, url, pathname) {
 
 function processMutationBatch() {
   if (!pendingMutations.length) return;
+  if (adsActive) {
+    hideLabelledAds(new Set(pendingMutations));
+  }
   if (!effective?.enabled) {
     pendingMutations.length = 0;
     return;
@@ -233,6 +236,41 @@ function scheduleMutationFlush() {
   }, MUTATION_BATCH_MS);
 }
 
+/** The smallest box around a link that holds only that one post. */
+function cardFor(a, cardSelectors) {
+  for (const selector of cardSelectors) {
+    const card = a.closest(selector);
+    if (!card) continue;
+    const posts = new Set();
+    for (const link of card.querySelectorAll('a[href*="/reel/"], a[href*="/p/"]')) {
+      posts.add((link.getAttribute("href") || "").match(/\/(?:reel|p)\/([^/?#]+)/)?.[1]);
+    }
+    return posts.size > 1 ? a : card;
+  }
+  return a;
+}
+
+/**
+ * Sites reuse a card for the next page's content by changing its links, so a
+ * hidden card comes back once none of its links is blocked.
+ */
+function recheckHiddenCard(a, siteId) {
+  const card = a.closest("[data-ns-hidden-link]");
+  if (!card) return;
+  const links = card.matches("a[href]") ? [card] : [...card.querySelectorAll("a[href]")];
+  const blocked = links.some((link) => {
+    try {
+      const u = new URL(link.getAttribute("href"), location.origin);
+      return siteFromHost(u.hostname) === siteId && getPolicyForUrl(siteId, u.href, u.pathname).action === "block";
+    } catch {
+      return false;
+    }
+  });
+  if (blocked) return;
+  delete card.dataset.nsHiddenLink;
+  delete card.dataset.nsCounted;
+}
+
 function hideShortFormLinksOnce(rootEl, effective) {
   if (!effective.enabled || !effective.hideLinks) return;
 
@@ -264,15 +302,7 @@ function hideShortFormLinksOnce(rootEl, effective) {
 
     const policy = getPolicyForUrl(siteId, u.href, u.pathname);
     if (policy.action !== "block") return;
-
-    let card = a;
-    for (const selector of cardSelectors) {
-      const found = a.closest(selector);
-      if (found) {
-        card = found;
-        break;
-      }
-    }
+    const card = cardFor(a, cardSelectors);
     if (card.dataset.nsCounted === "1") return;
     card.dataset.nsCounted = "1";
     card.dataset.nsHiddenLink = "";
@@ -450,6 +480,11 @@ function setObserverActive(active) {
 
   linkObserver = new MutationObserver((mutations) => {
     for (const m of mutations) {
+      if (m.type === "attributes") {
+        if (effective?.__siteId) recheckHiddenCard(m.target, effective.__siteId);
+        pendingMutations.push(m.target);
+        continue;
+      }
       for (const node of m.addedNodes) {
         if (node instanceof HTMLElement) {
           pendingMutations.push(node);
@@ -464,9 +499,13 @@ function setObserverActive(active) {
     }
   });
 
-  // Observe body instead of documentElement for better performance
-  const target = document.body || document.documentElement;
-  linkObserver.observe(target, { childList: true, subtree: true });
+  // The root element, because some sites replace the body while they load.
+  linkObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["href"]
+  });
 }
 
 // ============================================================================
@@ -570,11 +609,16 @@ async function applyAll() {
     return;
   }
 
+  // Ads have their own switch, apart from the short-form ones.
+  adsActive = !!settings.enabled && !!settings.hideAds;
+  setAdBlocking(adsActive, siteId);
+  if (adsActive) hideLabelledAds([document]);
+
   // Check bypass first
   if (bypassManager.isActive(siteId)) {
     effective = { enabled: false, __siteId: siteId, __bypassed: true };
     setRootFlags(effective);
-    setObserverActive(false);
+    setObserverActive(adsActive);
     clearBlockOverlay();
     unhidePage();
     debugLog("bypassed", { siteId, remaining: bypassManager.getRemainingMs(siteId) });
@@ -595,7 +639,7 @@ async function applyAll() {
   renameShortFormLabelsOnce(document, effective);
 
   if (!effective.enabled) {
-    setObserverActive(false);
+    setObserverActive(adsActive);
     clearBlockOverlay();
     unhidePage();
     return;
@@ -653,7 +697,7 @@ async function applyAll() {
   clearBlockOverlay();
   unhidePage();
   hideShortFormLinksOnce(document, effective);
-  setObserverActive(!!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
+  setObserverActive(adsActive || !!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
 
   debugLog("allowed", { siteId, reason: decision.reason, url: location.href });
 }

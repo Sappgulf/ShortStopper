@@ -14,6 +14,7 @@
     hideLinks: true,
     hideSidebarEntry: true,
     hideChannelShortsTab: true,
+    hideAds: true,
     whitelistMode: false,
     channelWhitelist: [],
     channelOverrides: {}
@@ -46,6 +47,7 @@
       hideLinks: !!merged.hideLinks,
       hideSidebarEntry: !!merged.hideSidebarEntry,
       hideChannelShortsTab: !!merged.hideChannelShortsTab,
+      hideAds: !!merged.hideAds,
       whitelistMode: !!merged.whitelistMode,
       channelWhitelist: whitelist,
       channelOverrides: overrides
@@ -258,13 +260,13 @@
        * @param {string} siteId
        * @returns {boolean}
        */
-      isActive(siteId) {
+      isActive(siteId2) {
         try {
           const raw = sessionStorage.getItem(BYPASS_KEY);
           if (!raw) return false;
           const data = JSON.parse(raw);
           if (!data || typeof data !== "object") return false;
-          const entry = data[siteId];
+          const entry = data[siteId2];
           if (!entry || typeof entry.until !== "number") return false;
           return Date.now() < entry.until;
         } catch {
@@ -276,11 +278,11 @@
        * @param {string} siteId
        * @param {number} [durationMs]
        */
-      enable(siteId, durationMs = BYPASS_DURATION_MS) {
+      enable(siteId2, durationMs = BYPASS_DURATION_MS) {
         try {
           const raw = sessionStorage.getItem(BYPASS_KEY);
           const data = raw ? JSON.parse(raw) : {};
-          data[siteId] = { until: Date.now() + durationMs };
+          data[siteId2] = { until: Date.now() + durationMs };
           sessionStorage.setItem(BYPASS_KEY, JSON.stringify(data));
         } catch {
         }
@@ -289,12 +291,12 @@
        * Disable bypass for a site
        * @param {string} siteId
        */
-      disable(siteId) {
+      disable(siteId2) {
         try {
           const raw = sessionStorage.getItem(BYPASS_KEY);
           if (!raw) return;
           const data = JSON.parse(raw);
-          delete data[siteId];
+          delete data[siteId2];
           sessionStorage.setItem(BYPASS_KEY, JSON.stringify(data));
         } catch {
         }
@@ -304,12 +306,12 @@
        * @param {string} siteId
        * @returns {number}
        */
-      getRemainingMs(siteId) {
+      getRemainingMs(siteId2) {
         try {
           const raw = sessionStorage.getItem(BYPASS_KEY);
           if (!raw) return 0;
           const data = JSON.parse(raw);
-          const entry = data?.[siteId];
+          const entry = data?.[siteId2];
           if (!entry?.until) return 0;
           return Math.max(0, entry.until - Date.now());
         } catch {
@@ -483,6 +485,9 @@
     if (!IG_RESERVED.has(parts[0]) && parts[1] === "reels") {
       return { action: "block", reason: "profile_reels_tab", isFeed: true };
     }
+    if (!IG_RESERVED.has(parts[0]) && parts[1] === "reel") {
+      return { action: "block", reason: "reel", isFeed: true };
+    }
     if (parts[0] === "p") return { action: "allow", reason: "post" };
     if (parts[0] === "explore") return { action: "allow", reason: "explore" };
     if (parts[0] === "search") return { action: "allow", reason: "search" };
@@ -502,6 +507,9 @@
     }
     if (parts[0] === "watch" && parts[1] === "reels") {
       return { action: "block", reason: "watch_reels", isFeed: true };
+    }
+    if (parts[1] === "reels" || parts[1] === "reels_tab") {
+      return { action: "block", reason: "profile_reels_tab", isFeed: true };
     }
     if (parts[0] === "watch" && parts[1] !== "reels") return { action: "allow", reason: "watch" };
     if (parts[0] === "marketplace") return { action: "allow", reason: "marketplace" };
@@ -549,14 +557,14 @@
     if (parts[0] === "ideas") return { action: "allow", reason: "ideas" };
     return { action: "allow", reason: "non_watch" };
   }
-  function classifyRoute(siteId, url) {
+  function classifyRoute(siteId2, url) {
     let pathname = "/";
     try {
       pathname = new URL(url).pathname || "/";
     } catch {
       pathname = "/";
     }
-    switch (siteId) {
+    switch (siteId2) {
       case "youtube":
         return classifyYouTube(pathname);
       case "instagram":
@@ -692,11 +700,11 @@
     }
     return null;
   }
-  function getSiteConfig(siteId) {
-    return SHORTFORM_SITES[siteId] || null;
+  function getSiteConfig(siteId2) {
+    return SHORTFORM_SITES[siteId2] || null;
   }
-  function parseShortFormPath(siteId, pathname) {
-    switch (siteId) {
+  function parseShortFormPath(siteId2, pathname) {
+    switch (siteId2) {
       case "youtube": {
         const parsed = parseShortsPath(pathname);
         return { isShortForm: !!parsed.isShorts, id: parsed.id, kind: parsed.kind };
@@ -717,16 +725,16 @@
   }
 
   // policy/decision.js
-  function resolveRoutePolicy(siteId, url, pathname) {
-    const policy = classifyRoute(siteId, url);
+  function resolveRoutePolicy(siteId2, url, pathname) {
+    const policy = classifyRoute(siteId2, url);
     if (policy.action !== "unknown") return policy;
-    const parsed = parseShortFormPath(siteId, pathname);
+    const parsed = parseShortFormPath(siteId2, pathname);
     if (parsed.isShortForm) {
       return { action: "block", reason: parsed.kind || "shortform", isFeed: true };
     }
     return { action: "allow", reason: "non_shortform" };
   }
-  function shouldBlockRoute(effective2, policy, siteId, currentUrl) {
+  function shouldBlockRoute(effective2, policy, siteId2, currentUrl) {
     if (!effective2?.enabled) return { block: false, reason: "disabled" };
     if (!effective2.redirectShorts) return { block: false, reason: "redirect_off" };
     if (policy.action !== "block") return { block: false, reason: "allowed" };
@@ -745,9 +753,9 @@
       redirectUrl
     };
   }
-  function isSafeRedirectTarget(siteId, targetUrl) {
+  function isSafeRedirectTarget(siteId2, targetUrl) {
     try {
-      const policy = classifyRoute(siteId, targetUrl);
+      const policy = classifyRoute(siteId2, targetUrl);
       return policy.action !== "block";
     } catch {
       return false;
@@ -792,11 +800,42 @@
       __redirectEnabled: redirectEnabled
     };
   }
-  function isSiteEnabled(settings2, siteId) {
+  function isSiteEnabled(settings2, siteId2) {
     if (!settings2?.enabled) return false;
-    const key = SITE_SETTING_KEYS[siteId];
+    const key = SITE_SETTING_KEYS[siteId2];
     if (!key) return false;
     return settings2[key] !== false;
+  }
+
+  // ui/root_flags.js
+  var wanted = /* @__PURE__ */ new Map();
+  var keeper = null;
+  function apply(root) {
+    for (const [name, value] of wanted) {
+      if (value === null) {
+        if (root.hasAttribute(name)) root.removeAttribute(name);
+      } else if (root.getAttribute(name) !== value) {
+        root.setAttribute(name, value);
+      }
+    }
+  }
+  function setRootMarks(marks) {
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(marks)) wanted.set(name, value);
+    apply(root);
+    keeper ??= new MutationObserver(() => apply(root));
+    keeper.disconnect();
+    keeper.observe(root, { attributes: true, attributeFilter: [...wanted.keys()] });
+  }
+  function setRootFlags(effective2) {
+    setRootMarks({
+      "data-ns-enabled": String(!!effective2.enabled),
+      "data-ns-hide-shelves": String(!!effective2.hideShelves),
+      "data-ns-hide-links": String(!!effective2.hideLinks),
+      "data-ns-hide-sidebar": String(!!effective2.hideSidebarEntry),
+      "data-ns-hide-channel-tab": String(!!effective2.hideChannelShortsTab),
+      "data-ns-site": effective2.__siteId || ""
+    });
   }
 
   // ui/page_visibility.js
@@ -805,7 +844,7 @@
   }
   function hardHidePage() {
     try {
-      document.documentElement.setAttribute("data-ns-preblock", "true");
+      setRootMarks({ "data-ns-preblock": "true" });
       document.addEventListener("play", pauseMedia, true);
       for (const media of document.querySelectorAll("video, audio")) media.pause();
     } catch {
@@ -813,7 +852,7 @@
   }
   function unhidePage() {
     try {
-      document.documentElement.removeAttribute("data-ns-preblock");
+      setRootMarks({ "data-ns-preblock": null });
       document.removeEventListener("play", pauseMedia, true);
     } catch {
     }
@@ -894,17 +933,6 @@
     if (!overlay.open) overlay.showModal();
   }
 
-  // ui/root_flags.js
-  function setRootFlags(effective2) {
-    const root = document.documentElement;
-    root.setAttribute("data-ns-enabled", String(!!effective2.enabled));
-    root.setAttribute("data-ns-hide-shelves", String(!!effective2.hideShelves));
-    root.setAttribute("data-ns-hide-links", String(!!effective2.hideLinks));
-    root.setAttribute("data-ns-hide-sidebar", String(!!effective2.hideSidebarEntry));
-    root.setAttribute("data-ns-hide-channel-tab", String(!!effective2.hideChannelShortsTab));
-    root.setAttribute("data-ns-site", effective2.__siteId || "");
-  }
-
   // platform/chrome.js
   function getRuntimeId() {
     return chrome?.runtime?.id || "";
@@ -968,6 +996,202 @@
     return sanitizeSettings(s);
   }
 
+  // runtime/ad_blocker.js
+  var AD_MARK = "data-ns-ad";
+  var SKIP_MARK = "data-ns-skipping-ad";
+  var AD_LABELS = /* @__PURE__ */ new Set([
+    "ad",
+    "sponsored",
+    "promoted",
+    "anuncio",
+    "publicidad",
+    "patrocinado",
+    "promocionado",
+    "sponsoris\xE9",
+    "sponsoris\xE9e",
+    "publicit\xE9",
+    "anzeige",
+    "gesponsert",
+    "sponsorizzato",
+    "annuncio",
+    "publicidade",
+    "promovido",
+    "gesponsord",
+    "advertentie",
+    "sponsorowane",
+    "reklama",
+    "sponsrad",
+    "sponset",
+    "sponsoreret",
+    "sponsorlu",
+    "\u0440\u0435\u043A\u043B\u0430\u043C\u0430",
+    "\u5E83\u544A",
+    "\uAD11\uACE0",
+    "\u8D5E\u52A9\u5185\u5BB9",
+    "\u8D0A\u52A9",
+    "\u5E7F\u544A",
+    "\u5EE3\u544A",
+    "\u0625\u0639\u0644\u0627\u0646",
+    "\u0645\u064F\u0645\u0648\u064E\u0651\u0644",
+    "\u0645\u0645\u0648\u0644",
+    "\u092A\u094D\u0930\u093E\u092F\u094B\u091C\u093F\u0924"
+  ]);
+  var AD_RULES = {
+    instagram: {
+      cards: "article",
+      labels: "span, a",
+      before: "section",
+      ignore: "ul, h1"
+    },
+    facebook: {
+      cards: '[role="feed"] > div, [data-pagelet^="FeedUnit_"], div[aria-posinset]',
+      labels: "a[href], span[aria-labelledby]",
+      before: '[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-ad-rendering-role="story_message"]',
+      ignore: '[role="article"] [role="article"], h2, h3, h4'
+    },
+    tiktok: {
+      cards: '[data-e2e="search_top-item"], [data-e2e="search_video-item"], [id^="grid-item-container"], [data-e2e="recommend-list-item-container"]',
+      labels: "span, p, div",
+      ignore: 'a[href*="/@"], [data-e2e="search-card-video-caption"], [data-e2e="search-card-desc"]'
+    },
+    pinterest: {
+      cards: "[data-grid-item], [data-test-id='pin']",
+      labels: "span, div, a",
+      ignore: "h1, h2, h3, [data-test-id='pinrep-footer-organic-title']"
+    }
+  };
+  var active = false;
+  var siteId = "";
+  function isAdLabel(text) {
+    const clean = String(text || "").replace(/[\s\u00a0\u200b-\u200f·•]+/g, " ").trim().toLowerCase();
+    return clean.length > 0 && clean.length < 24 && AD_LABELS.has(clean);
+  }
+  function seenText(el) {
+    if (!el.children.length) return el.textContent || "";
+    if ((el.textContent || "").length > 200) return "";
+    const parts = [];
+    const visit = (node, order) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          parts.push({ order, text: child.textContent });
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const style = getComputedStyle(child);
+        if (style.display === "none" || style.visibility === "hidden" || style.position === "absolute" || style.opacity === "0") continue;
+        visit(child, Number(style.order) || order);
+      }
+    };
+    visit(el, 0);
+    return parts.map((part, at) => ({ ...part, at })).sort((a, b) => a.order - b.order || a.at - b.at).map((part) => part.text).join("");
+  }
+  function labelTexts(el) {
+    const texts = [el.getAttribute("aria-label"), seenText(el)];
+    const named = [el, ...el.querySelectorAll("[aria-labelledby]")].flatMap((node) => (node.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean));
+    for (const id of named) texts.push(document.getElementById(id)?.textContent);
+    for (const use of el.querySelectorAll("svg use")) {
+      const ref = use.getAttribute("href") || use.getAttribute("xlink:href") || "";
+      if (ref.startsWith("#")) texts.push(document.getElementById(ref.slice(1))?.textContent);
+    }
+    return texts;
+  }
+  function isAdCard(card, rule) {
+    const body = rule.before ? card.querySelector(rule.before) : null;
+    for (const el of card.querySelectorAll(rule.labels)) {
+      if (body && !(el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+      if (rule.ignore && el.closest(rule.ignore)) continue;
+      if (labelTexts(el).some(isAdLabel)) return true;
+    }
+    return false;
+  }
+  function hideLabelledAds(roots) {
+    const rule = active && AD_RULES[siteId];
+    if (!rule) return;
+    const cards = /* @__PURE__ */ new Set();
+    for (const root of roots) {
+      for (const card of root.querySelectorAll?.(rule.cards) || []) cards.add(card);
+      const outer = root.closest?.(rule.cards);
+      if (outer) cards.add(outer);
+    }
+    for (const card of cards) {
+      if (isAdCard(card, rule)) card.setAttribute(AD_MARK, "");
+      else card.removeAttribute(AD_MARK);
+    }
+  }
+  var AD_SPEED = 16;
+  var COVER_LIMIT_MS = 8e3;
+  var speeding = /* @__PURE__ */ new WeakMap();
+  var listening = false;
+  function shownSecondsLeft(player) {
+    const times = [];
+    for (const el of player.querySelectorAll(".video-ads *, .ytp-ad-module *")) {
+      const match = !el.children.length && el.textContent.match(/^\D*(\d{1,2}):(\d{2})\D*$/);
+      if (match) times.push(Number(match[1]) * 60 + Number(match[2]));
+    }
+    return new Set(times).size === 1 ? times[0] : null;
+  }
+  function isInAd(player) {
+    return player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting");
+  }
+  function finishAd(player, video, state) {
+    speeding.delete(video);
+    state.watcher.disconnect();
+    player.removeAttribute(SKIP_MARK);
+    if (video.playbackRate === AD_SPEED) video.playbackRate = state.rate;
+    video.muted = state.muted;
+  }
+  function onPlayerEvent(event) {
+    const video = event.target;
+    if (!(video instanceof HTMLVideoElement)) return;
+    const player = video.closest(".html5-video-player");
+    if (!player) return;
+    const inAd = isInAd(player);
+    let state = speeding.get(video);
+    if (!active || !inAd) {
+      if (state) finishAd(player, video, state);
+      return;
+    }
+    if (!state) {
+      const watcher = new MutationObserver(() => {
+        const current = speeding.get(video);
+        if (current && !isInAd(player)) finishAd(player, video, current);
+      });
+      state = { rate: video.playbackRate, muted: video.muted, since: Date.now(), soughtAt: 0, watcher };
+      speeding.set(video, state);
+      watcher.observe(player, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (Date.now() - state.since < COVER_LIMIT_MS) player.setAttribute(SKIP_MARK, "");
+    else player.removeAttribute(SKIP_MARK);
+    if (!video.muted) video.muted = true;
+    if (video.playbackRate !== AD_SPEED) video.playbackRate = AD_SPEED;
+    const left = shownSecondsLeft(player);
+    const real = video.duration - video.currentTime;
+    if (left !== null && Number.isFinite(real) && real > 1 && Math.abs(real - left) <= 2 && Date.now() - state.soughtAt > 1e3) {
+      state.soughtAt = Date.now();
+      video.currentTime = video.duration;
+    }
+    player.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button")?.click();
+  }
+  var PLAYER_EVENTS = ["loadedmetadata", "playing", "timeupdate", "ended"];
+  function setAdBlocking(on, site) {
+    active = on;
+    siteId = site;
+    setRootMarks({ "data-ns-hide-ads": String(on) });
+    if (!on) {
+      for (const card of document.querySelectorAll(`[${AD_MARK}]`)) card.removeAttribute(AD_MARK);
+    }
+    if (site !== "youtube") return;
+    if (on && !listening) {
+      for (const name of PLAYER_EVENTS) document.addEventListener(name, onPlayerEvent, true);
+      listening = true;
+    }
+    if (listening) for (const video of document.querySelectorAll(".html5-video-player video")) onPlayerEvent({ target: video });
+    if (!on && listening) {
+      for (const name of PLAYER_EVENTS) document.removeEventListener(name, onPlayerEvent, true);
+      listening = false;
+    }
+  }
+
   // adapters/chrome/content_module.js
   var SITE_LINK_SELECTORS = {
     youtube: [
@@ -976,16 +1200,13 @@
       'a[href*="youtube.com/shorts/"]',
       'a[href*="youtube.com/feed/shorts"]'
     ],
-    instagram: [
-      'a[href^="/reel/"]',
-      'a[href^="/reels"]',
-      'a[href*="instagram.com/reel/"]',
-      'a[href*="instagram.com/reels"]'
-    ],
+    // Instagram also puts the person's name first: /name/reel/ID
+    instagram: ['a[href*="/reel/"]', 'a[href*="/reels"]'],
     facebook: [
       'a[href^="/reel/"]',
       'a[href^="/reels"]',
       'a[href^="/watch/reels"]',
+      'a[href*="/reels_tab"]',
       'a[href*="facebook.com/reel/"]',
       'a[href*="facebook.com/reels"]',
       'a[href*="facebook.com/watch/reels"]'
@@ -1067,6 +1288,7 @@
   var linkObserver = null;
   var scheduleRouteCheck = null;
   var pendingMutations = [];
+  var adsActive = false;
   var mutationFlushTimer = null;
   var SETTINGS_KEYS_THAT_AFFECT_CONTENT = /* @__PURE__ */ new Set([
     "enabled",
@@ -1081,6 +1303,7 @@
     "hideLinks",
     "hideSidebarEntry",
     "hideChannelShortsTab",
+    "hideAds",
     "whitelistMode",
     "channelWhitelist",
     "channelOverrides"
@@ -1088,37 +1311,40 @@
   function getSiteId() {
     return siteFromHost(location.hostname);
   }
-  function getCurrentChannelKey(siteId) {
-    if (siteId !== "youtube") return null;
+  function getCurrentChannelKey(siteId2) {
+    if (siteId2 !== "youtube") return null;
     const urlKey = channelKeyFromUrl(location.href);
     if (urlKey) return urlKey;
     if (!shouldAttemptDomChannelKey(location.pathname)) return null;
     return channelKeyFromDom(document);
   }
-  function needsChannel(settings2, siteId) {
-    if (siteId !== "youtube") return false;
+  function needsChannel(settings2, siteId2) {
+    if (siteId2 !== "youtube") return false;
     return !!settings2.whitelistMode || settings2.channelOverrides && Object.keys(settings2.channelOverrides).length > 0;
   }
-  async function getChannelKeyWithOptionalWait(settings2, siteId) {
-    let channelKey = getCurrentChannelKey(siteId);
-    if (!channelKey && needsChannel(settings2, siteId) && shouldAttemptDomChannelKey(location.pathname)) {
+  async function getChannelKeyWithOptionalWait(settings2, siteId2) {
+    let channelKey = getCurrentChannelKey(siteId2);
+    if (!channelKey && needsChannel(settings2, siteId2) && shouldAttemptDomChannelKey(location.pathname)) {
       await new Promise((r) => setTimeout(r, 120));
-      channelKey = getCurrentChannelKey(siteId);
+      channelKey = getCurrentChannelKey(siteId2);
     }
     return channelKey;
   }
-  function bumpBlocked2(amount, siteId) {
-    sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId}` });
+  function bumpBlocked2(amount, siteId2) {
+    sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId2}` });
   }
-  function getPolicyForUrl(siteId, url, pathname) {
+  function getPolicyForUrl(siteId2, url, pathname) {
     const cached = routeCache.get(url);
     if (cached) return cached;
-    const policy = resolveRoutePolicy(siteId, url, pathname);
+    const policy = resolveRoutePolicy(siteId2, url, pathname);
     routeCache.set(url, policy);
     return policy;
   }
   function processMutationBatch() {
     if (!pendingMutations.length) return;
+    if (adsActive) {
+      hideLabelledAds(new Set(pendingMutations));
+    }
     if (!effective?.enabled) {
       pendingMutations.length = 0;
       return;
@@ -1146,16 +1372,44 @@
       processMutationBatch();
     }, MUTATION_BATCH_MS);
   }
+  function cardFor(a, cardSelectors) {
+    for (const selector of cardSelectors) {
+      const card = a.closest(selector);
+      if (!card) continue;
+      const posts = /* @__PURE__ */ new Set();
+      for (const link of card.querySelectorAll('a[href*="/reel/"], a[href*="/p/"]')) {
+        posts.add((link.getAttribute("href") || "").match(/\/(?:reel|p)\/([^/?#]+)/)?.[1]);
+      }
+      return posts.size > 1 ? a : card;
+    }
+    return a;
+  }
+  function recheckHiddenCard(a, siteId2) {
+    const card = a.closest("[data-ns-hidden-link]");
+    if (!card) return;
+    const links = card.matches("a[href]") ? [card] : [...card.querySelectorAll("a[href]")];
+    const blocked = links.some((link) => {
+      try {
+        const u = new URL(link.getAttribute("href"), location.origin);
+        return siteFromHost(u.hostname) === siteId2 && getPolicyForUrl(siteId2, u.href, u.pathname).action === "block";
+      } catch {
+        return false;
+      }
+    });
+    if (blocked) return;
+    delete card.dataset.nsHiddenLink;
+    delete card.dataset.nsCounted;
+  }
   function hideShortFormLinksOnce(rootEl, effective2) {
     if (!effective2.enabled || !effective2.hideLinks) return;
-    const siteId = effective2.__siteId;
-    const selectors = SITE_LINK_SELECTORS[siteId];
+    const siteId2 = effective2.__siteId;
+    const selectors = SITE_LINK_SELECTORS[siteId2];
     if (!selectors || !selectors.length) return;
     const selector = selectors.join(",");
     const links = [...rootEl.querySelectorAll?.(selector) || []];
     if (rootEl.matches?.(selector)) links.push(rootEl);
     if (!links.length) return;
-    const cardSelectors = SITE_CARD_SELECTORS[siteId] || [];
+    const cardSelectors = SITE_CARD_SELECTORS[siteId2] || [];
     let hiddenNow = 0;
     links.forEach((a) => {
       const raw = a.getAttribute("href") || "";
@@ -1167,23 +1421,16 @@
         return;
       }
       const targetSite = siteFromHost(u.hostname);
-      if (!targetSite || targetSite !== siteId) return;
-      const policy = getPolicyForUrl(siteId, u.href, u.pathname);
+      if (!targetSite || targetSite !== siteId2) return;
+      const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
       if (policy.action !== "block") return;
-      let card = a;
-      for (const selector2 of cardSelectors) {
-        const found = a.closest(selector2);
-        if (found) {
-          card = found;
-          break;
-        }
-      }
+      const card = cardFor(a, cardSelectors);
       if (card.dataset.nsCounted === "1") return;
       card.dataset.nsCounted = "1";
       card.dataset.nsHiddenLink = "";
       hiddenNow++;
     });
-    if (hiddenNow > 0) bumpBlocked2(hiddenNow, siteId);
+    if (hiddenNow > 0) bumpBlocked2(hiddenNow, siteId2);
   }
   function anchorMatchesHref(anchor, includes) {
     if (!anchor || !includes?.length) return true;
@@ -1194,10 +1441,10 @@
   function isShortFormNavEntry(entry, rule) {
     const anchor = entry.querySelector("a[href]");
     if (anchor) return anchorMatchesHref(anchor, rule.hrefIncludes);
-    const wanted = [rule.label.toLowerCase(), rule.replacement.toLowerCase()];
+    const wanted2 = [rule.label.toLowerCase(), rule.replacement.toLowerCase()];
     for (const el of [entry, ...entry.querySelectorAll("*")]) {
       const labels = [el.getAttribute("title"), el.getAttribute("aria-label"), getDirectTextContent(el)];
-      if (labels.some((text) => text && wanted.includes(text.trim().toLowerCase()))) return true;
+      if (labels.some((text) => text && wanted2.includes(text.trim().toLowerCase()))) return true;
     }
     return false;
   }
@@ -1307,8 +1554,8 @@
     });
     return nodes.size > 0;
   }
-  function setObserverActive(active) {
-    if (!active) {
+  function setObserverActive(active2) {
+    if (!active2) {
       if (linkObserver) {
         linkObserver.disconnect();
         linkObserver = null;
@@ -1318,6 +1565,11 @@
     if (linkObserver) return;
     linkObserver = new MutationObserver((mutations) => {
       for (const m of mutations) {
+        if (m.type === "attributes") {
+          if (effective?.__siteId) recheckHiddenCard(m.target, effective.__siteId);
+          pendingMutations.push(m.target);
+          continue;
+        }
         for (const node of m.addedNodes) {
           if (node instanceof HTMLElement) {
             pendingMutations.push(node);
@@ -1330,8 +1582,12 @@
         scheduleMutationFlush();
       }
     });
-    const target = document.body || document.documentElement;
-    linkObserver.observe(target, { childList: true, subtree: true });
+    linkObserver.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["href"]
+    });
   }
   function setupClickInterception() {
     window.addEventListener(
@@ -1349,32 +1605,32 @@
         } catch {
           return;
         }
-        const siteId = effective.__siteId;
+        const siteId2 = effective.__siteId;
         const targetSite = siteFromHost(u.hostname);
-        if (!targetSite || targetSite !== siteId) return;
-        const policy = getPolicyForUrl(siteId, u.href, u.pathname);
+        if (!targetSite || targetSite !== siteId2) return;
+        const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
         if (policy.action !== "block") return;
-        const decision = shouldBlockRoute(effective, policy, siteId, u.href);
+        const decision = shouldBlockRoute(effective, policy, siteId2, u.href);
         if (decision.block) {
           debugLog("click_intercepted", { url: u.href, reason: decision.reason });
           e.preventDefault();
           e.stopImmediatePropagation();
           if (decision.redirectUrl && decision.redirectUrl !== location.href) {
-            if (isSafeRedirectTarget(siteId, decision.redirectUrl)) {
-              bumpBlocked2(1, siteId);
+            if (isSafeRedirectTarget(siteId2, decision.redirectUrl)) {
+              bumpBlocked2(1, siteId2);
               location.assign(decision.redirectUrl);
               return;
             }
           }
-          if (blockGate.shouldCount(u.href)) bumpBlocked2(1, siteId);
-          showBlockedOverlay(siteId, u.href);
+          if (blockGate.shouldCount(u.href)) bumpBlocked2(1, siteId2);
+          showBlockedOverlay(siteId2, u.href);
         }
       },
       true
     );
   }
-  function showBlockedOverlay(siteId, interceptedUrl) {
-    const label = getSiteConfig(siteId)?.label || "Short-form";
+  function showBlockedOverlay(siteId2, interceptedUrl) {
+    const label = getSiteConfig(siteId2)?.label || "Short-form";
     showBlockOverlay({
       label,
       onBack: () => {
@@ -1382,13 +1638,13 @@
           clearBlockOverlay();
           return;
         }
-        const home = getSiteConfig(siteId)?.home || `${location.origin}/`;
-        if (home !== location.href && isSafeRedirectTarget(siteId, home)) location.replace(home);
+        const home = getSiteConfig(siteId2)?.home || `${location.origin}/`;
+        if (home !== location.href && isSafeRedirectTarget(siteId2, home)) location.replace(home);
         else if (history.length > 1) history.back();
         else location.replace("about:blank");
       },
       onAllowOnce: () => {
-        enableBypass(siteId);
+        enableBypass(siteId2);
         if (interceptedUrl) location.assign(interceptedUrl);
       },
       onOptions: () => {
@@ -1398,79 +1654,82 @@
   }
   async function applyAll() {
     const token = ++navToken;
-    const siteId = getSiteId();
-    if (!siteId) {
+    const siteId2 = getSiteId();
+    if (!siteId2) {
       effective = null;
       setObserverActive(false);
       clearBlockOverlay();
       unhidePage();
       return;
     }
-    if (bypassManager.isActive(siteId)) {
-      effective = { enabled: false, __siteId: siteId, __bypassed: true };
+    adsActive = !!settings.enabled && !!settings.hideAds;
+    setAdBlocking(adsActive, siteId2);
+    if (adsActive) hideLabelledAds([document]);
+    if (bypassManager.isActive(siteId2)) {
+      effective = { enabled: false, __siteId: siteId2, __bypassed: true };
       setRootFlags(effective);
-      setObserverActive(false);
+      setObserverActive(adsActive);
       clearBlockOverlay();
       unhidePage();
-      debugLog("bypassed", { siteId, remaining: bypassManager.getRemainingMs(siteId) });
+      debugLog("bypassed", { siteId: siteId2, remaining: bypassManager.getRemainingMs(siteId2) });
       return;
     }
-    const policy = getPolicyForUrl(siteId, location.href, location.pathname);
-    const channelKey = await getChannelKeyWithOptionalWait(settings, siteId);
+    const policy = getPolicyForUrl(siteId2, location.href, location.pathname);
+    const channelKey = await getChannelKeyWithOptionalWait(settings, siteId2);
     if (token !== navToken) return;
-    const siteEnabled = isSiteEnabled(settings, siteId);
+    const siteEnabled = isSiteEnabled(settings, siteId2);
     const baseSettings = { ...settings, enabled: settings.enabled && siteEnabled };
     effective = resolveEffectiveSettings(baseSettings, channelKey);
-    effective.__siteId = siteId;
+    effective.__siteId = siteId2;
     setRootFlags(effective);
     renameShortFormLabelsOnce(document, effective);
     if (!effective.enabled) {
-      setObserverActive(false);
+      setObserverActive(adsActive);
       clearBlockOverlay();
       unhidePage();
       return;
     }
-    const decision = shouldBlockRoute(effective, policy, siteId, location.href);
+    const decision = shouldBlockRoute(effective, policy, siteId2, location.href);
     if (decision.block) {
       let redirectUrl = decision.redirectUrl;
       if (!redirectUrl) {
-        const site = getSiteConfig(siteId);
+        const site = getSiteConfig(siteId2);
         redirectUrl = site?.home ? new URL(site.home, location.origin).href : `${location.origin}/`;
       }
-      if (!isSafeRedirectTarget(siteId, redirectUrl)) {
+      if (!isSafeRedirectTarget(siteId2, redirectUrl)) {
         hardHidePage();
         setObserverActive(false);
-        if (blockGate.shouldCount(location.href)) bumpBlocked2(1, siteId);
-        debugLog("blocked", { siteId, reason: decision.reason, url: location.href });
-        showBlockedOverlay(siteId);
+        if (blockGate.shouldCount(location.href)) bumpBlocked2(1, siteId2);
+        debugLog("blocked", { siteId: siteId2, reason: decision.reason, url: location.href });
+        showBlockedOverlay(siteId2);
         return;
       }
       if (!blockGate.canRedirect(location.href, redirectUrl)) {
         debugLog("redirect_blocked", { reason: "loop_protection", from: location.href, to: redirectUrl });
         hardHidePage();
         setObserverActive(false);
-        showBlockedOverlay(siteId);
+        showBlockedOverlay(siteId2);
         return;
       }
       hardHidePage();
       setObserverActive(false);
       if (blockGate.shouldCount(location.href)) {
-        bumpBlocked2(1, siteId);
+        bumpBlocked2(1, siteId2);
       }
-      debugLog("blocked", { siteId, reason: decision.reason, url: location.href, redirectTo: redirectUrl });
+      debugLog("blocked", { siteId: siteId2, reason: decision.reason, url: location.href, redirectTo: redirectUrl });
       if (location.href !== redirectUrl) {
         clearBlockOverlay();
         location.replace(redirectUrl);
       } else {
-        showBlockedOverlay(siteId);
+        showBlockedOverlay(siteId2);
       }
       return;
     }
     clearBlockOverlay();
     unhidePage();
     hideShortFormLinksOnce(document, effective);
-    setObserverActive(!!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
-    debugLog("allowed", { siteId, reason: decision.reason, url: location.href });
+    setObserverActive(adsActive || !!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
+    debugLog("allowed", { siteId: siteId2, reason: decision.reason, url: location.href });
   }
   var labelRenameAttempts = 0;
   var MAX_LABEL_RENAME_ATTEMPTS = 10;
@@ -1489,20 +1748,20 @@
       if (!renameShortFormLabelsOnce(document, effective)) attemptLabelRename();
     }, delay);
   }
-  function enableBypass(siteId, durationMs = 10 * 60 * 1e3) {
-    bypassManager.enable(siteId, durationMs);
+  function enableBypass(siteId2, durationMs = 10 * 60 * 1e3) {
+    bypassManager.enable(siteId2, durationMs);
     blockGate.clearHistory();
     applyAll();
   }
-  function disableBypass(siteId) {
-    bypassManager.disable(siteId);
+  function disableBypass(siteId2) {
+    bypassManager.disable(siteId2);
     applyAll();
   }
   async function start() {
-    const siteId = getSiteId();
-    if (siteId) {
-      const policy = getPolicyForUrl(siteId, location.href, location.pathname);
-      if (policy.action === "block" && !bypassManager.isActive(siteId)) {
+    const siteId2 = getSiteId();
+    if (siteId2) {
+      const policy = getPolicyForUrl(siteId2, location.href, location.pathname);
+      if (policy.action === "block" && !bypassManager.isActive(siteId2)) {
         hardHidePage();
       }
     }
@@ -1516,7 +1775,7 @@
     hookSpaNavigation(scheduleRouteCheck);
     watchUrlChanges(scheduleRouteCheck);
     setupClickInterception();
-    if (siteId === "youtube") {
+    if (siteId2 === "youtube") {
       scheduleDelayedLabelRename();
     }
     addStorageChangeListener(async (changes, area) => {
@@ -1557,11 +1816,11 @@
           return;
         }
         if (type === "ns.getBypassStatus") {
-          const siteId2 = getSiteId();
+          const siteId3 = getSiteId();
           sendResponse({
             ok: true,
-            active: bypassManager.isActive(siteId2),
-            remainingMs: bypassManager.getRemainingMs(siteId2)
+            active: bypassManager.isActive(siteId3),
+            remainingMs: bypassManager.getRemainingMs(siteId3)
           });
           return;
         }
