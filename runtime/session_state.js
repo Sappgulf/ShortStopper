@@ -57,6 +57,10 @@ export function createBlockGate(repeatMs) {
         redirectHistory.shift();
       }
 
+      // The same redirect asked for again while the browser is still leaving.
+      const latest = redirectHistory[redirectHistory.length - 1];
+      if (latest && latest.from === fromUrl && latest.to === toUrl && now - latest.at < 1000) return true;
+
       // Check for redirect loop (same destination)
       const recentToSame = redirectHistory.filter(r => r.to === toUrl).length;
       if (recentToSame >= MAX_REDIRECTS_PER_MINUTE) {

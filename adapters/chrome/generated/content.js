@@ -223,6 +223,8 @@
         while (redirectHistory.length > 0 && now - redirectHistory[0].at > REDIRECT_WINDOW_MS) {
           redirectHistory.shift();
         }
+        const latest = redirectHistory[redirectHistory.length - 1];
+        if (latest && latest.from === fromUrl && latest.to === toUrl && now - latest.at < 1e3) return true;
         const recentToSame = redirectHistory.filter((r) => r.to === toUrl).length;
         if (recentToSame >= MAX_REDIRECTS_PER_MINUTE) {
           return false;
