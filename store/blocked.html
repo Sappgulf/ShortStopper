@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Blocked page</title>
+  <link rel="stylesheet" href="../adapters/chrome/no_shorts.css">
+  <link rel="stylesheet" href="../adapters/chrome/block-overlay.css">
+</head>
+<body>
+  <script type="module">
+    import { showBlockOverlay } from "../ui/overlay.js";
+    showBlockOverlay({ label: "Instagram Reels", onBack() {}, onAllowOnce() {}, onOptions() {} });
+    document.activeElement?.blur();
+  </script>
+</body>
+</html>

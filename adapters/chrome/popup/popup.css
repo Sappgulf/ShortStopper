@@ -161,49 +161,6 @@ input[type="checkbox"]:checked::before {
   color: var(--muted);
 }
 
-/* Insights Section */
-.insights {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: rgba(0, 0, 0, 0.2);
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--glass-border);
-}
-
-.rowhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.insight-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.insight-list {
-  list-style: none;
-  padding: 0;
-  margin: 4px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.insight-list li {
-  font-size: 12px;
-  background: var(--glass);
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  display: flex;
-  justify-content: space-between;
-}
-
 /* Buttons & Selects */
 .btn {
   background: var(--accent);
