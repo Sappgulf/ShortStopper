@@ -62,7 +62,7 @@ function scene(kind, title, text) {
 const which = new URLSearchParams(location.search).get("s") || "1";
 
 if (which === "1") {
-  scene("", "Keep the videos. Skip the feed.", "Blocks short-form feeds and ads on six sites. Search, profiles and regular videos stay.")
+  scene("", "Keep the videos. Skip the feed.", "Blocks short-form feeds on six sites, and ads too. Search, profiles and regular videos stay.")
     .append(await page("adapters/chrome/popup/popup.html", { w: 360, h: 562, x: 760, y: 90, scale: 1.1 }));
 }
 if (which === "2") {

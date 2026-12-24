@@ -19,7 +19,7 @@
 
 ## What it does
 
-ShortStopper blocks short-form video feeds and ads on six sites and leaves the rest of each site working.
+ShortStopper blocks short-form video feeds on six sites, and ads on all of them except Snapchat. The rest of each site keeps working.
 
 **Supported platforms:**
 - YouTube Shorts

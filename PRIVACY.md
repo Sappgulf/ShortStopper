@@ -2,7 +2,7 @@
 
 Last updated: December 24, 2026. Applies to ShortStopper 1.7.0 and later.
 
-ShortStopper is a browser extension that blocks short-form video feeds and ads on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest. It has no servers, no accounts and no analytics, and it shows no ads of its own. Nothing it handles is sent to its developer or to anyone else.
+ShortStopper is a browser extension that blocks short-form video feeds on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest, and ads on all of them except Snapchat. It has no servers, no accounts and no analytics, and it shows no ads of its own. Nothing it handles is sent to its developer or to anyone else.
 
 ## What it looks at
 
