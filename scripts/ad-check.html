@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ShortStopper ad check</title>
+<!-- Runs the real ad blocker and stylesheet on a stand-in for YouTube's player,
+     with real media in a real browser. Serve the repository, open this page and
+     press Start. Nothing here is part of the package. -->
+<link rel="stylesheet" href="../adapters/chrome/no_shorts.css">
+<style>
+  body { font: 16px/1.5 system-ui; margin: 24px; }
+  .html5-video-player { position: relative; width: 480px; height: 270px; background: #246; color: #fff; }
+  video { width: 100%; height: 100%; background: #b33; }
+  .ytp-ad-module { position: absolute; left: 12px; bottom: 12px; }
+</style>
+<button id="start">Start</button>
+<div id="movie_player" class="html5-video-player"><video></video><div class="video-ads ytp-ad-module"></div></div>
+<div id="masthead-ad">Banner ad</div>
+<ytd-merch-shelf-renderer>Creator's merch</ytd-merch-shelf-renderer>
+<pre id="out">not run</pre>
+<script type="module">
+  import { setAdBlocking } from "../runtime/ad_blocker.js";
+
+  const player = document.querySelector("#movie_player");
+  const video = player.querySelector("video");
+  const module = player.querySelector(".ytp-ad-module");
+  const out = document.querySelector("#out");
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const log = (line) => { out.textContent += line + "\n"; };
+
+  function tone(seconds) {
+    const rate = 8000, n = rate * seconds, b = new DataView(new ArrayBuffer(44 + n));
+    const text = (at, s) => [...s].forEach((c, i) => b.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF"); b.setUint32(4, 36 + n, true); text(8, "WAVEfmt "); b.setUint32(16, 16, true);
+    b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, rate, true); b.setUint32(28, rate, true);
+    b.setUint16(32, 1, true); b.setUint16(34, 8, true); text(36, "data"); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + 3 * Math.sin(i / 4));
+    return URL.createObjectURL(new Blob([b.buffer], { type: "audio/wav" }));
+  }
+  const load = (seconds) => new Promise((r) => { video.onloadedmetadata = r; video.src = tone(seconds); });
+
+  async function ad(name, seconds, shown) {
+    module.innerHTML = shown ? `<span>Sponsored</span><span>0:${String(seconds).padStart(2, "0")}</span>` : "<span>Sponsored</span>";
+    player.classList.add("ad-showing");
+    await load(seconds);
+    const from = performance.now();
+    const ended = new Promise((r) => { video.onended = r; });
+    await video.play();
+    await wait(60);
+    const covered = getComputedStyle(player, "::after").content.includes("Skipping") && getComputedStyle(video).opacity === "0";
+    const silent = video.muted;
+    await Promise.race([ended, wait(20000)]);
+    log(`${name}: ${seconds} s ad over in ${((performance.now() - from) / 1000).toFixed(1)} s, covered ${covered}, muted ${silent}`);
+    player.classList.remove("ad-showing");
+    module.textContent = "";
+    await load(20);
+    await video.play();
+    await wait(1500);
+    log(`  then the video: speed ${video.playbackRate}, muted ${video.muted}, at ${video.currentTime.toFixed(1)} s, cover ${player.hasAttribute("data-ns-skipping-ad")}`);
+  }
+
+  // One stream that holds the ad and the video, the way a stitched ad arrives.
+  async function stitched() {
+    await load(60);
+    player.classList.add("ad-showing");
+    module.innerHTML = "<span>0:10</span>";
+    await video.play();
+    while (video.currentTime < 10) await wait(5);
+    player.classList.remove("ad-showing");
+    const at = video.currentTime;
+    await wait(1000);
+    log(`stitched: ad left at ${at.toFixed(1)} s, one second later at ${video.currentTime.toFixed(1)} s, speed ${video.playbackRate}, muted ${video.muted}`);
+  }
+
+  document.querySelector("#start").onclick = async () => {
+    out.textContent = "";
+    setAdBlocking(true, "youtube");
+    document.documentElement.setAttribute("data-ns-site", "youtube");
+    const shown = (s) => document.querySelector(s).getClientRects().length > 0;
+    log(`banner hidden ${!shown("#masthead-ad")}, merch shown ${shown("ytd-merch-shelf-renderer")}`);
+    await ad("time shown", 15, true);
+    await ad("no time shown", 30, false);
+    await stitched();
+    setAdBlocking(false, "youtube");
+    log(`switched off: banner shown ${shown("#masthead-ad")}`);
+    log("done");
+  };
+</script>
