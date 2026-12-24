@@ -1,2 +1,1569 @@
 // Generated from adapters/chrome/content.js by npm run build. Do not edit.
-(()=>{var w={enabled:!0,blockYouTubeShorts:!0,blockInstagramReels:!0,blockFacebookReels:!0,blockTikTok:!0,blockSnapchatSpotlight:!0,blockPinterestWatch:!0,redirectShorts:!0,hideShelves:!0,hideLinks:!0,hideSidebarEntry:!0,hideChannelShortsTab:!0,strictRedirect:!0,whitelistMode:!1,channelWhitelist:[],channelOverrides:{},adBlockEnabled:!0,adblockInsights:!1};var q=new Set(["hide","redirect","both","off"]);function ue(t,e){return{...t,...e||{}}}function de(t){let e=ue(w,t),n=Array.isArray(e.channelWhitelist)?e.channelWhitelist.filter(o=>typeof o=="string").slice(0,500):[],r={};if(e.channelOverrides&&typeof e.channelOverrides=="object")for(let[o,a]of Object.entries(e.channelOverrides))typeof o=="string"&&q.has(a)&&(r[o]=a);return{enabled:!!e.enabled,blockYouTubeShorts:!!e.blockYouTubeShorts,blockInstagramReels:!!e.blockInstagramReels,blockFacebookReels:!!e.blockFacebookReels,blockTikTok:!!e.blockTikTok,blockSnapchatSpotlight:!!e.blockSnapchatSpotlight,blockPinterestWatch:!!e.blockPinterestWatch,redirectShorts:!!e.redirectShorts,hideShelves:!!e.hideShelves,hideLinks:!!e.hideLinks,hideSidebarEntry:!!e.hideSidebarEntry,hideChannelShortsTab:!!e.hideChannelShortsTab,strictRedirect:!!e.strictRedirect,whitelistMode:!!e.whitelistMode,channelWhitelist:n,channelOverrides:r,adBlockEnabled:!!e.adBlockEnabled,adblockInsights:!!e.adblockInsights}}function H(t){return String(t||"").trim().toLowerCase()}function j(t){try{let n=new URL(t).pathname.split("/").filter(Boolean);if(n[0]?.startsWith("@"))return n[0].toLowerCase();if(n[0]==="channel"&&n[1])return n[1];if(n[0]==="c"&&n[1])return`c/${n[1].toLowerCase()}`;if(n[0]==="user"&&n[1])return`user/${n[1].toLowerCase()}`}catch{}return null}function V(t){let e=String(t||"");return e==="/watch"||e.startsWith("/shorts")}function fe(t){if(!t?.querySelector)return null;let e=['ytd-channel-name a[href^="/@"]','ytd-channel-name a[href^="/channel/"]','ytd-video-owner-renderer a[href^="/@"]','ytd-video-owner-renderer a[href^="/channel/"]','a.yt-simple-endpoint[href^="/@"]','a.yt-simple-endpoint[href^="/channel/"]'];for(let r of e){let a=t.querySelector(r)?.getAttribute?.("href");if(!a)continue;let s=j(`https://www.youtube.com${a}`);if(s)return s}let n=t.querySelector('meta[itemprop="channelId"]');return n?.content?n.content:null}function he(t){let e=history.pushState,n=history.replaceState;history.pushState=function(...r){e.apply(this,r),t()},history.replaceState=function(...r){n.apply(this,r),t()},window.addEventListener("popstate",t),window.addEventListener("yt-navigate-start",t,!0),window.addEventListener("yt-navigate-finish",t,!0),window.addEventListener("yt-page-data-updated",t,!0),window.addEventListener("yt-navigate",t,!0),window.addEventListener("yt-action",r=>{let o=r.detail;(o?.actionName==="yt-navigate-action"||o?.actionName==="yt-history-load")&&t()},!0),window.addEventListener("locationchange",t,!0),window.addEventListener("hashchange",t,!0)}function pe(t,e=120){let n=location.href;setInterval(()=>{location.href!==n&&(n=location.href,t())},e)}function me(t,e){let n=null;return()=>{n&&clearTimeout(n),n=setTimeout(()=>{n=null,t()},e)}}function be({ttlMs:t=1500,maxEntries:e=32}={}){let n=new Map;function r(){if(n.size<=e)return;let o=n.keys();for(;n.size>e;){let a=o.next();if(a.done)break;n.delete(a.value)}}return{get(o){let a=n.get(o);return a?Date.now()-a.at>t?(n.delete(o),null):a.value:null},set(o,a){n.set(o,{value:a,at:Date.now()}),r()},clear(){n.clear()}}}function ye(t){let e="",n=0,r=[];return{shouldCount(o){let a=Date.now();return o===e&&a-n<t?!1:(e=o,n=a,!0)},canRedirect(o,a){let s=Date.now();for(;r.length>0&&s-r[0].at>6e4;)r.shift();if(r.filter(u=>u.to===a).length>=3)return!1;let c=r[r.length-1];return c&&c.from===a&&c.to===o?!1:(r.push({from:o,to:a,at:s}),r.length>20&&r.shift(),!0)},clearHistory(){r.length=0}}}var _="ns_bypass",qe=600*1e3;function ge(){return{isActive(t){try{let e=sessionStorage.getItem(_);if(!e)return!1;let n=JSON.parse(e);if(!n||typeof n!="object")return!1;let r=n[t];return!r||typeof r.until!="number"?!1:Date.now()<r.until}catch{return!1}},enable(t,e=qe){try{let n=sessionStorage.getItem(_),r=n?JSON.parse(n):{};r[t]={until:Date.now()+e},sessionStorage.setItem(_,JSON.stringify(r))}catch{}},disable(t){try{let e=sessionStorage.getItem(_);if(!e)return;let n=JSON.parse(e);delete n[t],sessionStorage.setItem(_,JSON.stringify(n))}catch{}},getRemainingMs(t){try{let e=sessionStorage.getItem(_);if(!e)return 0;let r=JSON.parse(e)?.[t];return r?.until?Math.max(0,r.until-Date.now()):0}catch{return 0}}}}var G="ns_debug",z="[ShortStopper]",m=null;function J(){if(m!==null)return m;try{m=sessionStorage.getItem(G)==="1"}catch{m=!1}return m}function He(){try{sessionStorage.setItem(G,"1"),m=!0,console.info(z,"Debug mode enabled. Refresh to see full logs.")}catch{}}function je(){try{sessionStorage.removeItem(G),m=!1,console.info(z,"Debug mode disabled.")}catch{}}function E(t,e={}){if(!J())return;let n=new Date().toISOString().slice(11,23);console.debug(z,`[${n}]`,t,e)}function Ve(){return{debugEnabled:J(),url:location.href,hostname:location.hostname,pathname:location.pathname,timestamp:new Date().toISOString(),userAgent:navigator.userAgent,extensionId:typeof chrome<"u"?chrome.runtime?.id:"unknown"}}if(typeof window<"u")try{Object.defineProperty(window,"nsDebug",{get(){return{enable:He,disable:je,diagnostics:Ve,isEnabled:J}},configurable:!0})}catch{}function X(t){let e=String(t||"");return e.startsWith("/")?e:`/${e}`}function T(t){return X(t).toLowerCase().split("/").filter(Boolean)}function Ge(t,e){return X(t).toLowerCase().startsWith(e)}function ze(t){let e=X(t).split("/").filter(Boolean);if(e[0]?.toLowerCase()==="shorts"&&e[1]){let n=e[1].split("?")[0].split("#")[0];if(/^[a-zA-Z0-9_-]{11}$/.test(n))return n}return null}function Je(t){let e=T(t);if(e[0]==="feed"&&e[1]==="shorts")return{action:"block",reason:"shorts_feed",isFeed:!0};if(e[0]==="shorts"){let r=ze(t);return r?{action:"block",reason:"shorts",isFeed:!1,convertUrl:`/watch?v=${r}`}:{action:"block",reason:"shorts",isFeed:!0}}return e[0]?.startsWith("@")&&e[1]==="shorts"?{action:"block",reason:"channel_shorts_tab",isFeed:!0}:(e[0]==="channel"||e[0]==="c"||e[0]==="user")&&e[2]==="shorts"?{action:"block",reason:"channel_shorts_tab",isFeed:!0}:["/results","/watch","/playlist","/channel/","/c/","/user/","/@","/post/","/feed/subscriptions","/feed/history","/feed/library","/feed/trending","/gaming","/music","/premium"].some(r=>Ge(t,r))?{action:"allow",reason:"explicit_allow"}:e.length===0||t==="/"?{action:"allow",reason:"home"}:{action:"allow",reason:"non_shorts"}}var ke=new Set(["reel","reels","p","explore","accounts","direct","stories","tv","tags","locations"]);function Xe(t){return!t.length||ke.has(t[0])?!1:t.length===1?!0:t[1]!=="reels"}function Ze(t){let e=T(t);return e.length?e[0]==="reels"?{action:"block",reason:"reels_feed",isFeed:!0}:e[0]==="reel"?{action:"block",reason:"reel",isFeed:!0}:e[0]==="explore"&&e[1]==="reels"?{action:"block",reason:"explore_reels",isFeed:!0}:!ke.has(e[0])&&e[1]==="reels"?{action:"block",reason:"profile_reels_tab",isFeed:!0}:e[0]==="p"?{action:"allow",reason:"post"}:e[0]==="explore"?{action:"allow",reason:"explore"}:e[0]==="search"?{action:"allow",reason:"search"}:e[0]==="accounts"?{action:"allow",reason:"accounts"}:e[0]==="direct"?{action:"allow",reason:"direct"}:Xe(e)?{action:"allow",reason:"profile"}:{action:"allow",reason:"non_reels"}:{action:"allow",reason:"landing"}}function Qe(t){let e=T(t);return e.length?e[0]==="reels"?{action:"block",reason:"reels_feed",isFeed:!0}:e[0]==="reel"?{action:"block",reason:"reel",isFeed:!0}:e[0]==="watch"&&e[1]==="reels"?{action:"block",reason:"watch_reels",isFeed:!0}:e[0]==="watch"&&e[1]!=="reels"?{action:"allow",reason:"watch"}:e[0]==="marketplace"?{action:"allow",reason:"marketplace"}:e[0]==="groups"?{action:"allow",reason:"groups"}:e[0]==="events"?{action:"allow",reason:"events"}:e[0]==="gaming"?{action:"allow",reason:"gaming"}:{action:"allow",reason:"non_reels"}:{action:"allow",reason:"landing"}}function et(t){let e=T(t);return e.length?e[0]==="foryou"||e[0]==="fyp"?{action:"block",reason:"fyp",isFeed:!0}:e[0]?.startsWith("@")&&e[1]==="video"?{action:"block",reason:"video",isFeed:!1}:(e[0]==="explore"||e[0]==="discover"||e[0]==="trending"||e[0]==="search")&&e[0]!=="search"?{action:"block",reason:"feed",isFeed:!0}:e[0]==="setting"||e[0]==="settings"?{action:"allow",reason:"settings"}:e[0]==="login"||e[0]==="signup"?{action:"allow",reason:"auth"}:e[0]?.startsWith("@")&&!e[1]?{action:"allow",reason:"profile"}:{action:"block",reason:"default_block",isFeed:!0}:{action:"allow",reason:"landing"}}function tt(t){let e=T(t);return e.length?e[0]==="spotlight"?{action:"block",reason:"spotlight",isFeed:!0}:e[0]==="add"?{action:"allow",reason:"add_friend"}:e[0]==="discover"?{action:"allow",reason:"discover"}:{action:"allow",reason:"non_spotlight"}:{action:"allow",reason:"landing"}}function nt(t){let e=T(t);return e.length?e[0]==="watch"?{action:"block",reason:"watch",isFeed:!0}:e[0]==="pin"?{action:"allow",reason:"pin"}:e[0]==="search"?{action:"allow",reason:"search"}:e[0]==="ideas"?{action:"allow",reason:"ideas"}:{action:"allow",reason:"non_watch"}:{action:"allow",reason:"landing"}}function Z(t,e){let n="/";try{n=new URL(e).pathname||"/"}catch{n="/"}switch(t){case"youtube":return Je(n);case"instagram":return Ze(n);case"facebook":return Qe(n);case"tiktok":return et(n);case"snapchat":return tt(n);case"pinterest":return nt(n);default:return{action:"unknown",reason:"no_policy"}}}function Se(t){let e=String(t||"").split("/").filter(Boolean);return e[0]==="shorts"?{isShorts:!0,id:e[1]||null,kind:"shorts"}:e[0]==="feed"&&e[1]==="shorts"?{isShorts:!0,id:null,kind:"feed_shorts"}:{isShorts:!1,id:null,kind:""}}function rt(t,e){return t===e||t.endsWith(`.${e}`)}function L(t){let e=String(t||"");return e.startsWith("/")?e:`/${e}`}function ot(t){let n=L(t).split("/").filter(Boolean);return n.length?n[0]==="reels"?{isShortForm:!0,id:null,kind:"reels_feed"}:n[0]==="reel"?{isShortForm:!0,id:n[1]||null,kind:"reel"}:n[0]==="explore"&&n[1]==="reels"?{isShortForm:!0,id:null,kind:"explore_reels"}:{isShortForm:!1,id:null,kind:""}:{isShortForm:!1,id:null,kind:""}}function at(t){let n=L(t).split("/").filter(Boolean);return n.length?n[0]==="reels"?{isShortForm:!0,id:null,kind:"reels_feed"}:n[0]==="reel"?{isShortForm:!0,id:n[1]||null,kind:"reel"}:n[0]==="watch"&&n[1]==="reels"?{isShortForm:!0,id:n[2]||null,kind:"watch_reels"}:{isShortForm:!1,id:null,kind:""}:{isShortForm:!1,id:null,kind:""}}function st(t){let n=L(t).split("/").filter(Boolean);return n.length?n[0]==="foryou"||n[0]==="fyp"?{isShortForm:!0,id:null,kind:"fyp"}:n[0]?.startsWith("@")&&n[1]==="video"?{isShortForm:!0,id:n[2]||null,kind:"video"}:n[0]==="explore"||n[0]==="discover"?{isShortForm:!0,id:null,kind:"explore"}:n[0]?.startsWith("@")&&!n[1]?{isShortForm:!1,id:null,kind:""}:n[0]==="search"||n[0]==="setting"||n[0]==="login"||n[0]==="signup"?{isShortForm:!1,id:null,kind:""}:{isShortForm:!0,id:null,kind:"default"}:{isShortForm:!1,id:null,kind:""}}function it(t){let n=L(t).split("/").filter(Boolean);return n.length?n[0]==="spotlight"?{isShortForm:!0,id:n[1]||null,kind:"spotlight"}:{isShortForm:!1,id:null,kind:""}:{isShortForm:!1,id:null,kind:""}}function lt(t){let n=L(t).split("/").filter(Boolean);return n.length?n[0]==="watch"?{isShortForm:!0,id:n[1]||null,kind:"watch"}:{isShortForm:!1,id:null,kind:""}:{isShortForm:!1,id:null,kind:""}}var we={youtube:{id:"youtube",label:"YouTube Shorts",home:"https://www.youtube.com/",domains:["youtube.com"]},instagram:{id:"instagram",label:"Instagram Reels",home:"https://www.instagram.com/",domains:["instagram.com"]},facebook:{id:"facebook",label:"Facebook Reels",home:"https://www.facebook.com/",domains:["facebook.com"]},tiktok:{id:"tiktok",label:"TikTok",home:"https://www.tiktok.com/",domains:["tiktok.com"]},snapchat:{id:"snapchat",label:"Snapchat Spotlight",home:"https://www.snapchat.com/",domains:["snapchat.com"]},pinterest:{id:"pinterest",label:"Pinterest Watch",home:"https://www.pinterest.com/",domains:["pinterest.com"]}};function O(t){let e=String(t||"").toLowerCase();for(let n of Object.values(we))for(let r of n.domains)if(rt(e,r))return n.id;return null}function D(t){return we[t]||null}function _e(t,e){switch(t){case"youtube":{let n=Se(e);return{isShortForm:!!n.isShorts,id:n.id,kind:n.kind}}case"instagram":return ot(e);case"facebook":return at(e);case"tiktok":return st(e);case"snapchat":return it(e);case"pinterest":return lt(e);default:return{isShortForm:!1,id:null,kind:""}}}function Ee(t,e,n){let r=Z(t,e);if(r.action!=="unknown")return r;let o=_e(t,n);return o.isShortForm?{action:"block",reason:o.kind||"shortform",isFeed:!0}:{action:"allow",reason:"non_shortform"}}function Q(t,e,n,r){if(!t?.enabled)return{block:!1,reason:"disabled"};if(!t.redirectShorts)return{block:!1,reason:"redirect_off"};if(e.action!=="block")return{block:!1,reason:"allowed"};if(!t.__redirectEnabled)return{block:!1,reason:"mode_off"};let o=null;if(e.convertUrl)try{o=new URL(e.convertUrl,r).href}catch{o=null}return{block:!0,reason:e.reason||"blocked",redirectUrl:o}}function M(t,e){try{return Z(t,e).action!=="block"}catch{return!1}}var ct={youtube:"blockYouTubeShorts",instagram:"blockInstagramReels",facebook:"blockFacebookReels",tiktok:"blockTikTok",snapchat:"blockSnapchatSpotlight",pinterest:"blockPinterestWatch"};function ut(t,e){let n=Array.isArray(t.channelWhitelist)?t.channelWhitelist:[],r=H(e);return!!r&&n.some(o=>H(o)===r)}function dt(t,e){let n=t.channelOverrides||{},r=e?n[e]:null;return r&&q.has(r)?r:t.whitelistMode&&ut(t,e)?"off":"both"}function Te(t,e){let n=dt(t,e),r=!!t.enabled&&n!=="off",o=r&&(n==="hide"||n==="both"),a=r&&(n==="redirect"||n==="both");return{...t,enabled:r,hideShelves:o&&!!t.hideShelves,hideLinks:o&&!!t.hideLinks,hideSidebarEntry:o&&!!t.hideSidebarEntry,hideChannelShortsTab:o&&!!t.hideChannelShortsTab,__channelKey:e||null,__mode:n,__redirectEnabled:a}}function xe(t,e){if(!t?.enabled)return!1;let n=ct[e];return n?t[n]!==!1:!1}function B(){try{document.documentElement.setAttribute("data-ns-preblock","true")}catch{}}function b(){try{document.documentElement.removeAttribute("data-ns-preblock")}catch{}}var ne="ns-block-overlay",ee="ns-block-title",te="ns-block-body",ft="ns-block-actions",ve="ns-block-back",Ie="ns-block-allow",Ae="ns-block-options";function ht(){let t=document.getElementById(ne);t||(t=document.createElement("dialog"),t.id=ne,document.documentElement.appendChild(t));let e=t.querySelector(`#${ee}`),n=t.querySelector(`#${te}`),r=t.querySelector(`#${ve}`),o=t.querySelector(`#${Ie}`),a=t.querySelector(`#${Ae}`);if(!e||!n||!r||!o||!a){t.textContent="";let s=document.createElement("div");s.id="ns-block-card",t.setAttribute("aria-labelledby",ee),t.setAttribute("aria-describedby",te),e=document.createElement("div"),e.id=ee,e.textContent="Short-form blocked",n=document.createElement("div"),n.id=te;let i=document.createElement("div");i.id=ft,r=document.createElement("button"),r.id=ve,r.className="ns-block-btn",r.type="button",r.textContent="Go back",o=document.createElement("button"),o.id=Ie,o.className="ns-block-btn",o.type="button",o.textContent="Allow once (10 min)",a=document.createElement("button"),a.id=Ae,a.className="ns-block-btn",a.type="button",a.textContent="Open settings",i.appendChild(r),i.appendChild(o),i.appendChild(a),s.appendChild(e),s.appendChild(n),s.appendChild(i),t.appendChild(s)}return{overlay:t,title:e,body:n,back:r,allow:o,options:a}}function p(){let t=document.getElementById(ne);t&&t.remove()}function Le({label:t,onBack:e,onAllowOnce:n,onOptions:r}){let{overlay:o,body:a,back:s,allow:i,options:c}=ht();a.textContent=`${t} is blocked here. You can change this anytime in settings.`,s.onclick=e,i.onclick=n,c.onclick=r,o.oncancel=u=>{u.preventDefault(),e()},o.open||o.showModal()}function re(t){let e=document.documentElement;e.setAttribute("data-ns-enabled",String(!!t.enabled)),e.setAttribute("data-ns-hide-shelves",String(!!t.hideShelves)),e.setAttribute("data-ns-hide-links",String(!!t.hideLinks)),e.setAttribute("data-ns-hide-sidebar",String(!!t.hideSidebarEntry)),e.setAttribute("data-ns-hide-channel-tab",String(!!t.hideChannelShortsTab)),e.setAttribute("data-ns-site",t.__siteId||""),e.setAttribute("data-ns-adblock",String(!!t.__adblockActive))}function Ce(){return chrome?.runtime?.id||""}function C(t){return new Promise(e=>{let n=!1,r=a=>{n||(n=!0,e(a))},o=setTimeout(()=>r(null),2e3);try{chrome.runtime.sendMessage(t,a=>{if(clearTimeout(o),chrome.runtime.lastError){r(null);return}r(a)})}catch{clearTimeout(o),r(null)}})}function Re(t){return chrome.runtime.onMessage.addListener(t)}function Fe(t){return chrome.storage.sync.get(t)}function Oe(t){return chrome.storage.onChanged.addListener(t)}var De=new Set(["ns.getChannelKey","ns.getEffective","ns.reapply","ns.enableBypass","ns.disableBypass","ns.getBypassStatus"]);function Me(t,e){if(!t||typeof t!="object"||Array.isArray(t))return null;let n=t.type;return typeof n!="string"||!e.has(n)||!/^[a-zA-Z0-9._-]+$/.test(n)?null:n}async function oe(){let t=await Fe(w);return de(t)}var pt={youtube:['a[href^="/shorts/"]','a[href^="/feed/shorts"]','a[href*="youtube.com/shorts/"]','a[href*="youtube.com/feed/shorts"]'],instagram:['a[href^="/reel/"]','a[href^="/reels"]','a[href*="instagram.com/reel/"]','a[href*="instagram.com/reels"]'],facebook:['a[href^="/reel/"]','a[href^="/reels"]','a[href^="/watch/reels"]','a[href*="facebook.com/reel/"]','a[href*="facebook.com/reels"]','a[href*="facebook.com/watch/reels"]'],snapchat:['a[href^="/spotlight"]','a[href*="snapchat.com/spotlight"]'],pinterest:['a[href^="/watch"]','a[href*="pinterest.com/watch"]'],tiktok:['a[href*="/video/"]','a[href*="tiktok.com/@"]']},mt={youtube:"ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",instagram:"article,div[role='presentation']",facebook:"div[role='article']"},R="Slop",Y={youtube:{label:"Shorts",replacement:R,entrySelectors:["ytd-guide-entry-renderer","ytd-mini-guide-entry-renderer","ytd-guide-section-renderer","tp-yt-paper-item"],hrefIncludes:["/shorts","/feed/shorts"]},instagram:{label:"Reels",replacement:R,anchorSelectors:['nav a[href^="/reels"]','nav a[href^="/reel/"]','a[href*="instagram.com/reels"]','a[href*="instagram.com/reel/"]'],hrefIncludes:["/reels","/reel/"]},facebook:{label:"Reels",replacement:R,anchorSelectors:['div[role="navigation"] a[href*="/reels"]','div[role="navigation"] a[href*="/reel/"]','div[role="navigation"] a[href*="/watch/reels"]','a[href*="facebook.com/reels"]','a[href*="facebook.com/reel/"]','a[href*="facebook.com/watch/reels"]'],hrefIncludes:["/reels","/reel/","/watch/reels"]},snapchat:{label:"Spotlight",replacement:R,anchorSelectors:['nav a[href*="/spotlight"]','a[href*="snapchat.com/spotlight"]'],hrefIncludes:["/spotlight"]},pinterest:{label:"Watch",replacement:R,anchorSelectors:['nav a[href^="/watch"]','a[href*="pinterest.com/watch"]'],hrefIncludes:["/watch"]}},bt=90,yt=900,gt=50,U=ye(yt),g=ge(),Be=be({ttlMs:1500,maxEntries:48}),d={...w},l=null,Pe=0,x=null,P=null,N=null,K=null,y=[],ae=null,kt=new Set(["enabled","blockYouTubeShorts","blockInstagramReels","blockFacebookReels","blockTikTok","blockSnapchatSpotlight","blockPinterestWatch","redirectShorts","hideShelves","hideLinks","hideSidebarEntry","hideChannelShortsTab","strictRedirect","whitelistMode","channelWhitelist","channelOverrides","adBlockEnabled","adblockInsights"]);function I(){return O(location.hostname)}function se(t){if(t!=="youtube")return null;let e=j(location.href);return e||(V(location.pathname)?fe(document):null)}function St(t,e){return e!=="youtube"?!1:!!t.whitelistMode||t.channelOverrides&&Object.keys(t.channelOverrides).length>0}async function wt(t,e){let n=se(e);return!n&&St(t,e)&&V(location.pathname)&&(await new Promise(r=>setTimeout(r,120)),n=se(e)),n}function W(t,e){C({type:"ns.bumpBlocked",amount:t,channelKey:e})}function $(t,e,n){let r=Be.get(e);if(r)return r;let o=Ee(t,e,n);return Be.set(e,o),o}function _t(){if(!y.length)return;if(!l?.enabled){y.length=0;return}let t=!!l.hideLinks,e=!!Y[l.__siteId];if(!t&&!e){y.length=0;return}let n=new Set;for(let r of y)r instanceof HTMLElement&&n.add(r);y.length=0;for(let r of n)t&&Ke(r,l),e&&Ue(r,l)}function Et(){ae||(ae=setTimeout(()=>{ae=null,_t()},gt))}function Ke(t,e){if(!e.enabled||!e.hideLinks)return;let n=e.__siteId,r=pt[n];if(!r||!r.length)return;let o=t.querySelectorAll?.(r.join(","))||[];if(!o.length)return;let a=mt[n]||"",s=0;o.forEach(i=>{let c=i.getAttribute("href")||"";if(!c)return;let u;try{u=new URL(c,location.origin)}catch{return}let k=O(u.hostname);if(!k||k!==n||$(n,u.href,u.pathname).action!=="block")return;let h=a&&i.closest(a)||i;h.dataset.nsCounted!=="1"&&(h.dataset.nsCounted="1",h.dataset.nsHiddenLink="",s++)}),s>0&&W(s,e.__statsKey||null)}function ie(t,e){if(!t||!e?.length)return!0;let n=t.getAttribute("href")||"";return n?e.some(r=>n.includes(r)):!1}function le(t,e,n){if(!t||t.dataset.nsRenamed==="1")return!1;let r=!1,o=String(e||"").trim().toLowerCase(),a=String(n||""),s=t.getAttribute("aria-label");s&&s.trim().toLowerCase()===o&&(t.setAttribute("aria-label",a),r=!0);let i=t.getAttribute("title");i&&i.trim().toLowerCase()===o&&(t.setAttribute("title",a),r=!0);let c=t.tagName==="A"?t:t.querySelector("a");if(c){let f=c.getAttribute("aria-label");f&&f.trim().toLowerCase()===o&&(c.setAttribute("aria-label",a),r=!0);let h=c.getAttribute("title");h&&h.trim().toLowerCase()===o&&(c.setAttribute("title",a),r=!0)}let u=["yt-formatted-string","span","div","p","a","yt-icon-shape + span","[class*='title']","[class*='label']"];return t.querySelectorAll(u.join(",")).forEach(f=>{let h=Tt(f);if(h&&h.toLowerCase()===o)for(let S of f.childNodes)S.nodeType===Node.TEXT_NODE&&S.textContent?.trim().toLowerCase()===o&&(S.textContent=a,r=!0);if(!r){let S=f.textContent?f.textContent.trim():"";S&&S.toLowerCase()===o&&f.children.length===0&&(f.textContent=a,r=!0)}}),r&&(t.dataset.nsRenamed="1"),r}function Tt(t){let e="";for(let n of t.childNodes)n.nodeType===Node.TEXT_NODE&&(e+=n.textContent||"");return e.trim()}function Ue(t,e){if(!e?.enabled||!e.__siteId)return;let n=Y[e.__siteId];if(!n)return;if(n.entrySelectors?.length){let s=n.entrySelectors.join(","),i=new Set;if(t?.matches?.(s)&&i.add(t),(t?.querySelectorAll?.(s)||[]).forEach(u=>i.add(u)),!i.size)return;i.forEach(u=>{let k=u.querySelector?.("a[href]");n.hrefIncludes?.length&&k&&!ie(k,n.hrefIncludes)||le(u,n.label,n.replacement)});return}let r=n.anchorSelectors?.join(",")||"";if(!r)return;let o=new Set;t?.matches?.(r)&&o.add(t),(t?.querySelectorAll?.(r)||[]).forEach(s=>o.add(s)),o.size&&o.forEach(s=>{ie(s,n.hrefIncludes)&&le(s,n.label,n.replacement)})}function xt(){if(location.pathname!=="/watch")return{videoId:null,title:null};let e=new URLSearchParams(location.search).get("v");if(!e)return{videoId:null,title:null};let n=document.title?document.title.trim().slice(0,80):null;return{videoId:e,title:n}}function vt(t){if(t!=="youtube"){(N!==null||K!==t)&&(N=null,K=t,C({type:"ns.updateVideoContext",siteId:t,videoId:null,title:null}));return}let e=xt();e.videoId===N&&K===t||(N=e.videoId,K=t,C({type:"ns.updateVideoContext",siteId:t,videoId:e.videoId,title:e.title}))}function v(t){if(!t){x&&(x.disconnect(),x=null);return}if(x)return;x=new MutationObserver(n=>{for(let r of n)for(let o of r.addedNodes)o instanceof HTMLElement&&y.push(o);y.length>0&&Et()});let e=document.body||document.documentElement;x.observe(e,{childList:!0,subtree:!0})}function It(){window.addEventListener("click",t=>{if(!l?.enabled||t.defaultPrevented||t.button!==0||t.metaKey||t.ctrlKey||t.shiftKey||t.altKey)return;let e=t.target?.closest?.("a[href]");if(!e||e.hasAttribute("download")||e.target&&e.target!=="_self")return;let n=e.getAttribute("href")||"";if(!n||n.startsWith("#")||n.startsWith("javascript:"))return;let r;try{r=new URL(n,location.origin)}catch{return}let o=l.__siteId,a=O(r.hostname);if(!a||a!==o)return;let s=$(o,r.href,r.pathname);if(s.action!=="block")return;let i=Q(l,s,o,r.href);if(i.block){if(E("click_intercepted",{url:r.href,reason:i.reason}),t.preventDefault(),t.stopImmediatePropagation(),i.redirectUrl&&i.redirectUrl!==location.href&&M(o,i.redirectUrl)){W(1,l.__statsKey||null),location.assign(i.redirectUrl);return}U.shouldCount(r.href)&&W(1,l.__statsKey||null),ce(o,r.href)}},!0)}function ce(t,e){let n=D(t)?.label||"Short-form";Le({label:n,onBack:()=>{if(e){p();return}let r=D(t)?.home||`${location.origin}/`;r!==location.href&&M(t,r)&&location.replace(r)},onAllowOnce:()=>{Ye(t),e&&location.assign(e)},onOptions:()=>{C({type:"ns.openOptions"})}})}async function A(){let t=++Pe,e=I();if(!e){l=null,v(!1),p(),b();return}if(g.isActive(e)){l={enabled:!1,__siteId:e,__bypassed:!0},re(l),v(!1),p(),b(),E("bypassed",{siteId:e,remaining:g.getRemainingMs(e)});return}let n=$(e,location.href,location.pathname),r=await wt(d,e);if(t!==Pe)return;let o=xe(d,e),a={...d,enabled:d.enabled&&o};if(l=Te(a,r),l.__siteId=e,l.__statsKey=r||(e==="youtube"?null:`site:${e}`),l.__adblockActive=!!d.enabled&&!!d.adBlockEnabled,re(l),d.adblockInsights&&d.adBlockEnabled&&vt(e),Ue(document,l),!l.enabled){v(!1),p(),b();return}let i=Q(l,n,e,location.href);if(i.block){let c=i.redirectUrl;if(!c){let u=D(e);c=u?.home?new URL(u.home,location.origin).href:`${location.origin}/`}if(M(e,c)||(c=`${location.origin}/`),!U.canRedirect(location.href,c)){E("redirect_blocked",{reason:"loop_protection",from:location.href,to:c}),B(),v(!1),ce(e);return}B(),v(!1),U.shouldCount(location.href)&&W(1,l.__statsKey||null),E("blocked",{siteId:e,reason:i.reason,url:location.href,redirectTo:c}),location.href!==c?(p(),location.replace(c)):ce(e);return}p(),b(),Ke(document,l),v(!!l.hideLinks||!!Y[l.__siteId]),E("allowed",{siteId:e,reason:i.reason,url:location.href})}var F=0,Ne=10,At=[100,300,500,1e3,1500,2e3,3e3,4e3,5e3,7e3];function Lt(){F=0,We()}function We(){if(F>=Ne||!l?.enabled)return;let t=At[F]||1e3;F++,setTimeout(()=>{if(!l?.enabled)return;let e=l.__siteId;if(!e)return;let n=Y[e];if(!n)return;let r=!1;if(n.entrySelectors?.length){let o=n.entrySelectors.join(",");document.querySelectorAll(o).forEach(s=>{if(s.dataset.nsRenamed==="1")return;let i=s.querySelector?.("a[href]");n.hrefIncludes?.length&&i&&!ie(i,n.hrefIncludes)||le(s,n.label,n.replacement)&&(r=!0)})}!r&&F<Ne&&We()},t)}function Ye(t,e=600*1e3){g.enable(t,e),U.clearHistory(),A()}function Ct(t){g.disable(t),A()}async function $e(){let t=I();t&&$(t,location.href,location.pathname).action==="block"&&!g.isActive(t)&&B();try{d=await oe()}catch{d={...w}}P=me(()=>A(),bt),await A(),he(P),pe(P),It(),t==="youtube"&&Lt(),Oe(async(e,n)=>{n!=="sync"||!Object.keys(e||{}).some(o=>kt.has(o))||(d=await oe(),P())}),Re((e,n,r)=>((async()=>{if(!n?.id||n.id!==Ce())return;let o=Me(e,De);if(o){if(o==="ns.getChannelKey"){r({ok:!0,channelKey:se(I())||null});return}if(o==="ns.getEffective"){l||await A(),r({ok:!0,effective:l});return}if(o==="ns.reapply"){await A(),r({ok:!0});return}if(o==="ns.enableBypass"){let a=typeof e.duration=="number"?e.duration:6e5;Ye(I(),a),r({ok:!0});return}if(o==="ns.disableBypass"){Ct(I()),r({ok:!0});return}if(o==="ns.getBypassStatus"){let a=I();r({ok:!0,active:g.isActive(a),remainingMs:g.getRemainingMs(a)});return}}})(),!0))}$e().catch(()=>{p(),b()});})();
+(() => {
+  // storage/settings.js
+  var DEFAULT_SETTINGS = {
+    enabled: true,
+    blockYouTubeShorts: true,
+    blockInstagramReels: true,
+    blockFacebookReels: true,
+    blockTikTok: true,
+    blockSnapchatSpotlight: true,
+    blockPinterestWatch: true,
+    redirectShorts: true,
+    hideShelves: true,
+    hideLinks: true,
+    hideSidebarEntry: true,
+    hideChannelShortsTab: true,
+    whitelistMode: false,
+    channelWhitelist: [],
+    channelOverrides: {}
+  };
+  var VALID_CHANNEL_MODES = /* @__PURE__ */ new Set(["hide", "redirect", "both", "off"]);
+  function mergeDefaults(defaults, value) {
+    return { ...defaults, ...value || {} };
+  }
+  function sanitizeSettings(raw) {
+    const merged = mergeDefaults(DEFAULT_SETTINGS, raw);
+    const whitelist = Array.isArray(merged.channelWhitelist) ? merged.channelWhitelist.filter((x) => typeof x === "string").slice(0, 500) : [];
+    const overrides = {};
+    if (merged.channelOverrides && typeof merged.channelOverrides === "object") {
+      for (const [key, value] of Object.entries(merged.channelOverrides)) {
+        if (typeof key !== "string") continue;
+        if (!VALID_CHANNEL_MODES.has(value)) continue;
+        overrides[key] = value;
+      }
+    }
+    return {
+      enabled: !!merged.enabled,
+      blockYouTubeShorts: !!merged.blockYouTubeShorts,
+      blockInstagramReels: !!merged.blockInstagramReels,
+      blockFacebookReels: !!merged.blockFacebookReels,
+      blockTikTok: !!merged.blockTikTok,
+      blockSnapchatSpotlight: !!merged.blockSnapchatSpotlight,
+      blockPinterestWatch: !!merged.blockPinterestWatch,
+      redirectShorts: !!merged.redirectShorts,
+      hideShelves: !!merged.hideShelves,
+      hideLinks: !!merged.hideLinks,
+      hideSidebarEntry: !!merged.hideSidebarEntry,
+      hideChannelShortsTab: !!merged.hideChannelShortsTab,
+      whitelistMode: !!merged.whitelistMode,
+      channelWhitelist: whitelist,
+      channelOverrides: overrides
+    };
+  }
+
+  // runtime/channel.js
+  function normalizeKey(k) {
+    return String(k || "").trim().toLowerCase();
+  }
+  function channelKeyFromUrl(url) {
+    try {
+      const u = new URL(url);
+      const p = u.pathname.split("/").filter(Boolean);
+      if (p[0]?.startsWith("@")) return p[0].toLowerCase();
+      if (p[0] === "channel" && p[1]) return p[1];
+      if (p[0] === "c" && p[1]) return `c/${p[1].toLowerCase()}`;
+      if (p[0] === "user" && p[1]) return `user/${p[1].toLowerCase()}`;
+    } catch {
+    }
+    return null;
+  }
+  function shouldAttemptDomChannelKey(pathname) {
+    const p = String(pathname || "");
+    return p === "/watch" || p.startsWith("/shorts");
+  }
+  function channelKeyFromDom(root) {
+    if (!root?.querySelector) return null;
+    const selectors = [
+      'ytd-channel-name a[href^="/@"]',
+      'ytd-channel-name a[href^="/channel/"]',
+      'ytd-video-owner-renderer a[href^="/@"]',
+      'ytd-video-owner-renderer a[href^="/channel/"]',
+      'a.yt-simple-endpoint[href^="/@"]',
+      'a.yt-simple-endpoint[href^="/channel/"]'
+    ];
+    for (const sel of selectors) {
+      const a = root.querySelector(sel);
+      const href = a?.getAttribute?.("href");
+      if (!href) continue;
+      const key = channelKeyFromUrl(`https://www.youtube.com${href}`);
+      if (key) return key;
+    }
+    const meta = root.querySelector('meta[itemprop="channelId"]');
+    if (meta?.content) return meta.content;
+    return null;
+  }
+
+  // runtime/navigation.js
+  function hookSpaNavigation(onNav) {
+    const _push = history.pushState;
+    const _replace = history.replaceState;
+    history.pushState = function(...args) {
+      _push.apply(this, args);
+      onNav();
+    };
+    history.replaceState = function(...args) {
+      _replace.apply(this, args);
+      onNav();
+    };
+    window.addEventListener("popstate", onNav);
+    window.addEventListener("yt-navigate-start", onNav, true);
+    window.addEventListener("yt-navigate-finish", onNav, true);
+    window.addEventListener("yt-page-data-updated", onNav, true);
+    window.addEventListener("yt-navigate", onNav, true);
+    window.addEventListener("yt-action", (e) => {
+      const detail = e.detail;
+      if (detail?.actionName === "yt-navigate-action" || detail?.actionName === "yt-history-load") {
+        onNav();
+      }
+    }, true);
+    window.addEventListener("locationchange", onNav, true);
+    window.addEventListener("hashchange", onNav, true);
+  }
+  function watchUrlChanges(onNav, intervalMs = 120) {
+    let last = location.href;
+    setInterval(() => {
+      if (location.href === last) return;
+      last = location.href;
+      onNav();
+    }, intervalMs);
+  }
+  function createDebounced(fn, delayMs) {
+    let timer = null;
+    return () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        fn();
+      }, delayMs);
+    };
+  }
+
+  // runtime/route_cache.js
+  function createRouteCache({ ttlMs = 1500, maxEntries = 32 } = {}) {
+    const cache = /* @__PURE__ */ new Map();
+    function prune() {
+      if (cache.size <= maxEntries) return;
+      const keys = cache.keys();
+      while (cache.size > maxEntries) {
+        const next = keys.next();
+        if (next.done) break;
+        cache.delete(next.value);
+      }
+    }
+    return {
+      /**
+       * @param {string} url
+       */
+      get(url) {
+        const entry = cache.get(url);
+        if (!entry) return null;
+        if (Date.now() - entry.at > ttlMs) {
+          cache.delete(url);
+          return null;
+        }
+        return entry.value;
+      },
+      /**
+       * @param {string} url
+       * @param {unknown} value
+       */
+      set(url, value) {
+        cache.set(url, { value, at: Date.now() });
+        prune();
+      },
+      clear() {
+        cache.clear();
+      }
+    };
+  }
+
+  // runtime/session_state.js
+  var MAX_REDIRECTS_PER_MINUTE = 3;
+  var REDIRECT_WINDOW_MS = 6e4;
+  var REDIRECT_KEY = "ns_redirects";
+  function readRedirects() {
+    try {
+      const list = JSON.parse(sessionStorage.getItem(REDIRECT_KEY) || "[]");
+      return Array.isArray(list) ? list.filter((r) => typeof r?.to === "string" && typeof r.at === "number") : [];
+    } catch {
+      return [];
+    }
+  }
+  function writeRedirects(list) {
+    try {
+      if (list.length) sessionStorage.setItem(REDIRECT_KEY, JSON.stringify(list.map(({ to, at }) => ({ to, at }))));
+      else sessionStorage.removeItem(REDIRECT_KEY);
+    } catch {
+    }
+  }
+  function createBlockGate(repeatMs) {
+    let lastUrl = "";
+    let lastAt = 0;
+    const redirectHistory = readRedirects();
+    return {
+      /**
+       * @param {string} url
+       */
+      shouldCount(url) {
+        const now = Date.now();
+        if (url === lastUrl && now - lastAt < repeatMs) return false;
+        lastUrl = url;
+        lastAt = now;
+        return true;
+      },
+      /**
+       * Check if we should allow a redirect (loop protection)
+       * @param {string} fromUrl
+       * @param {string} toUrl
+       * @returns {boolean}
+       */
+      canRedirect(fromUrl, toUrl) {
+        const now = Date.now();
+        while (redirectHistory.length > 0 && now - redirectHistory[0].at > REDIRECT_WINDOW_MS) {
+          redirectHistory.shift();
+        }
+        const recentToSame = redirectHistory.filter((r) => r.to === toUrl).length;
+        if (recentToSame >= MAX_REDIRECTS_PER_MINUTE) {
+          return false;
+        }
+        const lastRedirect = redirectHistory[redirectHistory.length - 1];
+        if (lastRedirect && lastRedirect.from === toUrl && lastRedirect.to === fromUrl) {
+          return false;
+        }
+        redirectHistory.push({ from: fromUrl, to: toUrl, at: now });
+        if (redirectHistory.length > 20) {
+          redirectHistory.shift();
+        }
+        writeRedirects(redirectHistory);
+        return true;
+      },
+      /**
+       * Clear redirect history (e.g., when user manually navigates)
+       */
+      clearHistory() {
+        redirectHistory.length = 0;
+        writeRedirects(redirectHistory);
+      }
+    };
+  }
+  var BYPASS_KEY = "ns_bypass";
+  var BYPASS_DURATION_MS = 10 * 60 * 1e3;
+  function createBypassManager() {
+    return {
+      /**
+       * Check if bypass is active for a site
+       * @param {string} siteId
+       * @returns {boolean}
+       */
+      isActive(siteId) {
+        try {
+          const raw = sessionStorage.getItem(BYPASS_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!data || typeof data !== "object") return false;
+          const entry = data[siteId];
+          if (!entry || typeof entry.until !== "number") return false;
+          return Date.now() < entry.until;
+        } catch {
+          return false;
+        }
+      },
+      /**
+       * Enable bypass for a site
+       * @param {string} siteId
+       * @param {number} [durationMs]
+       */
+      enable(siteId, durationMs = BYPASS_DURATION_MS) {
+        try {
+          const raw = sessionStorage.getItem(BYPASS_KEY);
+          const data = raw ? JSON.parse(raw) : {};
+          data[siteId] = { until: Date.now() + durationMs };
+          sessionStorage.setItem(BYPASS_KEY, JSON.stringify(data));
+        } catch {
+        }
+      },
+      /**
+       * Disable bypass for a site
+       * @param {string} siteId
+       */
+      disable(siteId) {
+        try {
+          const raw = sessionStorage.getItem(BYPASS_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          delete data[siteId];
+          sessionStorage.setItem(BYPASS_KEY, JSON.stringify(data));
+        } catch {
+        }
+      },
+      /**
+       * Get remaining bypass time in ms
+       * @param {string} siteId
+       * @returns {number}
+       */
+      getRemainingMs(siteId) {
+        try {
+          const raw = sessionStorage.getItem(BYPASS_KEY);
+          if (!raw) return 0;
+          const data = JSON.parse(raw);
+          const entry = data?.[siteId];
+          if (!entry?.until) return 0;
+          return Math.max(0, entry.until - Date.now());
+        } catch {
+          return 0;
+        }
+      }
+    };
+  }
+
+  // runtime/debug.js
+  var DEBUG_KEY = "ns_debug";
+  var LOG_PREFIX = "[ShortStopper]";
+  var debugEnabled = null;
+  function isDebugEnabled() {
+    if (debugEnabled !== null) return debugEnabled;
+    try {
+      debugEnabled = sessionStorage.getItem(DEBUG_KEY) === "1";
+    } catch {
+      debugEnabled = false;
+    }
+    return debugEnabled;
+  }
+  function enableDebug() {
+    try {
+      sessionStorage.setItem(DEBUG_KEY, "1");
+      debugEnabled = true;
+      console.info(LOG_PREFIX, "Debug mode enabled. Refresh to see full logs.");
+    } catch {
+    }
+  }
+  function disableDebug() {
+    try {
+      sessionStorage.removeItem(DEBUG_KEY);
+      debugEnabled = false;
+      console.info(LOG_PREFIX, "Debug mode disabled.");
+    } catch {
+    }
+  }
+  function debugLog(category, data = {}) {
+    if (!isDebugEnabled()) return;
+    const timestamp = (/* @__PURE__ */ new Date()).toISOString().slice(11, 23);
+    console.debug(LOG_PREFIX, `[${timestamp}]`, category, data);
+  }
+  function getDiagnostics() {
+    return {
+      debugEnabled: isDebugEnabled(),
+      url: location.href,
+      hostname: location.hostname,
+      pathname: location.pathname,
+      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+      userAgent: navigator.userAgent,
+      extensionId: typeof chrome !== "undefined" ? chrome.runtime?.id : "unknown"
+    };
+  }
+  if (typeof window !== "undefined") {
+    try {
+      Object.defineProperty(window, "nsDebug", {
+        get() {
+          return {
+            enable: enableDebug,
+            disable: disableDebug,
+            diagnostics: getDiagnostics,
+            isEnabled: isDebugEnabled
+          };
+        },
+        configurable: true
+      });
+    } catch {
+    }
+  }
+
+  // policy/route_policy.js
+  function normalizePath(pathname) {
+    const raw = String(pathname || "");
+    return raw.startsWith("/") ? raw : `/${raw}`;
+  }
+  function splitPath(pathname) {
+    return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
+  }
+  function hasPrefix(pathname, prefix) {
+    return normalizePath(pathname).toLowerCase().startsWith(prefix);
+  }
+  function extractShortsVideoId(pathname) {
+    const rawParts = normalizePath(pathname).split("/").filter(Boolean);
+    if (rawParts[0]?.toLowerCase() === "shorts" && rawParts[1]) {
+      const videoId = rawParts[1].split("?")[0].split("#")[0];
+      if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return videoId;
+      }
+    }
+    return null;
+  }
+  function classifyYouTube(pathname) {
+    const parts = splitPath(pathname);
+    if (parts[0] === "feed" && parts[1] === "shorts") {
+      return { action: "block", reason: "shorts_feed", isFeed: true };
+    }
+    if (parts[0] === "shorts") {
+      const videoId = extractShortsVideoId(pathname);
+      if (videoId) {
+        return {
+          action: "block",
+          reason: "shorts",
+          isFeed: false,
+          convertUrl: `/watch?v=${videoId}`
+        };
+      }
+      return { action: "block", reason: "shorts", isFeed: true };
+    }
+    if (parts[0]?.startsWith("@") && parts[1] === "shorts") {
+      return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+    }
+    if ((parts[0] === "channel" || parts[0] === "c" || parts[0] === "user") && parts[2] === "shorts") {
+      return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+    }
+    const allowPrefixes = [
+      "/results",
+      "/watch",
+      "/playlist",
+      "/channel/",
+      "/c/",
+      "/user/",
+      "/@",
+      "/post/",
+      "/feed/subscriptions",
+      "/feed/history",
+      "/feed/library",
+      "/feed/trending",
+      "/gaming",
+      "/music",
+      "/premium"
+    ];
+    if (allowPrefixes.some((prefix) => hasPrefix(pathname, prefix))) {
+      return { action: "allow", reason: "explicit_allow" };
+    }
+    if (parts.length === 0 || pathname === "/") {
+      return { action: "allow", reason: "home" };
+    }
+    return { action: "allow", reason: "non_shorts" };
+  }
+  var IG_RESERVED = /* @__PURE__ */ new Set([
+    "reel",
+    "reels",
+    "p",
+    "explore",
+    "accounts",
+    "direct",
+    "stories",
+    "tv",
+    "tags",
+    "locations"
+  ]);
+  function isInstagramProfilePath(parts) {
+    if (!parts.length) return false;
+    if (IG_RESERVED.has(parts[0])) return false;
+    if (parts.length === 1) return true;
+    return parts[1] !== "reels";
+  }
+  function classifyInstagram(pathname) {
+    const parts = splitPath(pathname);
+    if (!parts.length) return { action: "allow", reason: "landing" };
+    if (parts[0] === "reels") {
+      return { action: "block", reason: "reels_feed", isFeed: true };
+    }
+    if (parts[0] === "reel") {
+      return { action: "block", reason: "reel", isFeed: true };
+    }
+    if (parts[0] === "explore" && parts[1] === "reels") {
+      return { action: "block", reason: "explore_reels", isFeed: true };
+    }
+    if (!IG_RESERVED.has(parts[0]) && parts[1] === "reels") {
+      return { action: "block", reason: "profile_reels_tab", isFeed: true };
+    }
+    if (parts[0] === "p") return { action: "allow", reason: "post" };
+    if (parts[0] === "explore") return { action: "allow", reason: "explore" };
+    if (parts[0] === "search") return { action: "allow", reason: "search" };
+    if (parts[0] === "accounts") return { action: "allow", reason: "accounts" };
+    if (parts[0] === "direct") return { action: "allow", reason: "direct" };
+    if (isInstagramProfilePath(parts)) return { action: "allow", reason: "profile" };
+    return { action: "allow", reason: "non_reels" };
+  }
+  function classifyFacebook(pathname) {
+    const parts = splitPath(pathname);
+    if (!parts.length) return { action: "allow", reason: "landing" };
+    if (parts[0] === "reels") {
+      return { action: "block", reason: "reels_feed", isFeed: true };
+    }
+    if (parts[0] === "reel") {
+      return { action: "block", reason: "reel", isFeed: true };
+    }
+    if (parts[0] === "watch" && parts[1] === "reels") {
+      return { action: "block", reason: "watch_reels", isFeed: true };
+    }
+    if (parts[0] === "watch" && parts[1] !== "reels") return { action: "allow", reason: "watch" };
+    if (parts[0] === "marketplace") return { action: "allow", reason: "marketplace" };
+    if (parts[0] === "groups") return { action: "allow", reason: "groups" };
+    if (parts[0] === "events") return { action: "allow", reason: "events" };
+    if (parts[0] === "gaming") return { action: "allow", reason: "gaming" };
+    return { action: "allow", reason: "non_reels" };
+  }
+  function classifyTikTok(pathname) {
+    const parts = splitPath(pathname);
+    if (!parts.length) return { action: "block", reason: "home_feed", isFeed: true };
+    if (parts[0] === "foryou" || parts[0] === "fyp") {
+      return { action: "block", reason: "fyp", isFeed: true };
+    }
+    if (parts[0]?.startsWith("@") && parts[1] === "video") {
+      return { action: "block", reason: "video", isFeed: false };
+    }
+    if (parts[0] === "explore" || parts[0] === "discover" || parts[0] === "trending") {
+      return { action: "block", reason: "feed", isFeed: true };
+    }
+    if (parts[0] === "search") return { action: "allow", reason: "search" };
+    if (parts[0] === "setting" || parts[0] === "settings") return { action: "allow", reason: "settings" };
+    if (parts[0] === "login" || parts[0] === "signup") return { action: "allow", reason: "auth" };
+    if (parts[0]?.startsWith("@") && !parts[1]) return { action: "allow", reason: "profile" };
+    return { action: "block", reason: "default_block", isFeed: true };
+  }
+  function classifySnapchat(pathname) {
+    const parts = splitPath(pathname);
+    if (!parts.length) return { action: "allow", reason: "landing" };
+    if (parts[0] === "spotlight") {
+      return { action: "block", reason: "spotlight", isFeed: true };
+    }
+    if (parts[0] === "add") return { action: "allow", reason: "add_friend" };
+    if (parts[0] === "discover") return { action: "allow", reason: "discover" };
+    return { action: "allow", reason: "non_spotlight" };
+  }
+  function classifyPinterest(pathname) {
+    const parts = splitPath(pathname);
+    if (!parts.length) return { action: "allow", reason: "landing" };
+    if (parts[0] === "watch") {
+      return { action: "block", reason: "watch", isFeed: true };
+    }
+    if (parts[0] === "pin") return { action: "allow", reason: "pin" };
+    if (parts[0] === "search") return { action: "allow", reason: "search" };
+    if (parts[0] === "ideas") return { action: "allow", reason: "ideas" };
+    return { action: "allow", reason: "non_watch" };
+  }
+  function classifyRoute(siteId, url) {
+    let pathname = "/";
+    try {
+      pathname = new URL(url).pathname || "/";
+    } catch {
+      pathname = "/";
+    }
+    switch (siteId) {
+      case "youtube":
+        return classifyYouTube(pathname);
+      case "instagram":
+        return classifyInstagram(pathname);
+      case "facebook":
+        return classifyFacebook(pathname);
+      case "tiktok":
+        return classifyTikTok(pathname);
+      case "snapchat":
+        return classifySnapchat(pathname);
+      case "pinterest":
+        return classifyPinterest(pathname);
+      default:
+        return { action: "unknown", reason: "no_policy" };
+    }
+  }
+
+  // policy/shorts.js
+  function parseShortsPath(pathname) {
+    const parts = String(pathname || "").split("/").filter(Boolean);
+    if (parts[0] === "shorts") return { isShorts: true, id: parts[1] || null, kind: "shorts" };
+    if (parts[0] === "feed" && parts[1] === "shorts") return { isShorts: true, id: null, kind: "feed_shorts" };
+    return { isShorts: false, id: null, kind: "" };
+  }
+
+  // policy/shortform.js
+  function hostMatches(host, domain) {
+    return host === domain || host.endsWith(`.${domain}`);
+  }
+  function normalizePath2(pathname) {
+    const p = String(pathname || "");
+    return p.startsWith("/") ? p : `/${p}`;
+  }
+  function parseInstagramPath(pathname) {
+    const p = normalizePath2(pathname);
+    const parts = p.split("/").filter(Boolean);
+    if (!parts.length) return { isShortForm: false, id: null, kind: "" };
+    if (parts[0] === "reels") return { isShortForm: true, id: null, kind: "reels_feed" };
+    if (parts[0] === "reel") return { isShortForm: true, id: parts[1] || null, kind: "reel" };
+    if (parts[0] === "explore" && parts[1] === "reels") return { isShortForm: true, id: null, kind: "explore_reels" };
+    return { isShortForm: false, id: null, kind: "" };
+  }
+  function parseFacebookPath(pathname) {
+    const p = normalizePath2(pathname);
+    const parts = p.split("/").filter(Boolean);
+    if (!parts.length) return { isShortForm: false, id: null, kind: "" };
+    if (parts[0] === "reels") return { isShortForm: true, id: null, kind: "reels_feed" };
+    if (parts[0] === "reel") return { isShortForm: true, id: parts[1] || null, kind: "reel" };
+    if (parts[0] === "watch" && parts[1] === "reels") {
+      return { isShortForm: true, id: parts[2] || null, kind: "watch_reels" };
+    }
+    return { isShortForm: false, id: null, kind: "" };
+  }
+  function parseTikTokPath(pathname) {
+    const p = normalizePath2(pathname);
+    const parts = p.split("/").filter(Boolean);
+    if (!parts.length) return { isShortForm: false, id: null, kind: "" };
+    if (parts[0] === "foryou" || parts[0] === "fyp") {
+      return { isShortForm: true, id: null, kind: "fyp" };
+    }
+    if (parts[0]?.startsWith("@") && parts[1] === "video") {
+      return { isShortForm: true, id: parts[2] || null, kind: "video" };
+    }
+    if (parts[0] === "explore" || parts[0] === "discover") {
+      return { isShortForm: true, id: null, kind: "explore" };
+    }
+    if (parts[0]?.startsWith("@") && !parts[1]) {
+      return { isShortForm: false, id: null, kind: "" };
+    }
+    if (parts[0] === "search" || parts[0] === "setting" || parts[0] === "login" || parts[0] === "signup") {
+      return { isShortForm: false, id: null, kind: "" };
+    }
+    return { isShortForm: true, id: null, kind: "default" };
+  }
+  function parseSnapchatPath(pathname) {
+    const p = normalizePath2(pathname);
+    const parts = p.split("/").filter(Boolean);
+    if (!parts.length) return { isShortForm: false, id: null, kind: "" };
+    if (parts[0] === "spotlight") return { isShortForm: true, id: parts[1] || null, kind: "spotlight" };
+    return { isShortForm: false, id: null, kind: "" };
+  }
+  function parsePinterestPath(pathname) {
+    const p = normalizePath2(pathname);
+    const parts = p.split("/").filter(Boolean);
+    if (!parts.length) return { isShortForm: false, id: null, kind: "" };
+    if (parts[0] === "watch") return { isShortForm: true, id: parts[1] || null, kind: "watch" };
+    return { isShortForm: false, id: null, kind: "" };
+  }
+  var SHORTFORM_SITES = {
+    youtube: {
+      id: "youtube",
+      label: "YouTube Shorts",
+      home: "https://www.youtube.com/",
+      domains: ["youtube.com"]
+    },
+    instagram: {
+      id: "instagram",
+      label: "Instagram Reels",
+      home: "https://www.instagram.com/",
+      domains: ["instagram.com"]
+    },
+    facebook: {
+      id: "facebook",
+      label: "Facebook Reels",
+      home: "https://www.facebook.com/",
+      domains: ["facebook.com"]
+    },
+    tiktok: {
+      id: "tiktok",
+      label: "TikTok",
+      home: "https://www.tiktok.com/",
+      domains: ["tiktok.com"]
+    },
+    snapchat: {
+      id: "snapchat",
+      label: "Snapchat Spotlight",
+      home: "https://www.snapchat.com/",
+      domains: ["snapchat.com"]
+    },
+    pinterest: {
+      id: "pinterest",
+      label: "Pinterest Watch",
+      home: "https://www.pinterest.com/",
+      domains: ["pinterest.com"]
+    }
+  };
+  function siteFromHost(host) {
+    const h = String(host || "").toLowerCase();
+    for (const site of Object.values(SHORTFORM_SITES)) {
+      for (const domain of site.domains) {
+        if (hostMatches(h, domain)) return site.id;
+      }
+    }
+    return null;
+  }
+  function getSiteConfig(siteId) {
+    return SHORTFORM_SITES[siteId] || null;
+  }
+  function parseShortFormPath(siteId, pathname) {
+    switch (siteId) {
+      case "youtube": {
+        const parsed = parseShortsPath(pathname);
+        return { isShortForm: !!parsed.isShorts, id: parsed.id, kind: parsed.kind };
+      }
+      case "instagram":
+        return parseInstagramPath(pathname);
+      case "facebook":
+        return parseFacebookPath(pathname);
+      case "tiktok":
+        return parseTikTokPath(pathname);
+      case "snapchat":
+        return parseSnapchatPath(pathname);
+      case "pinterest":
+        return parsePinterestPath(pathname);
+      default:
+        return { isShortForm: false, id: null, kind: "" };
+    }
+  }
+
+  // policy/decision.js
+  function resolveRoutePolicy(siteId, url, pathname) {
+    const policy = classifyRoute(siteId, url);
+    if (policy.action !== "unknown") return policy;
+    const parsed = parseShortFormPath(siteId, pathname);
+    if (parsed.isShortForm) {
+      return { action: "block", reason: parsed.kind || "shortform", isFeed: true };
+    }
+    return { action: "allow", reason: "non_shortform" };
+  }
+  function shouldBlockRoute(effective2, policy, siteId, currentUrl) {
+    if (!effective2?.enabled) return { block: false, reason: "disabled" };
+    if (!effective2.redirectShorts) return { block: false, reason: "redirect_off" };
+    if (policy.action !== "block") return { block: false, reason: "allowed" };
+    if (!effective2.__redirectEnabled) return { block: false, reason: "mode_off" };
+    let redirectUrl = null;
+    if (policy.convertUrl) {
+      try {
+        redirectUrl = new URL(policy.convertUrl, currentUrl).href;
+      } catch {
+        redirectUrl = null;
+      }
+    }
+    return {
+      block: true,
+      reason: policy.reason || "blocked",
+      redirectUrl
+    };
+  }
+  function isSafeRedirectTarget(siteId, targetUrl) {
+    try {
+      const policy = classifyRoute(siteId, targetUrl);
+      return policy.action !== "block";
+    } catch {
+      return false;
+    }
+  }
+
+  // policy/settings_policy.js
+  var SITE_SETTING_KEYS = {
+    youtube: "blockYouTubeShorts",
+    instagram: "blockInstagramReels",
+    facebook: "blockFacebookReels",
+    tiktok: "blockTikTok",
+    snapchat: "blockSnapchatSpotlight",
+    pinterest: "blockPinterestWatch"
+  };
+  function isWhitelisted(settings2, channelKey) {
+    const list = Array.isArray(settings2.channelWhitelist) ? settings2.channelWhitelist : [];
+    const ck = normalizeKey(channelKey);
+    return !!ck && list.some((x) => normalizeKey(x) === ck);
+  }
+  function computeMode(settings2, channelKey) {
+    const overrides = settings2.channelOverrides || {};
+    const raw = channelKey ? overrides[channelKey] : null;
+    if (raw && VALID_CHANNEL_MODES.has(raw)) return raw;
+    if (settings2.whitelistMode) return isWhitelisted(settings2, channelKey) ? "off" : "both";
+    return "both";
+  }
+  function resolveEffectiveSettings(settings2, channelKey) {
+    const mode = computeMode(settings2, channelKey);
+    const enabled = !!settings2.enabled && mode !== "off";
+    const hideEnabled = enabled && (mode === "hide" || mode === "both");
+    const redirectEnabled = enabled && (mode === "redirect" || mode === "both");
+    return {
+      ...settings2,
+      enabled,
+      hideShelves: hideEnabled && !!settings2.hideShelves,
+      hideLinks: hideEnabled && !!settings2.hideLinks,
+      hideSidebarEntry: hideEnabled && !!settings2.hideSidebarEntry,
+      hideChannelShortsTab: hideEnabled && !!settings2.hideChannelShortsTab,
+      __channelKey: channelKey || null,
+      __mode: mode,
+      __redirectEnabled: redirectEnabled
+    };
+  }
+  function isSiteEnabled(settings2, siteId) {
+    if (!settings2?.enabled) return false;
+    const key = SITE_SETTING_KEYS[siteId];
+    if (!key) return false;
+    return settings2[key] !== false;
+  }
+
+  // ui/page_visibility.js
+  function pauseMedia(event) {
+    if (event.target instanceof HTMLMediaElement) event.target.pause();
+  }
+  function hardHidePage() {
+    try {
+      document.documentElement.setAttribute("data-ns-preblock", "true");
+      document.addEventListener("play", pauseMedia, true);
+      for (const media of document.querySelectorAll("video, audio")) media.pause();
+    } catch {
+    }
+  }
+  function unhidePage() {
+    try {
+      document.documentElement.removeAttribute("data-ns-preblock");
+      document.removeEventListener("play", pauseMedia, true);
+    } catch {
+    }
+  }
+
+  // ui/overlay.js
+  var OVERLAY_ID = "ns-block-overlay";
+  var TITLE_ID = "ns-block-title";
+  var BODY_ID = "ns-block-body";
+  var ACTIONS_ID = "ns-block-actions";
+  var BACK_ID = "ns-block-back";
+  var ALLOW_ID = "ns-block-allow";
+  var OPTIONS_ID = "ns-block-options";
+  function ensureOverlayElements() {
+    let overlay = document.getElementById(OVERLAY_ID);
+    if (!overlay) {
+      overlay = document.createElement("dialog");
+      overlay.id = OVERLAY_ID;
+      document.documentElement.appendChild(overlay);
+    }
+    let title = overlay.querySelector(`#${TITLE_ID}`);
+    let body = overlay.querySelector(`#${BODY_ID}`);
+    let back = overlay.querySelector(`#${BACK_ID}`);
+    let allow = overlay.querySelector(`#${ALLOW_ID}`);
+    let options = overlay.querySelector(`#${OPTIONS_ID}`);
+    if (!title || !body || !back || !allow || !options) {
+      overlay.textContent = "";
+      const card = document.createElement("div");
+      card.id = "ns-block-card";
+      overlay.setAttribute("aria-labelledby", TITLE_ID);
+      overlay.setAttribute("aria-describedby", BODY_ID);
+      title = document.createElement("div");
+      title.id = TITLE_ID;
+      title.textContent = "Short-form blocked";
+      body = document.createElement("div");
+      body.id = BODY_ID;
+      const actions = document.createElement("div");
+      actions.id = ACTIONS_ID;
+      back = document.createElement("button");
+      back.id = BACK_ID;
+      back.className = "ns-block-btn";
+      back.type = "button";
+      back.textContent = "Go back";
+      allow = document.createElement("button");
+      allow.id = ALLOW_ID;
+      allow.className = "ns-block-btn";
+      allow.type = "button";
+      allow.textContent = "Allow once (10 min)";
+      options = document.createElement("button");
+      options.id = OPTIONS_ID;
+      options.className = "ns-block-btn";
+      options.type = "button";
+      options.textContent = "Open settings";
+      actions.appendChild(back);
+      actions.appendChild(allow);
+      actions.appendChild(options);
+      card.appendChild(title);
+      card.appendChild(body);
+      card.appendChild(actions);
+      overlay.appendChild(card);
+    }
+    return { overlay, title, body, back, allow, options };
+  }
+  function clearBlockOverlay() {
+    const overlay = document.getElementById(OVERLAY_ID);
+    if (overlay) overlay.remove();
+  }
+  function showBlockOverlay({ label, onBack, onAllowOnce, onOptions }) {
+    const { overlay, body, back, allow, options } = ensureOverlayElements();
+    body.textContent = `${label} is blocked here. You can change this anytime in settings.`;
+    back.onclick = onBack;
+    allow.onclick = onAllowOnce;
+    options.onclick = onOptions;
+    overlay.oncancel = (event) => {
+      event.preventDefault();
+      onBack();
+    };
+    if (!overlay.open) overlay.showModal();
+  }
+
+  // ui/root_flags.js
+  function setRootFlags(effective2) {
+    const root = document.documentElement;
+    root.setAttribute("data-ns-enabled", String(!!effective2.enabled));
+    root.setAttribute("data-ns-hide-shelves", String(!!effective2.hideShelves));
+    root.setAttribute("data-ns-hide-links", String(!!effective2.hideLinks));
+    root.setAttribute("data-ns-hide-sidebar", String(!!effective2.hideSidebarEntry));
+    root.setAttribute("data-ns-hide-channel-tab", String(!!effective2.hideChannelShortsTab));
+    root.setAttribute("data-ns-site", effective2.__siteId || "");
+  }
+
+  // platform/chrome.js
+  function getRuntimeId() {
+    return chrome?.runtime?.id || "";
+  }
+  function sendRuntimeMessage(msg) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      const timer = setTimeout(() => done(null), 2e3);
+      try {
+        chrome.runtime.sendMessage(msg, (response) => {
+          clearTimeout(timer);
+          if (chrome.runtime.lastError) {
+            done(null);
+            return;
+          }
+          done(response);
+        });
+      } catch {
+        clearTimeout(timer);
+        done(null);
+      }
+    });
+  }
+  function addRuntimeMessageListener(handler) {
+    return chrome.runtime.onMessage.addListener(handler);
+  }
+  function getSync(keys) {
+    return chrome.storage.sync.get(keys);
+  }
+  function addStorageChangeListener(handler) {
+    return chrome.storage.onChanged.addListener(handler);
+  }
+
+  // platform/messages.js
+  var CONTENT_MESSAGE_TYPES = /* @__PURE__ */ new Set([
+    "ns.getChannelKey",
+    "ns.getEffective",
+    "ns.reapply",
+    "ns.enableBypass",
+    "ns.disableBypass",
+    "ns.getBypassStatus"
+  ]);
+  function getMessageType(msg, allowed) {
+    if (!msg || typeof msg !== "object") return null;
+    if (Array.isArray(msg)) return null;
+    const type = msg.type;
+    if (typeof type !== "string") return null;
+    if (!allowed.has(type)) return null;
+    if (!/^[a-zA-Z0-9._-]+$/.test(type)) return null;
+    return type;
+  }
+
+  // adapters/chrome/storage.js
+  async function getSettings() {
+    const s = await getSync(DEFAULT_SETTINGS);
+    return sanitizeSettings(s);
+  }
+
+  // adapters/chrome/content_module.js
+  var SITE_LINK_SELECTORS = {
+    youtube: [
+      'a[href^="/shorts/"]',
+      'a[href^="/feed/shorts"]',
+      'a[href*="youtube.com/shorts/"]',
+      'a[href*="youtube.com/feed/shorts"]'
+    ],
+    instagram: [
+      'a[href^="/reel/"]',
+      'a[href^="/reels"]',
+      'a[href*="instagram.com/reel/"]',
+      'a[href*="instagram.com/reels"]'
+    ],
+    facebook: [
+      'a[href^="/reel/"]',
+      'a[href^="/reels"]',
+      'a[href^="/watch/reels"]',
+      'a[href*="facebook.com/reel/"]',
+      'a[href*="facebook.com/reels"]',
+      'a[href*="facebook.com/watch/reels"]'
+    ],
+    snapchat: ['a[href^="/spotlight"]', 'a[href*="snapchat.com/spotlight"]'],
+    pinterest: ['a[href^="/watch"]', 'a[href*="pinterest.com/watch"]'],
+    tiktok: [
+      'a[href*="/video/"]',
+      'a[href*="tiktok.com/@"]'
+      // Catches user profiles too, but policy check will sort it out
+    ]
+  };
+  var SITE_CARD_SELECTORS = {
+    youtube: "ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",
+    instagram: "article,div[role='presentation']",
+    facebook: "div[role='article']"
+  };
+  var SHORTS_LABEL_REPLACEMENT = "Slop";
+  var NAV_LABEL_RULES = {
+    youtube: {
+      label: "Shorts",
+      replacement: SHORTS_LABEL_REPLACEMENT,
+      entrySelectors: [
+        "ytd-guide-entry-renderer",
+        "ytd-mini-guide-entry-renderer",
+        "ytd-guide-section-renderer",
+        "tp-yt-paper-item"
+      ],
+      hrefIncludes: ["/shorts", "/feed/shorts"]
+    },
+    instagram: {
+      label: "Reels",
+      replacement: SHORTS_LABEL_REPLACEMENT,
+      anchorSelectors: [
+        'nav a[href^="/reels"]',
+        'nav a[href^="/reel/"]',
+        'a[href*="instagram.com/reels"]',
+        'a[href*="instagram.com/reel/"]'
+      ],
+      hrefIncludes: ["/reels", "/reel/"]
+    },
+    facebook: {
+      label: "Reels",
+      replacement: SHORTS_LABEL_REPLACEMENT,
+      anchorSelectors: [
+        'div[role="navigation"] a[href*="/reels"]',
+        'div[role="navigation"] a[href*="/reel/"]',
+        'div[role="navigation"] a[href*="/watch/reels"]',
+        'a[href*="facebook.com/reels"]',
+        'a[href*="facebook.com/reel/"]',
+        'a[href*="facebook.com/watch/reels"]'
+      ],
+      hrefIncludes: ["/reels", "/reel/", "/watch/reels"]
+    },
+    snapchat: {
+      label: "Spotlight",
+      replacement: SHORTS_LABEL_REPLACEMENT,
+      anchorSelectors: ['nav a[href*="/spotlight"]', 'a[href*="snapchat.com/spotlight"]'],
+      hrefIncludes: ["/spotlight"]
+    },
+    pinterest: {
+      label: "Watch",
+      replacement: SHORTS_LABEL_REPLACEMENT,
+      anchorSelectors: ['nav a[href^="/watch"]', 'a[href*="pinterest.com/watch"]'],
+      hrefIncludes: ["/watch"]
+    }
+  };
+  var ROUTE_DEBOUNCE_MS = 90;
+  var BLOCK_REPEAT_MS = 900;
+  var MUTATION_BATCH_MS = 50;
+  var blockGate = createBlockGate(BLOCK_REPEAT_MS);
+  var bypassManager = createBypassManager();
+  var routeCache = createRouteCache({ ttlMs: 1500, maxEntries: 48 });
+  var settings = { ...DEFAULT_SETTINGS };
+  var effective = null;
+  var navToken = 0;
+  var linkObserver = null;
+  var scheduleRouteCheck = null;
+  var pendingMutations = [];
+  var mutationFlushTimer = null;
+  var SETTINGS_KEYS_THAT_AFFECT_CONTENT = /* @__PURE__ */ new Set([
+    "enabled",
+    "blockYouTubeShorts",
+    "blockInstagramReels",
+    "blockFacebookReels",
+    "blockTikTok",
+    "blockSnapchatSpotlight",
+    "blockPinterestWatch",
+    "redirectShorts",
+    "hideShelves",
+    "hideLinks",
+    "hideSidebarEntry",
+    "hideChannelShortsTab",
+    "whitelistMode",
+    "channelWhitelist",
+    "channelOverrides"
+  ]);
+  function getSiteId() {
+    return siteFromHost(location.hostname);
+  }
+  function getCurrentChannelKey(siteId) {
+    if (siteId !== "youtube") return null;
+    const urlKey = channelKeyFromUrl(location.href);
+    if (urlKey) return urlKey;
+    if (!shouldAttemptDomChannelKey(location.pathname)) return null;
+    return channelKeyFromDom(document);
+  }
+  function needsChannel(settings2, siteId) {
+    if (siteId !== "youtube") return false;
+    return !!settings2.whitelistMode || settings2.channelOverrides && Object.keys(settings2.channelOverrides).length > 0;
+  }
+  async function getChannelKeyWithOptionalWait(settings2, siteId) {
+    let channelKey = getCurrentChannelKey(siteId);
+    if (!channelKey && needsChannel(settings2, siteId) && shouldAttemptDomChannelKey(location.pathname)) {
+      await new Promise((r) => setTimeout(r, 120));
+      channelKey = getCurrentChannelKey(siteId);
+    }
+    return channelKey;
+  }
+  function bumpBlocked2(amount, siteId) {
+    sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId}` });
+  }
+  function getPolicyForUrl(siteId, url, pathname) {
+    const cached = routeCache.get(url);
+    if (cached) return cached;
+    const policy = resolveRoutePolicy(siteId, url, pathname);
+    routeCache.set(url, policy);
+    return policy;
+  }
+  function processMutationBatch() {
+    if (!pendingMutations.length) return;
+    if (!effective?.enabled) {
+      pendingMutations.length = 0;
+      return;
+    }
+    const canHideLinks = !!effective.hideLinks;
+    const canRename = !!NAV_LABEL_RULES[effective.__siteId];
+    if (!canHideLinks && !canRename) {
+      pendingMutations.length = 0;
+      return;
+    }
+    const nodes = /* @__PURE__ */ new Set();
+    for (const node of pendingMutations) {
+      if (node instanceof HTMLElement) nodes.add(node);
+    }
+    pendingMutations.length = 0;
+    for (const node of nodes) {
+      if (canHideLinks) hideShortFormLinksOnce(node, effective);
+      if (canRename) renameShortFormLabelsOnce(node, effective);
+    }
+  }
+  function scheduleMutationFlush() {
+    if (mutationFlushTimer) return;
+    mutationFlushTimer = setTimeout(() => {
+      mutationFlushTimer = null;
+      processMutationBatch();
+    }, MUTATION_BATCH_MS);
+  }
+  function hideShortFormLinksOnce(rootEl, effective2) {
+    if (!effective2.enabled || !effective2.hideLinks) return;
+    const siteId = effective2.__siteId;
+    const selectors = SITE_LINK_SELECTORS[siteId];
+    if (!selectors || !selectors.length) return;
+    const links = rootEl.querySelectorAll?.(selectors.join(",")) || [];
+    if (!links.length) return;
+    const cardSelector = SITE_CARD_SELECTORS[siteId] || "";
+    let hiddenNow = 0;
+    links.forEach((a) => {
+      const raw = a.getAttribute("href") || "";
+      if (!raw) return;
+      let u;
+      try {
+        u = new URL(raw, location.origin);
+      } catch {
+        return;
+      }
+      const targetSite = siteFromHost(u.hostname);
+      if (!targetSite || targetSite !== siteId) return;
+      const policy = getPolicyForUrl(siteId, u.href, u.pathname);
+      if (policy.action !== "block") return;
+      const card = cardSelector ? a.closest(cardSelector) || a : a;
+      if (card.dataset.nsCounted === "1") return;
+      card.dataset.nsCounted = "1";
+      card.dataset.nsHiddenLink = "";
+      hiddenNow++;
+    });
+    if (hiddenNow > 0) bumpBlocked2(hiddenNow, siteId);
+  }
+  function anchorMatchesHref(anchor, includes) {
+    if (!anchor || !includes?.length) return true;
+    const raw = anchor.getAttribute("href") || "";
+    if (!raw) return false;
+    return includes.some((frag) => raw.includes(frag));
+  }
+  function replaceLabelText(root, label, replacement) {
+    if (!root || root.dataset.nsRenamed === "1") return false;
+    let did = false;
+    const target = String(label || "").trim().toLowerCase();
+    const replacementText = String(replacement || "");
+    const aria = root.getAttribute("aria-label");
+    if (aria && aria.trim().toLowerCase() === target) {
+      root.setAttribute("aria-label", replacementText);
+      did = true;
+    }
+    const title = root.getAttribute("title");
+    if (title && title.trim().toLowerCase() === target) {
+      root.setAttribute("title", replacementText);
+      did = true;
+    }
+    const anchor = root.tagName === "A" ? root : root.querySelector("a");
+    if (anchor) {
+      const anchorAria = anchor.getAttribute("aria-label");
+      if (anchorAria && anchorAria.trim().toLowerCase() === target) {
+        anchor.setAttribute("aria-label", replacementText);
+        did = true;
+      }
+      const anchorTitle = anchor.getAttribute("title");
+      if (anchorTitle && anchorTitle.trim().toLowerCase() === target) {
+        anchor.setAttribute("title", replacementText);
+        did = true;
+      }
+    }
+    const textSelectors = [
+      "yt-formatted-string",
+      "span",
+      "div",
+      "p",
+      "a",
+      "yt-icon-shape + span",
+      // YouTube's new icon+label pattern
+      "[class*='title']",
+      "[class*='label']"
+    ];
+    const nodes = root.querySelectorAll(textSelectors.join(","));
+    nodes.forEach((node) => {
+      const directText = getDirectTextContent(node);
+      if (directText && directText.toLowerCase() === target) {
+        for (const child of node.childNodes) {
+          if (child.nodeType === Node.TEXT_NODE) {
+            const trimmed = child.textContent?.trim().toLowerCase();
+            if (trimmed === target) {
+              child.textContent = replacementText;
+              did = true;
+            }
+          }
+        }
+      }
+      if (!did) {
+        const text = node.textContent ? node.textContent.trim() : "";
+        if (text && text.toLowerCase() === target && node.children.length === 0) {
+          node.textContent = replacementText;
+          did = true;
+        }
+      }
+    });
+    if (did) root.dataset.nsRenamed = "1";
+    return did;
+  }
+  function getDirectTextContent(node) {
+    let text = "";
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        text += child.textContent || "";
+      }
+    }
+    return text.trim();
+  }
+  function renameShortFormLabelsOnce(rootEl, effective2) {
+    if (!effective2?.enabled || !effective2.__siteId) return;
+    const rule = NAV_LABEL_RULES[effective2.__siteId];
+    if (!rule) return;
+    if (rule.entrySelectors?.length) {
+      const selector2 = rule.entrySelectors.join(",");
+      const nodes2 = /* @__PURE__ */ new Set();
+      if (rootEl?.matches?.(selector2)) nodes2.add(rootEl);
+      const found2 = rootEl?.querySelectorAll?.(selector2) || [];
+      found2.forEach((el) => nodes2.add(el));
+      if (!nodes2.size) return;
+      nodes2.forEach((entry) => {
+        const anchor = entry.querySelector?.("a[href]");
+        if (rule.hrefIncludes?.length && anchor && !anchorMatchesHref(anchor, rule.hrefIncludes)) return;
+        replaceLabelText(entry, rule.label, rule.replacement);
+      });
+      return;
+    }
+    const selector = rule.anchorSelectors?.join(",") || "";
+    if (!selector) return;
+    const nodes = /* @__PURE__ */ new Set();
+    if (rootEl?.matches?.(selector)) nodes.add(rootEl);
+    const found = rootEl?.querySelectorAll?.(selector) || [];
+    found.forEach((el) => nodes.add(el));
+    if (!nodes.size) return;
+    nodes.forEach((anchor) => {
+      if (!anchorMatchesHref(anchor, rule.hrefIncludes)) return;
+      replaceLabelText(anchor, rule.label, rule.replacement);
+    });
+  }
+  function setObserverActive(active) {
+    if (!active) {
+      if (linkObserver) {
+        linkObserver.disconnect();
+        linkObserver = null;
+      }
+      return;
+    }
+    if (linkObserver) return;
+    linkObserver = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node instanceof HTMLElement) {
+            pendingMutations.push(node);
+          }
+        }
+      }
+      if (pendingMutations.length > 0) {
+        scheduleMutationFlush();
+      }
+    });
+    const target = document.body || document.documentElement;
+    linkObserver.observe(target, { childList: true, subtree: true });
+  }
+  function setupClickInterception() {
+    window.addEventListener(
+      "click",
+      (e) => {
+        if (!effective?.enabled || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const anchor = e.target?.closest?.("a[href]");
+        if (!anchor || anchor.hasAttribute("download") || anchor.target && anchor.target !== "_self") return;
+        const raw = anchor.getAttribute("href") || "";
+        if (!raw) return;
+        if (raw.startsWith("#") || raw.startsWith("javascript:")) return;
+        let u;
+        try {
+          u = new URL(raw, location.origin);
+        } catch {
+          return;
+        }
+        const siteId = effective.__siteId;
+        const targetSite = siteFromHost(u.hostname);
+        if (!targetSite || targetSite !== siteId) return;
+        const policy = getPolicyForUrl(siteId, u.href, u.pathname);
+        if (policy.action !== "block") return;
+        const decision = shouldBlockRoute(effective, policy, siteId, u.href);
+        if (decision.block) {
+          debugLog("click_intercepted", { url: u.href, reason: decision.reason });
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (decision.redirectUrl && decision.redirectUrl !== location.href) {
+            if (isSafeRedirectTarget(siteId, decision.redirectUrl)) {
+              bumpBlocked2(1, siteId);
+              location.assign(decision.redirectUrl);
+              return;
+            }
+          }
+          if (blockGate.shouldCount(u.href)) bumpBlocked2(1, siteId);
+          showBlockedOverlay(siteId, u.href);
+        }
+      },
+      true
+    );
+  }
+  function showBlockedOverlay(siteId, interceptedUrl) {
+    const label = getSiteConfig(siteId)?.label || "Short-form";
+    showBlockOverlay({
+      label,
+      onBack: () => {
+        if (interceptedUrl) {
+          clearBlockOverlay();
+          return;
+        }
+        const home = getSiteConfig(siteId)?.home || `${location.origin}/`;
+        if (home !== location.href && isSafeRedirectTarget(siteId, home)) location.replace(home);
+        else if (history.length > 1) history.back();
+        else location.replace("about:blank");
+      },
+      onAllowOnce: () => {
+        enableBypass(siteId);
+        if (interceptedUrl) location.assign(interceptedUrl);
+      },
+      onOptions: () => {
+        sendRuntimeMessage({ type: "ns.openOptions" });
+      }
+    });
+  }
+  async function applyAll() {
+    const token = ++navToken;
+    const siteId = getSiteId();
+    if (!siteId) {
+      effective = null;
+      setObserverActive(false);
+      clearBlockOverlay();
+      unhidePage();
+      return;
+    }
+    if (bypassManager.isActive(siteId)) {
+      effective = { enabled: false, __siteId: siteId, __bypassed: true };
+      setRootFlags(effective);
+      setObserverActive(false);
+      clearBlockOverlay();
+      unhidePage();
+      debugLog("bypassed", { siteId, remaining: bypassManager.getRemainingMs(siteId) });
+      return;
+    }
+    const policy = getPolicyForUrl(siteId, location.href, location.pathname);
+    const channelKey = await getChannelKeyWithOptionalWait(settings, siteId);
+    if (token !== navToken) return;
+    const siteEnabled = isSiteEnabled(settings, siteId);
+    const baseSettings = { ...settings, enabled: settings.enabled && siteEnabled };
+    effective = resolveEffectiveSettings(baseSettings, channelKey);
+    effective.__siteId = siteId;
+    setRootFlags(effective);
+    renameShortFormLabelsOnce(document, effective);
+    if (!effective.enabled) {
+      setObserverActive(false);
+      clearBlockOverlay();
+      unhidePage();
+      return;
+    }
+    const decision = shouldBlockRoute(effective, policy, siteId, location.href);
+    if (decision.block) {
+      let redirectUrl = decision.redirectUrl;
+      if (!redirectUrl) {
+        const site = getSiteConfig(siteId);
+        redirectUrl = site?.home ? new URL(site.home, location.origin).href : `${location.origin}/`;
+      }
+      if (!isSafeRedirectTarget(siteId, redirectUrl)) {
+        hardHidePage();
+        setObserverActive(false);
+        if (blockGate.shouldCount(location.href)) bumpBlocked2(1, siteId);
+        debugLog("blocked", { siteId, reason: decision.reason, url: location.href });
+        showBlockedOverlay(siteId);
+        return;
+      }
+      if (!blockGate.canRedirect(location.href, redirectUrl)) {
+        debugLog("redirect_blocked", { reason: "loop_protection", from: location.href, to: redirectUrl });
+        hardHidePage();
+        setObserverActive(false);
+        showBlockedOverlay(siteId);
+        return;
+      }
+      hardHidePage();
+      setObserverActive(false);
+      if (blockGate.shouldCount(location.href)) {
+        bumpBlocked2(1, siteId);
+      }
+      debugLog("blocked", { siteId, reason: decision.reason, url: location.href, redirectTo: redirectUrl });
+      if (location.href !== redirectUrl) {
+        clearBlockOverlay();
+        location.replace(redirectUrl);
+      } else {
+        showBlockedOverlay(siteId);
+      }
+      return;
+    }
+    clearBlockOverlay();
+    unhidePage();
+    hideShortFormLinksOnce(document, effective);
+    setObserverActive(!!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
+    debugLog("allowed", { siteId, reason: decision.reason, url: location.href });
+  }
+  var labelRenameAttempts = 0;
+  var MAX_LABEL_RENAME_ATTEMPTS = 10;
+  var LABEL_RENAME_DELAYS = [100, 300, 500, 1e3, 1500, 2e3, 3e3, 4e3, 5e3, 7e3];
+  function scheduleDelayedLabelRename() {
+    labelRenameAttempts = 0;
+    attemptLabelRename();
+  }
+  function attemptLabelRename() {
+    if (labelRenameAttempts >= MAX_LABEL_RENAME_ATTEMPTS) return;
+    if (!effective?.enabled) return;
+    const delay = LABEL_RENAME_DELAYS[labelRenameAttempts] || 1e3;
+    labelRenameAttempts++;
+    setTimeout(() => {
+      if (!effective?.enabled) return;
+      const siteId = effective.__siteId;
+      if (!siteId) return;
+      const rule = NAV_LABEL_RULES[siteId];
+      if (!rule) return;
+      let foundAny = false;
+      if (rule.entrySelectors?.length) {
+        const selector = rule.entrySelectors.join(",");
+        const entries = document.querySelectorAll(selector);
+        entries.forEach((entry) => {
+          if (entry.dataset.nsRenamed === "1") return;
+          const anchor = entry.querySelector?.("a[href]");
+          if (rule.hrefIncludes?.length && anchor && !anchorMatchesHref(anchor, rule.hrefIncludes)) return;
+          if (replaceLabelText(entry, rule.label, rule.replacement)) {
+            foundAny = true;
+          }
+        });
+      }
+      if (!foundAny && labelRenameAttempts < MAX_LABEL_RENAME_ATTEMPTS) {
+        attemptLabelRename();
+      }
+    }, delay);
+  }
+  function enableBypass(siteId, durationMs = 10 * 60 * 1e3) {
+    bypassManager.enable(siteId, durationMs);
+    blockGate.clearHistory();
+    applyAll();
+  }
+  function disableBypass(siteId) {
+    bypassManager.disable(siteId);
+    applyAll();
+  }
+  async function start() {
+    const siteId = getSiteId();
+    if (siteId) {
+      const policy = getPolicyForUrl(siteId, location.href, location.pathname);
+      if (policy.action === "block" && !bypassManager.isActive(siteId)) {
+        hardHidePage();
+      }
+    }
+    try {
+      settings = await getSettings();
+    } catch {
+      settings = { ...DEFAULT_SETTINGS };
+    }
+    scheduleRouteCheck = createDebounced(() => applyAll(), ROUTE_DEBOUNCE_MS);
+    await applyAll();
+    hookSpaNavigation(scheduleRouteCheck);
+    watchUrlChanges(scheduleRouteCheck);
+    setupClickInterception();
+    if (siteId === "youtube") {
+      scheduleDelayedLabelRename();
+    }
+    addStorageChangeListener(async (changes, area) => {
+      if (area !== "sync") return;
+      const changedKeys = Object.keys(changes || {});
+      if (!changedKeys.some((key) => SETTINGS_KEYS_THAT_AFFECT_CONTENT.has(key))) return;
+      settings = await getSettings();
+      scheduleRouteCheck();
+    });
+    addRuntimeMessageListener((msg, sender, sendResponse) => {
+      (async () => {
+        if (!sender?.id || sender.id !== getRuntimeId()) return;
+        const type = getMessageType(msg, CONTENT_MESSAGE_TYPES);
+        if (!type) return;
+        if (type === "ns.getChannelKey") {
+          sendResponse({ ok: true, channelKey: getCurrentChannelKey(getSiteId()) || null });
+          return;
+        }
+        if (type === "ns.getEffective") {
+          if (!effective) await applyAll();
+          sendResponse({ ok: true, effective });
+          return;
+        }
+        if (type === "ns.reapply") {
+          await applyAll();
+          sendResponse({ ok: true });
+          return;
+        }
+        if (type === "ns.enableBypass") {
+          const duration = typeof msg.duration === "number" ? msg.duration : 10 * 60 * 1e3;
+          enableBypass(getSiteId(), duration);
+          sendResponse({ ok: true });
+          return;
+        }
+        if (type === "ns.disableBypass") {
+          disableBypass(getSiteId());
+          sendResponse({ ok: true });
+          return;
+        }
+        if (type === "ns.getBypassStatus") {
+          const siteId2 = getSiteId();
+          sendResponse({
+            ok: true,
+            active: bypassManager.isActive(siteId2),
+            remainingMs: bypassManager.getRemainingMs(siteId2)
+          });
+          return;
+        }
+      })();
+      return true;
+    });
+  }
+
+  // adapters/chrome/content.js
+  start().catch(() => {
+    clearBlockOverlay();
+    unhidePage();
+  });
+})();

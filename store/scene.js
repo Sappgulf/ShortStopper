@@ -62,8 +62,8 @@ function scene(kind, title, text) {
 const which = new URLSearchParams(location.search).get("s") || "1";
 
 if (which === "1") {
-  scene("", "Keep the videos. Skip the feed.", "Turn short-form feeds off on six sites. The rest of each site stays as it is.")
-    .append(await page("adapters/chrome/popup/popup.html", { w: 360, h: 540, x: 752, y: 92, scale: 1.14 }));
+  scene("", "Keep the videos. Skip the feed.", "Blocks short-form feeds on six sites. Search, profiles and regular videos stay.")
+    .append(await page("adapters/chrome/popup/popup.html", { w: 360, h: 516, x: 752, y: 106, scale: 1.14 }));
 }
 if (which === "2") {
   const s = scene("", "Blocked, and still your call.", "Go back, allow it for ten minutes, or change your settings.");

@@ -82,7 +82,7 @@ h1{
 
 .status-strip{
   display:grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -128,8 +128,8 @@ h1{
   grid-template-columns: 2fr 1fr;
   grid-template-areas:
     "sites settings"
-    "adblock-history allowlist"
-    "overrides backup"
+    "allowlist overrides"
+    "backup backup"
     "safety safety";
   gap: 16px;
 }
@@ -141,7 +141,6 @@ h1{
     grid-template-areas:
       "sites"
       "settings"
-      "adblock-history"
       "allowlist"
       "overrides"
       "backup"
@@ -168,7 +167,6 @@ h1{
 }
 .panel-sites{ grid-area: sites; }
 .panel-settings{ grid-area: settings; }
-.panel-adblock-history{ grid-area: adblock-history; }
 .panel-allowlist{ grid-area: allowlist; }
 .panel-overrides{ grid-area: overrides; }
 .panel-backup{ grid-area: backup; }
@@ -287,20 +285,6 @@ input[type="checkbox"]:focus-visible{
   font-weight: 600;
   font-size: 12px;
 }
-#adblockStatus[data-state="active"] .status-pill{
-  border-color: color-mix(in oklab, var(--accent) 65%, var(--border));
-  background: color-mix(in oklab, var(--accent) 18%, var(--card));
-  color: color-mix(in oklab, var(--fg) 80%, var(--accent));
-}
-#adblockStatus[data-state="needs-permission"] .status-pill{
-  border-color: color-mix(in oklab, var(--accent-2) 70%, var(--border));
-  background: color-mix(in oklab, var(--accent-2) 18%, var(--card));
-}
-#adblockStatus[data-state="enabling"] .status-pill{
-  border-color: color-mix(in oklab, var(--accent) 50%, var(--border));
-  background: color-mix(in oklab, var(--accent) 12%, var(--card));
-}
-
 .btn{
   display:inline-flex;
   align-items:center;
