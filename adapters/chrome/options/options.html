@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="stylesheet" href="options.css" />
-  <title>ShortStopper — Options</title>
+  <title>ShortStopper: Options</title>
 </head>
 <body>
   <main class="wrap">
@@ -36,10 +36,10 @@
     </section>
 
     <div class="layout">
-      <section class="panel panel-sites" aria-label="Short-form sites">
+      <section class="panel panel-sites" aria-label="Short videos and ads">
         <div class="rowhead">
-          <h2>Short-form sites</h2>
-          <div class="muted small">Pick where to block short-form video.</div>
+          <h2>Short videos</h2>
+          <div class="muted small">Pick the sites to block them on.</div>
         </div>
         <label class="row row-toggle"><span>YouTube Shorts</span><input id="blockYouTubeShorts" type="checkbox" /></label>
         <label class="row row-toggle"><span>Instagram Reels</span><input id="blockInstagramReels" type="checkbox" /></label>
@@ -47,6 +47,11 @@
         <label class="row row-toggle"><span>TikTok</span><input id="blockTikTok" type="checkbox" /></label>
         <label class="row row-toggle"><span>Snapchat Spotlight</span><input id="blockSnapchatSpotlight" type="checkbox" /></label>
         <label class="row row-toggle"><span>Pinterest Watch</span><input id="blockPinterestWatch" type="checkbox" /></label>
+
+        <div class="section-divider" role="presentation"></div>
+        <div class="section-label">Ads</div>
+        <label class="row row-toggle"><span>Block ads</span><input id="hideAds" type="checkbox" /></label>
+        <p class="helper muted small">Hides posts and banners the site marks as ads, and runs through YouTube video ads at high speed, muted. Creators' own posts, merch and paid partnerships stay. Works on every site above except Snapchat. A site may ask you to turn off ad blocking. If it does, you can switch this off here.</p>
       </section>
 
       <section class="panel panel-settings" aria-label="Global settings">
@@ -56,12 +61,7 @@
         <label class="row row-toggle"><span>Allowlist mode (YouTube only)</span><input id="whitelistMode" type="checkbox" /></label>
 
         <div class="section-divider" role="presentation"></div>
-        <div class="section-label">Ads</div>
-        <label class="row row-toggle"><span>Block ads</span><input id="hideAds" type="checkbox" /></label>
-        <p class="helper muted small">Hides posts and banners the site marks as ads, and runs through YouTube video ads at high speed, muted. Creators' own posts, merch and paid partnerships stay. Works on every site here except Snapchat. A site may ask you to turn off ad blocking. If it does, you can switch this off here.</p>
-
-        <div class="section-divider" role="presentation"></div>
-        <div class="section-label">UI cleanup</div>
+        <div class="section-label">What to hide</div>
         <label class="row row-toggle"><span>Hide short-form shelves (YouTube)</span><input id="hideShelves" type="checkbox" /></label>
         <label class="row row-toggle"><span>Hide short-form links</span><input id="hideLinks" type="checkbox" /></label>
         <label class="row row-toggle"><span>Hide short-form nav entries</span><input id="hideSidebarEntry" type="checkbox" /></label>

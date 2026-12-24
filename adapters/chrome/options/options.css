@@ -411,3 +411,5 @@ code{
   .row:hover{ transform: none; }
   .btn:hover{ transform: none; }
 }
+
+.safety-report:empty { display: none; }
