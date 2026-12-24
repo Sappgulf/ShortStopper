@@ -6,7 +6,7 @@ ShortStopper is a browser extension that blocks short-form video feeds on YouTub
 
 ## What it looks at
 
-On those six sites only, ShortStopper reads the page's address and links so it can tell a short-form feed from the rest of the site. On YouTube it also reads the channel's handle, so your allowlist and per-channel settings can work. To block ads, it looks for the labels a site puts on them, such as "Sponsored", and for YouTube's own sign that an ad is playing. This happens inside your browser, and ShortStopper doesn't keep a record of the pages, videos or channels you visit.
+On those six sites only, ShortStopper reads the page's address and links so it can tell a short-form feed from the rest of the site. On YouTube it also reads the channel's handle, so your allowlist and per-channel settings can work. To block ads, it looks for the labels a site puts on them, such as "Sponsored", and for YouTube's own sign that an ad is playing. To count each ad once, it also reads the ad's text and links and turns them into a code number. This happens inside your browser, and ShortStopper doesn't keep a record of the pages, videos or channels you visit.
 
 ## What it keeps
 
