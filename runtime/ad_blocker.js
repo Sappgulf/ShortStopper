@@ -139,7 +139,7 @@ export function hideLabelledAds(roots) {
 const AD_SPEED = 16;
 const COVER_LIMIT_MS = 8000;
 
-/** @type {WeakMap<HTMLVideoElement, { rate: number, muted: boolean, since: number, soughtAt: number, watcher: MutationObserver }>} */
+/** @type {WeakMap<HTMLVideoElement, { rate: number, muted: boolean, src: string, since: number, soughtAt: number, watcher: MutationObserver }>} */
 const speeding = new WeakMap();
 let listening = false;
 
@@ -161,7 +161,12 @@ function finishAd(player, video, state) {
   speeding.delete(video);
   state.watcher.disconnect();
   player.removeAttribute(SKIP_MARK);
+  // When the ad was part of the same stream, stay where it ended: sound already
+  // queued at high speed would otherwise swallow the video's first seconds.
+  const sameStream = video.currentSrc === state.src && video.duration - video.currentTime > 5;
+  const at = video.currentTime;
   if (video.playbackRate === AD_SPEED) video.playbackRate = state.rate;
+  if (sameStream) video.currentTime = at;
   video.muted = state.muted;
 }
 
@@ -185,7 +190,7 @@ function onPlayerEvent(event) {
       const current = speeding.get(video);
       if (current && !isInAd(player)) finishAd(player, video, current);
     });
-    state = { rate: video.playbackRate, muted: video.muted, since: Date.now(), soughtAt: 0, watcher };
+    state = { rate: video.playbackRate, muted: video.muted, src: video.currentSrc, since: Date.now(), soughtAt: 0, watcher };
     speeding.set(video, state);
     watcher.observe(player, { attributes: true, attributeFilter: ["class"] });
   }
