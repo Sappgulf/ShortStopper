@@ -4,6 +4,24 @@
 
 const MAX_REDIRECTS_PER_MINUTE = 3;
 const REDIRECT_WINDOW_MS = 60_000;
+const REDIRECT_KEY = "ns_redirects";
+
+// A redirect loads a new page, so the history has to outlive this one.
+function readRedirects() {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(REDIRECT_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((r) => typeof r?.to === "string" && typeof r.at === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRedirects(list) {
+  try {
+    if (list.length) sessionStorage.setItem(REDIRECT_KEY, JSON.stringify(list.map(({ to, at }) => ({ to, at }))));
+    else sessionStorage.removeItem(REDIRECT_KEY);
+  } catch {}
+}
 
 /**
  * @param {number} repeatMs
@@ -11,7 +29,7 @@ const REDIRECT_WINDOW_MS = 60_000;
 export function createBlockGate(repeatMs) {
   let lastUrl = "";
   let lastAt = 0;
-  const redirectHistory = [];
+  const redirectHistory = readRedirects();
 
   return {
     /**
@@ -58,6 +76,7 @@ export function createBlockGate(repeatMs) {
       if (redirectHistory.length > 20) {
         redirectHistory.shift();
       }
+      writeRedirects(redirectHistory);
 
       return true;
     },
@@ -67,6 +86,7 @@ export function createBlockGate(repeatMs) {
      */
     clearHistory() {
       redirectHistory.length = 0;
+      writeRedirects(redirectHistory);
     }
   };
 }

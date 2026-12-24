@@ -54,9 +54,9 @@ export function ensureTodayState(state, date, maxDays) {
 
 /**
  * @param {import("./settings.js").LocalState} state
- * @param {{ amount?: number, channelKey?: string | null, date?: Date, maxDays: number }} opts
+ * @param {{ amount?: number, sourceKey?: string | null, date?: Date, maxDays: number }} opts
  */
-export function bumpBlocked(state, { amount = 1, channelKey = null, date = new Date(), maxDays }) {
+export function bumpBlocked(state, { amount = 1, sourceKey = null, date = new Date(), maxDays }) {
   const ensured = ensureTodayState(state, date, maxDays);
   const t = todayKey(date);
 
@@ -68,8 +68,8 @@ export function bumpBlocked(state, { amount = 1, channelKey = null, date = new D
   next.stats.days[t] = next.stats.days[t] || { total: 0, channels: {} };
   next.stats.days[t].total = (next.stats.days[t].total || 0) + add;
 
-  if (channelKey) {
-    const key = String(channelKey);
+  if (sourceKey) {
+    const key = String(sourceKey);
     next.stats.days[t].channels[key] = (next.stats.days[t].channels[key] || 0) + add;
   }
 
@@ -95,4 +95,18 @@ export function resetToday(state, date = new Date(), maxDays) {
   next.stats.days[t].channels = {};
   pruneDays(next.stats.days, maxDays);
   return { state: next };
+}
+
+/**
+ * Versions before 1.6.0 could store YouTube channel names next to the counts.
+ * Keep the totals, drop everything that isn't a site.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ */
+export function keepSiteCountsOnly(stats) {
+  const next = stats?.days ? clone(stats) : { days: {} };
+  for (const day of Object.values(next.days)) {
+    const sources = day?.channels || {};
+    day.channels = Object.fromEntries(Object.entries(sources).filter(([key]) => key.startsWith("site:")));
+  }
+  return next;
 }

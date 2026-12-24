@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ADBLOCK_HOSTS } from "../policy/adblock_hosts.js";
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 
@@ -56,6 +55,9 @@ function makeStorageArea(areaName, store, onChangedEvent) {
       if (Object.keys(changes).length) {
         await onChangedEvent.emit(changes, areaName);
       }
+    },
+    async remove(keys) {
+      for (const key of [].concat(keys)) delete store[key];
     }
   };
 }
@@ -63,16 +65,10 @@ function makeStorageArea(areaName, store, onChangedEvent) {
 function createChromeMock() {
   const runtimeOnMessage = createEvent();
   const runtimeOnInstalled = createEvent();
-  const runtimeOnSuspend = createEvent();
-  const tabsOnRemoved = createEvent();
   const storageOnChanged = createEvent();
-  const onRuleMatchedDebug = createEvent();
 
   const syncStore = {};
   const localStore = {};
-  const grantedOrigins = new Set();
-  const grantedPermissions = new Set();
-  const enabledRulesets = new Set();
   const openedTabs = [];
   let optionsOpened = 0;
   let badgeText = "";
@@ -89,14 +85,12 @@ function createChromeMock() {
       id: "ext-test",
       onMessage: runtimeOnMessage,
       onInstalled: runtimeOnInstalled,
-      onSuspend: runtimeOnSuspend,
       openOptionsPage: async () => {
         optionsOpened += 1;
       }
     },
     storage,
     tabs: {
-      onRemoved: tabsOnRemoved,
       async query() {
         return [];
       },
@@ -114,37 +108,6 @@ function createChromeMock() {
       },
       async setBadgeBackgroundColor({ color }) {
         badgeColor = color;
-      }
-    },
-    declarativeNetRequest: {
-      onRuleMatchedDebug,
-      async updateEnabledRulesets({ enableRulesetIds = [], disableRulesetIds = [] }) {
-        for (const id of disableRulesetIds) enabledRulesets.delete(id);
-        for (const id of enableRulesetIds) enabledRulesets.add(id);
-      },
-      async getEnabledRulesets() {
-        return [...enabledRulesets];
-      }
-    },
-    permissions: {
-      async contains(payload = {}) {
-        const origins = payload.origins || [];
-        const permissions = payload.permissions || [];
-        return (
-          origins.every((x) => grantedOrigins.has(x)) &&
-          permissions.every((x) => grantedPermissions.has(x))
-        );
-      },
-      async request(payload = {}) {
-        for (const x of payload.origins || []) grantedOrigins.add(x);
-        for (const x of payload.permissions || []) grantedPermissions.add(x);
-        return true;
-      },
-      async getAll() {
-        return {
-          origins: [...grantedOrigins],
-          permissions: [...grantedPermissions]
-        };
       }
     }
   };
@@ -187,9 +150,6 @@ function createChromeMock() {
     state: {
       syncStore,
       localStore,
-      grantedOrigins,
-      grantedPermissions,
-      enabledRulesets,
       openedTabs,
       get badgeText() {
         return badgeText;
@@ -203,10 +163,7 @@ function createChromeMock() {
     },
     events: {
       runtimeOnInstalled,
-      runtimeOnSuspend,
-      tabsOnRemoved,
-      storageOnChanged,
-      onRuleMatchedDebug
+      storageOnChanged
     },
     invokeRuntimeMessage
   };
@@ -284,6 +241,14 @@ async function testUiDomContracts() {
 
 async function testServiceWorkerIntegration() {
   const mock = createChromeMock();
+  // An install from before 1.6.0, with data the current version no longer keeps.
+  const day = new Date().toLocaleDateString("en-CA");
+  mock.state.syncStore.strictRedirect = true;
+  mock.state.syncStore.adBlockEnabled = true;
+  mock.state.localStore.adblockHistory = { entries: { "example.com": { hits: 1 } } };
+  mock.state.localStore.blockedDate = day;
+  mock.state.localStore.blockedTotal = 0;
+  mock.state.localStore.stats = { days: { "2026-01-02": { total: 3, channels: { "@somebody": 2, "site:tiktok": 1 } } } };
   await importServiceWorkerWithMock(mock);
 
   assert.equal(mock.events.runtimeOnInstalled.listeners.length > 0, true, "onInstalled listener should be registered");
@@ -291,46 +256,18 @@ async function testServiceWorkerIntegration() {
 
   assert.equal(mock.state.syncStore.enabled, true, "defaults should be initialized in sync storage");
   assert.equal(mock.state.localStore.blockedTotal, 0, "defaults should be initialized in local storage");
-  assert.equal(mock.state.enabledRulesets.has("shorts_redirect"), true, "strict redirect ruleset should be enabled by default");
-  assert.equal(mock.state.badgeColor, "#4a7dff", "badge color should be set");
-
-  await mock.chrome.storage.sync.set({ whitelistMode: true });
-  assert.equal(
-    mock.state.enabledRulesets.has("shorts_redirect"),
-    false,
-    "whitelist mode should disable strict DNR redirect ruleset"
+  assert.equal("strictRedirect" in mock.state.syncStore, false, "retired settings should be removed");
+  assert.equal("adBlockEnabled" in mock.state.syncStore, false, "retired settings should be removed");
+  assert.equal("adblockHistory" in mock.state.localStore, false, "retired history should be removed");
+  assert.deepEqual(
+    mock.state.localStore.stats.days["2026-01-02"],
+    { total: 3, channels: { "site:tiktok": 1 } },
+    "old channel names should go while the totals stay"
   );
-
-  await mock.chrome.storage.sync.set({ whitelistMode: false, strictRedirect: false });
-  assert.equal(
-    mock.state.enabledRulesets.has("shorts_redirect"),
-    false,
-    "strictRedirect=false should disable strict DNR redirect ruleset"
-  );
-
-  await mock.chrome.storage.sync.set({ strictRedirect: true });
-  assert.equal(
-    mock.state.enabledRulesets.has("shorts_redirect"),
-    true,
-    "strictRedirect=true should re-enable DNR redirect ruleset when safe"
-  );
-
-  await mock.chrome.storage.sync.set({ channelOverrides: { "@test": "off" } });
-  assert.equal(
-    mock.state.enabledRulesets.has("shorts_redirect"),
-    false,
-    "channel overrides should disable strict DNR redirect ruleset"
-  );
-
-  await mock.chrome.storage.sync.set({ channelOverrides: {} });
-  assert.equal(
-    mock.state.enabledRulesets.has("shorts_redirect"),
-    true,
-    "removing channel overrides should allow strict DNR redirect ruleset"
-  );
+  assert.equal(mock.state.badgeColor, "#166534", "badge color should be set");
 
   const sender = { id: mock.chrome.runtime.id };
-  const bumpRes = await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 2, channelKey: "site:youtube" }, sender);
+  const bumpRes = await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 2, sourceKey: "site:youtube" }, sender);
   assert.equal(bumpRes?.ok, true, "ns.bumpBlocked should succeed");
   assert.equal(bumpRes?.total, 2, "ns.bumpBlocked should return updated total");
 
@@ -343,37 +280,25 @@ async function testServiceWorkerIntegration() {
   assert.equal(dayStats?.total, 2, "ns.getStats should include daily total");
   assert.equal(dayStats?.channels?.["site:youtube"], 2, "ns.getStats should include channel/source totals");
 
-  await mock.chrome.permissions.request({
-    origins: ADBLOCK_HOSTS,
-    permissions: ["declarativeNetRequestFeedback"]
-  });
-  await mock.chrome.storage.sync.set({ adblockInsights: true, adBlockEnabled: true });
-
-  const updateCtxRes = await mock.invokeRuntimeMessage(
-    { type: "ns.updateVideoContext", siteId: "youtube", videoId: "abc123", title: "Test Video" },
-    { id: mock.chrome.runtime.id, tab: { id: 99 } }
+  await Promise.all([1, 2, 3].map(() =>
+    mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 1, sourceKey: "@a-channel" }, sender)
+  ));
+  const after = await mock.invokeRuntimeMessage({ type: "ns.getStats" }, sender);
+  assert.equal(after.stats.days[totalsRes.blockedDate].total, 5, "counts sent at the same moment should all be kept");
+  assert.deepEqual(
+    after.stats.days[totalsRes.blockedDate].channels,
+    { "site:youtube": 2 },
+    "a channel name must never be stored with the counts"
   );
-  assert.equal(updateCtxRes?.ok, true, "ns.updateVideoContext should succeed with a tab sender");
 
-  await mock.events.onRuleMatchedDebug.emit({
-    rule: { rulesetId: "basic_block", ruleId: 1001 },
-    request: { tabId: 99, url: "https://doubleclick.net/pagead/id" }
-  });
-
-  const adStatsRes = await mock.invokeRuntimeMessage({ type: "ns.getAdblockStats", tabId: 99 }, sender);
-  assert.equal(adStatsRes?.stats?.enabled, true, "ns.getAdblockStats should report enabled when insights are on");
-  assert.equal(adStatsRes?.stats?.total, 1, "adblock stats should count blocked requests");
-  assert.equal(adStatsRes?.stats?.videoTotal, 1, "adblock stats should associate hits with current video");
-  assert.equal(adStatsRes?.stats?.videoId, "abc123", "adblock stats should return current video id");
-
-  const historyRes = await mock.invokeRuntimeMessage({ type: "ns.getAdblockHistory" }, sender);
-  assert.equal(Array.isArray(historyRes?.history?.entries), true, "history response should include entries");
-  assert.equal(historyRes.history.entries.some((x) => x.host === "doubleclick.net"), true, "history should include blocked host");
-
-  const clearHistoryRes = await mock.invokeRuntimeMessage({ type: "ns.clearAdblockHistory" }, sender);
-  assert.equal(clearHistoryRes?.ok, true, "ns.clearAdblockHistory should succeed");
-  const historyAfterClear = await mock.invokeRuntimeMessage({ type: "ns.getAdblockHistory" }, sender);
-  assert.equal(historyAfterClear.history.entries.length, 0, "cleared history should be empty");
+  assert.equal(
+    await Promise.race([
+      mock.invokeRuntimeMessage({ type: "ns.getStats" }, { id: "another-extension" }),
+      new Promise((resolve) => setTimeout(() => resolve("no answer"), 100))
+    ]),
+    undefined,
+    "messages from anyone else are ignored"
+  );
 }
 
 async function main() {

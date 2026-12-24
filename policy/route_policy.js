@@ -189,7 +189,8 @@ function classifyFacebook(pathname) {
 function classifyTikTok(pathname) {
   const parts = splitPath(pathname);
 
-  if (!parts.length) return { action: "allow", reason: "landing" };
+  // The TikTok home page is the feed itself, so there is no safe page to send people to.
+  if (!parts.length) return { action: "block", reason: "home_feed", isFeed: true };
 
   // TikTok's FYP (For You Page) - the main short-form feed
   if (parts[0] === "foryou" || parts[0] === "fyp") {
@@ -201,25 +202,20 @@ function classifyTikTok(pathname) {
     return { action: "block", reason: "video", isFeed: false };
   }
 
-  // Explore/discover/trending feeds
-  if (parts[0] === "explore" || parts[0] === "discover" || parts[0] === "trending" || parts[0] === "search") {
-    // Note: search is allowed in some cases, but the feed below it is slop.
-    // However, keeping search allowed for utility. Discover/trending are definitely slop.
-    if (parts[0] !== "search") {
-      return { action: "block", reason: "feed", isFeed: true };
-    }
+  // Explore, discover and trending are feeds. Search stays available.
+  if (parts[0] === "explore" || parts[0] === "discover" || parts[0] === "trending") {
+    return { action: "block", reason: "feed", isFeed: true };
   }
+  if (parts[0] === "search") return { action: "allow", reason: "search" };
 
   // Allow settings, login, signup
   if (parts[0] === "setting" || parts[0] === "settings") return { action: "allow", reason: "settings" };
   if (parts[0] === "login" || parts[0] === "signup") return { action: "allow", reason: "auth" };
 
-  // Allow profile pages? User says "i dont even want to see the slop".
-  // TikTok profiles are just grids of slop. Let's make it optional or stricter.
-  // For now, allow profile but block if they navigate to a video.
+  // Profiles stay available. Opening a video from one is blocked.
   if (parts[0]?.startsWith("@") && !parts[1]) return { action: "allow", reason: "profile" };
 
-  // Default: block (TikTok is primarily short-form slop)
+  // Default: block (TikTok is primarily short-form video)
   return { action: "block", reason: "default_block", isFeed: true };
 }
 

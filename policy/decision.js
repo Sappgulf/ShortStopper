@@ -28,7 +28,7 @@ export function resolveRoutePolicy(siteId, url, pathname) {
  */
 
 /**
- * @param {import("../storage/settings.js").Settings & { __redirectEnabled?: boolean, enabled?: boolean, strictRedirect?: boolean, whitelistMode?: boolean }} effective
+ * @param {import("../storage/settings.js").Settings & { __redirectEnabled?: boolean, enabled?: boolean, whitelistMode?: boolean }} effective
  * @param {RoutePolicy} policy
  * @param {string} siteId
  * @param {string} currentUrl

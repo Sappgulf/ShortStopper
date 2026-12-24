@@ -27,7 +27,11 @@ const CASES = [
   ["facebook", "https://www.facebook.com/reel/abc", "block"],
   ["snapchat", "https://www.snapchat.com/spotlight", "block"],
   ["pinterest", "https://www.pinterest.com/watch/abc", "block"],
-  ["tiktok", "https://www.tiktok.com/@user/video/123", "block"]
+  ["tiktok", "https://www.tiktok.com/@user/video/123", "block"],
+  ["tiktok", "https://www.tiktok.com/", "block"],
+  ["tiktok", "https://www.tiktok.com/explore", "block"],
+  ["tiktok", "https://www.tiktok.com/search?q=soup", "allow"],
+  ["tiktok", "https://www.tiktok.com/@user", "allow"]
 ];
 
 for (const [siteId, url, expected] of CASES) {

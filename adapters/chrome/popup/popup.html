@@ -80,11 +80,6 @@
 
 
     <label class="row">
-      <span>Strict YouTube redirect</span>
-      <input id="strictRedirect" type="checkbox" />
-    </label>
-
-    <label class="row">
       <span>Redirect blocked pages</span>
       <input id="redirectShorts" type="checkbox" />
     </label>
@@ -108,41 +103,6 @@
 
       </div>
     </details>
-    <details class="secondary-controls">
-      <summary>Ads and trackers</summary>
-      <div class="secondary-body">
-    <label class="row">
-      <span>Block ads/trackers (basic)</span>
-      <input id="adBlockEnabled" type="checkbox" />
-    </label>
-
-    <label class="row">
-      <span>Adblock insights (optional)</span>
-      <input id="adblockInsights" type="checkbox" />
-    </label>
-
-    <div class="insights" id="adblockInsightsSection">
-      <div class="rowhead">
-        <div class="muted small">Adblock insights (this tab)</div>
-        <button class="linkbtn" id="adblockInsightsRefresh" type="button">Refresh</button>
-      </div>
-      <div class="insight-row">
-        <span>Blocked requests</span>
-        <span id="adblockTabTotal">—</span>
-      </div>
-      <div class="insight-row">
-        <span>This video</span>
-        <span id="adblockVideoTotal">—</span>
-      </div>
-      <div class="muted small" id="adblockVideoLabel"></div>
-      <ul class="insight-list" id="adblockDomains"></ul>
-      <div class="muted small" id="adblockInsightsNote"></div>
-      <button class="btn" id="adblockInsightsEnable" type="button">Enable insights</button>
-    </div>
-
-      </div>
-    </details>
-
     <footer class="foot">
       <a href="#" id="openStats">Stats</a>
       <a href="#" id="openOptions">Options</a>

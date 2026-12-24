@@ -1,12 +1,14 @@
-import { getLocal, getSync, setLocal, setSync } from "../../platform/chrome.js";
+import { getLocal, getSync, removeLocal, removeSync, setLocal, setSync } from "../../platform/chrome.js";
 import {
   DEFAULT_LOCAL_STATE,
   DEFAULT_SETTINGS,
   MAX_DAYS,
+  RETIRED_LOCAL_KEYS,
+  RETIRED_SYNC_KEYS,
   mergeDefaults,
   sanitizeSettings
 } from "../../storage/settings.js";
-import { bumpBlocked, ensureTodayState, resetToday } from "../../storage/stats.js";
+import { bumpBlocked, ensureTodayState, keepSiteCountsOnly, resetToday } from "../../storage/stats.js";
 
 export async function getSettings() {
   const s = await getSync(DEFAULT_SETTINGS);
@@ -42,9 +44,9 @@ export async function ensureTodayLocal(date = new Date()) {
   return ensured;
 }
 
-export async function bumpBlockedLocal(amount = 1, channelKey = null, date = new Date()) {
+export async function bumpBlockedLocal(amount = 1, sourceKey = null, date = new Date()) {
   const local = await getLocalState();
-  const res = bumpBlocked(local, { amount, channelKey, date, maxDays: MAX_DAYS });
+  const res = bumpBlocked(local, { amount, sourceKey, date, maxDays: MAX_DAYS });
   await setLocalState(res.state);
   return res;
 }
@@ -54,4 +56,12 @@ export async function resetTodayLocal(date = new Date()) {
   const res = resetToday(local, date, MAX_DAYS);
   await setLocalState(res.state);
   return res;
+}
+
+/** Remove data that only versions before 1.6.0 used. */
+export async function removeRetiredData() {
+  await removeSync(RETIRED_SYNC_KEYS);
+  await removeLocal(RETIRED_LOCAL_KEYS);
+  const local = await getLocalState();
+  await setLocal({ stats: keepSiteCountsOnly(local.stats) });
 }

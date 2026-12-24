@@ -1,5 +1,5 @@
 /**
- * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.getAdblockStats" | "ns.getAdblockHistory" | "ns.clearAdblockHistory" | "ns.updateVideoContext"} ServiceWorkerMessageType
+ * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats"} ServiceWorkerMessageType
  * @typedef {"ns.getChannelKey" | "ns.getEffective" | "ns.reapply" | "ns.enableBypass" | "ns.disableBypass" | "ns.getBypassStatus"} ContentMessageType
  */
 
@@ -8,11 +8,7 @@ export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
   "ns.getTotals",
   "ns.resetToday",
   "ns.openOptions",
-  "ns.getStats",
-  "ns.getAdblockStats",
-  "ns.getAdblockHistory",
-  "ns.clearAdblockHistory",
-  "ns.updateVideoContext"
+  "ns.getStats"
 ]);
 
 export const CONTENT_MESSAGE_TYPES = new Set([
@@ -50,50 +46,18 @@ export function getMessageType(msg, allowed) {
  */
 export function parseBumpBlockedPayload(msg) {
   if (!msg || typeof msg !== "object") {
-    return { amount: 1, channelKey: null };
+    return { amount: 1, sourceKey: null };
   }
   const amountRaw = msg.amount;
   // Clamp amount to reasonable range
   let amount = Number.isFinite(amountRaw) ? Math.floor(amountRaw) : 1;
   amount = Math.max(0, Math.min(1000, amount));
   
-  const channelKey = typeof msg.channelKey === "string" 
-    ? msg.channelKey.slice(0, 200) // Limit length
+  // Counts are kept per site only, never per channel or page.
+  const sourceKey = typeof msg.sourceKey === "string" && /^site:[a-z]{1,20}$/.test(msg.sourceKey)
+    ? msg.sourceKey
     : null;
-  return { amount, channelKey };
-}
-
-/**
- * @param {unknown} msg
- */
-export function parseAdblockStatsRequest(msg) {
-  if (!msg || typeof msg !== "object") return { tabId: null };
-  const tabId = Number.isInteger(msg.tabId) && msg.tabId >= 0 ? msg.tabId : null;
-  return { tabId };
-}
-
-/**
- * @param {unknown} msg
- */
-export function parseVideoContextPayload(msg) {
-  if (!msg || typeof msg !== "object") {
-    return { siteId: null, videoId: null, title: null };
-  }
-  
-  // Validate and sanitize each field
-  const siteId = typeof msg.siteId === "string" && /^[a-z]+$/.test(msg.siteId)
-    ? msg.siteId.slice(0, 20)
-    : null;
-  
-  const videoId = typeof msg.videoId === "string" && /^[a-zA-Z0-9_-]+$/.test(msg.videoId)
-    ? msg.videoId.slice(0, 20)
-    : null;
-  
-  const title = typeof msg.title === "string"
-    ? msg.title.slice(0, 200).replace(/[<>]/g, "") // Basic XSS prevention
-    : null;
-  
-  return { siteId, videoId, title };
+  return { amount, sourceKey };
 }
 
 /**

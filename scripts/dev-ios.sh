@@ -108,7 +108,6 @@ INCLUDE_PATHS=(
     core
     platform
     policy
-    rules
     runtime
     storage
     ui

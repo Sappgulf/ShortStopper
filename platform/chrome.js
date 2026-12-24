@@ -56,6 +56,14 @@ export function setLocal(values) {
   return chrome.storage.local.set(values);
 }
 
+export function removeSync(keys) {
+  return chrome.storage.sync.remove(keys);
+}
+
+export function removeLocal(keys) {
+  return chrome.storage.local.remove(keys);
+}
+
 export function addStorageChangeListener(handler) {
   return chrome.storage.onChanged.addListener(handler);
 }
@@ -78,31 +86,6 @@ export function setBadgeText(text) {
 
 export function setBadgeBackgroundColor(color) {
   return chrome.action.setBadgeBackgroundColor({ color });
-}
-
-export function updateRulesets(enableRulesetIds, disableRulesetIds) {
-  return chrome.declarativeNetRequest.updateEnabledRulesets({
-    enableRulesetIds,
-    disableRulesetIds
-  });
-}
-
-export function getEnabledRulesets() {
-  return chrome.declarativeNetRequest.getEnabledRulesets();
-}
-
-export function permissionsContains(origins = [], permissions = []) {
-  const payload = {};
-  if (origins && origins.length) payload.origins = origins;
-  if (permissions && permissions.length) payload.permissions = permissions;
-  return chrome.permissions.contains(payload);
-}
-
-export function permissionsRequest(origins = [], permissions = []) {
-  const payload = {};
-  if (origins && origins.length) payload.origins = origins;
-  if (permissions && permissions.length) payload.permissions = permissions;
-  return chrome.permissions.request(payload);
 }
 
 export function permissionsGetAll() {

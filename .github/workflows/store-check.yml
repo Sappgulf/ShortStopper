@@ -17,11 +17,13 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:build
+      - run: npm run build
       - run: npm test
-      - run: npm run test:browser
+      - run: mkdir -p out && cp adapters/chrome/generated/content.js out/ && npm run package:store && cp dist/*.zip out/ && unzip -q dist/*-store.zip -d /tmp/store
+      - run: node scripts/test-extension-browser.mjs /tmp/store
         env:
           SHORTSTOPPER_POPUP_CAPTURE: out/popup.png
+          SHORTSTOPPER_CAPTURE_DIR: out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

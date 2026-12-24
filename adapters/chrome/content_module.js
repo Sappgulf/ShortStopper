@@ -126,8 +126,6 @@ let effective = null;
 let navToken = 0;
 let linkObserver = null;
 let scheduleRouteCheck = null;
-let lastVideoId = null;
-let lastVideoSite = null;
 let pendingMutations = [];
 let mutationFlushTimer = null;
 const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set([
@@ -143,12 +141,9 @@ const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set([
   "hideLinks",
   "hideSidebarEntry",
   "hideChannelShortsTab",
-  "strictRedirect",
   "whitelistMode",
   "channelWhitelist",
-  "channelOverrides",
-  "adBlockEnabled",
-  "adblockInsights"
+  "channelOverrides"
 ]);
 
 // ============================================================================
@@ -184,8 +179,8 @@ async function getChannelKeyWithOptionalWait(settings, siteId) {
   return channelKey;
 }
 
-function bumpBlocked(amount, statsKey) {
-  sendRuntimeMessage({ type: "ns.bumpBlocked", amount, channelKey: statsKey });
+function bumpBlocked(amount, siteId) {
+  sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId}` });
 }
 
 function getPolicyForUrl(siteId, url, pathname) {
@@ -273,7 +268,7 @@ function hideShortFormLinksOnce(rootEl, effective) {
     hiddenNow++;
   });
 
-  if (hiddenNow > 0) bumpBlocked(hiddenNow, effective.__statsKey || null);
+  if (hiddenNow > 0) bumpBlocked(hiddenNow, siteId);
 }
 
 function anchorMatchesHref(anchor, includes) {
@@ -405,36 +400,6 @@ function renameShortFormLabelsOnce(rootEl, effective) {
 }
 
 // ============================================================================
-// VIDEO CONTEXT (for adblock insights)
-// ============================================================================
-
-function getYouTubeVideoContext() {
-  if (location.pathname !== "/watch") return { videoId: null, title: null };
-  const params = new URLSearchParams(location.search);
-  const videoId = params.get("v");
-  if (!videoId) return { videoId: null, title: null };
-  const title = document.title ? document.title.trim().slice(0, 80) : null;
-  return { videoId, title };
-}
-
-function updateVideoContext(siteId) {
-  if (siteId !== "youtube") {
-    if (lastVideoId !== null || lastVideoSite !== siteId) {
-      lastVideoId = null;
-      lastVideoSite = siteId;
-      sendRuntimeMessage({ type: "ns.updateVideoContext", siteId, videoId: null, title: null });
-    }
-    return;
-  }
-
-  const ctx = getYouTubeVideoContext();
-  if (ctx.videoId === lastVideoId && lastVideoSite === siteId) return;
-  lastVideoId = ctx.videoId;
-  lastVideoSite = siteId;
-  sendRuntimeMessage({ type: "ns.updateVideoContext", siteId, videoId: ctx.videoId, title: ctx.title });
-}
-
-// ============================================================================
 // MUTATION OBSERVER
 // ============================================================================
 
@@ -514,13 +479,13 @@ function setupClickInterception() {
         if (decision.redirectUrl && decision.redirectUrl !== location.href) {
           if (isSafeRedirectTarget(siteId, decision.redirectUrl)) {
             // Count it
-            bumpBlocked(1, effective.__statsKey || null);
+            bumpBlocked(1, siteId);
             location.assign(decision.redirectUrl);
             return;
           }
         }
 
-        if (blockGate.shouldCount(u.href)) bumpBlocked(1, effective.__statsKey || null);
+        if (blockGate.shouldCount(u.href)) bumpBlocked(1, siteId);
         showBlockedOverlay(siteId, u.href);
       }
     },
@@ -543,6 +508,8 @@ function showBlockedOverlay(siteId, interceptedUrl) {
       }
       const home = getSiteConfig(siteId)?.home || `${location.origin}/`;
       if (home !== location.href && isSafeRedirectTarget(siteId, home)) location.replace(home);
+      else if (history.length > 1) history.back();
+      else location.replace("about:blank");
     },
     onAllowOnce: () => {
       enableBypass(siteId);
@@ -586,12 +553,7 @@ async function applyAll() {
 
   effective = resolveEffectiveSettings(baseSettings, channelKey);
   effective.__siteId = siteId;
-  effective.__statsKey = channelKey || (siteId === "youtube" ? null : `site:${siteId}`);
-  effective.__adblockActive = !!settings.enabled && !!settings.adBlockEnabled;
   setRootFlags(effective);
-
-  const shouldUpdateVideoContext = settings.adblockInsights && settings.adBlockEnabled;
-  if (shouldUpdateVideoContext) updateVideoContext(siteId);
 
   renameShortFormLabelsOnce(document, effective);
 
@@ -614,9 +576,14 @@ async function applyAll() {
       redirectUrl = site?.home ? new URL(site.home, location.origin).href : `${location.origin}/`;
     }
 
-    // Verify the redirect target is safe
+    // No page to send people to (TikTok's home is the feed), so block in place.
     if (!isSafeRedirectTarget(siteId, redirectUrl)) {
-      redirectUrl = `${location.origin}/`;
+      hardHidePage();
+      setObserverActive(false);
+      if (blockGate.shouldCount(location.href)) bumpBlocked(1, siteId);
+      debugLog("blocked", { siteId, reason: decision.reason, url: location.href });
+      showBlockedOverlay(siteId);
+      return;
     }
 
     // Check redirect loop protection
@@ -632,7 +599,7 @@ async function applyAll() {
     setObserverActive(false);
 
     if (blockGate.shouldCount(location.href)) {
-      bumpBlocked(1, effective.__statsKey || null);
+      bumpBlocked(1, siteId);
     }
 
     debugLog("blocked", { siteId, reason: decision.reason, url: location.href, redirectTo: redirectUrl });

@@ -61,34 +61,6 @@ export function resolveEffectiveSettings(settings, channelKey) {
 
 /**
  * @param {import("../storage/settings.js").Settings} settings
- */
-export function shouldEnableShortsRuleset(settings) {
-  // DNR redirect is "strict" mode. It is fast, but it cannot honor YouTube
-  // per-channel decisions because channel identity is not available at request time.
-  const hasChannelOverrides = !!(
-    settings?.channelOverrides &&
-    Object.keys(settings.channelOverrides).length
-  );
-
-  return (
-    !!settings.enabled &&
-    settings.blockYouTubeShorts !== false &&
-    !!settings.redirectShorts &&
-    !!settings.strictRedirect &&
-    !settings.whitelistMode &&
-    !hasChannelOverrides
-  );
-}
-
-/**
- * @param {import("../storage/settings.js").Settings} settings
- */
-export function shouldEnableAdBlockRuleset(settings) {
-  return !!settings.enabled && !!settings.adBlockEnabled;
-}
-
-/**
- * @param {import("../storage/settings.js").Settings} settings
  * @param {string} siteId
  */
 export function isSiteEnabled(settings, siteId) {

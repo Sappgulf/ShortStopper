@@ -12,12 +12,9 @@
  * @property {boolean} hideLinks
  * @property {boolean} hideSidebarEntry
  * @property {boolean} hideChannelShortsTab
- * @property {boolean} strictRedirect
  * @property {boolean} whitelistMode
  * @property {string[]} channelWhitelist
  * @property {Record<string, "hide" | "redirect" | "both" | "off">} channelOverrides
- * @property {boolean} adBlockEnabled
- * @property {boolean} adblockInsights
  */
 
 /**
@@ -46,13 +43,9 @@ export const DEFAULT_SETTINGS = {
   hideSidebarEntry: true,
   hideChannelShortsTab: true,
 
-  strictRedirect: true,
   whitelistMode: false,
   channelWhitelist: [],
-  channelOverrides: {},
-
-  adBlockEnabled: true,
-  adblockInsights: false
+  channelOverrides: {}
 };
 
 /** @type {LocalState} */
@@ -61,6 +54,10 @@ export const DEFAULT_LOCAL_STATE = {
   blockedTotal: 0, // today's total
   stats: { days: {} } // { days: { "YYYY-MM-DD": { total, channels: { key: n } } } }
 };
+
+// Written by versions before 1.6.0. Removed on install and update.
+export const RETIRED_SYNC_KEYS = ["strictRedirect", "adBlockEnabled", "adblockInsights"];
+export const RETIRED_LOCAL_KEYS = ["adblockHistory"];
 
 export const VALID_CHANNEL_MODES = new Set(["hide", "redirect", "both", "off"]);
 
@@ -106,11 +103,8 @@ export function sanitizeSettings(raw) {
     hideLinks: !!merged.hideLinks,
     hideSidebarEntry: !!merged.hideSidebarEntry,
     hideChannelShortsTab: !!merged.hideChannelShortsTab,
-    strictRedirect: !!merged.strictRedirect,
     whitelistMode: !!merged.whitelistMode,
     channelWhitelist: whitelist,
-    channelOverrides: overrides,
-    adBlockEnabled: !!merged.adBlockEnabled,
-    adblockInsights: !!merged.adblockInsights
+    channelOverrides: overrides
   };
 }

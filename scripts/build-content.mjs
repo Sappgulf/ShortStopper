@@ -10,7 +10,8 @@ const result = await build({
   format: "iife",
   target: ["chrome121", "safari18"],
   bundle: true,
-  minify: true,
+  // Left readable on purpose: store reviewers read this file.
+  minify: false,
   legalComments: "inline",
   banner: { js: "// Generated from adapters/chrome/content.js by npm run build. Do not edit." },
   write: false

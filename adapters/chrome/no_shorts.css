@@ -132,92 +132,9 @@
   display: none !important;
 }
 
-/* Hide slop grids in TikTok */
+/* Hide video grids in TikTok */
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-shelves="true"] [data-e2e="explore-item"],
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-shelves="true"] [data-e2e="user-post-item"],
 :root[data-ns-enabled="true"][data-ns-site="tiktok"][data-ns-hide-shelves="true"] [class*="AVideoContainer"] {
-  display: none !important;
-}
-
-/* ============================================================================
-   ADBLOCK - YouTube sponsored content
-   ============================================================================ */
-
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-display-ad-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-promoted-video-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-promoted-sparkles-text-search-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-promoted-sparkles-web-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-search-pyv-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-ad-slot-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-in-feed-ad-layout-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-companion-slot-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-action-companion-ad-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-video-masthead-ad-v3-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-video-masthead-ad-primary-video-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-compact-promoted-video-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-compact-promoted-item-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-carousel-ad-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-banner-promo-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-statement-banner-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-mealbar-promo-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] .ytd-merch-shelf-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-merch-shelf-renderer,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] #masthead-ad,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] #player-ads,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] .video-ads,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] .ytp-ad-module {
-  display: none !important;
-}
-
-/* YouTube Premium prompts */
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-popup-container tp-yt-paper-dialog:has(yt-premium-logo),
-:root[data-ns-adblock="true"][data-ns-site="youtube"] ytd-enforcement-message-view-model,
-:root[data-ns-adblock="true"][data-ns-site="youtube"] .ytd-popup-container:has([class*="premium"]) {
-  display: none !important;
-}
-
-/* ============================================================================
-   ADBLOCK - Instagram sponsored content
-   ============================================================================ */
-
-:root[data-ns-adblock="true"][data-ns-site="instagram"] article:has(span:contains("Sponsored")),
-:root[data-ns-adblock="true"][data-ns-site="instagram"] div[role="presentation"]:has(span:contains("Sponsored")) {
-  opacity: 0.3 !important;
-  pointer-events: none !important;
-}
-
-/* ============================================================================
-   ADBLOCK - Facebook sponsored content
-   ============================================================================ */
-
-:root[data-ns-adblock="true"][data-ns-site="facebook"] div[role="article"]:has(span:contains("Sponsored")),
-:root[data-ns-adblock="true"][data-ns-site="facebook"] div[role="article"]:has(a[href*="ads"]) {
-  opacity: 0.3 !important;
-  pointer-events: none !important;
-}
-
-/* ============================================================================
-   GENERIC ADBLOCK - Common ad patterns (when on supported sites)
-   ============================================================================ */
-
-:root[data-ns-adblock="true"] [id*="google_ads"],
-:root[data-ns-adblock="true"] [class*="google-ad"],
-:root[data-ns-adblock="true"] [class*="GoogleAd"],
-:root[data-ns-adblock="true"] [id*="AdSlot"],
-:root[data-ns-adblock="true"] [class*="ad-container"],
-:root[data-ns-adblock="true"] [class*="ad-wrapper"],
-:root[data-ns-adblock="true"] [class*="ad-banner"],
-:root[data-ns-adblock="true"] [data-ad],
-:root[data-ns-adblock="true"] [data-ad-slot],
-:root[data-ns-adblock="true"] ins.adsbygoogle,
-:root[data-ns-adblock="true"] .adsbygoogle {
-  display: none !important;
-}
-
-/* Overlay/popup ads */
-:root[data-ns-adblock="true"] [class*="overlay-ad"],
-:root[data-ns-adblock="true"] [class*="popup-ad"],
-:root[data-ns-adblock="true"] [class*="interstitial"],
-:root[data-ns-adblock="true"] [id*="interstitial"] {
   display: none !important;
 }

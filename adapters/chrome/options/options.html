@@ -13,9 +13,8 @@
         <div class="eyebrow">ShortStopper</div>
         <h1>Options</h1>
         <p class="intro muted">
-          Allowlist mode blocks Shorts everywhere except channels you add to the allowlist (YouTube only).
-          Per-channel modes override behavior on those pages. Strict redirect is fastest but cannot be per-channel,
-          so it auto-disables its effect when allowlist mode or channel overrides are in use.
+          Choose where ShortStopper works and how strict it is. Allowlist mode blocks Shorts everywhere except
+          channels you add (YouTube only). A mode set for one channel wins on that channel's pages.
         </p>
       </div>
       <a class="btn btn-ghost" href="#" id="openStats">Open stats</a>
@@ -26,13 +25,9 @@
         <div class="status-label">Extension</div>
         <div class="status-value" id="statusEnabled">—</div>
       </div>
-      <div class="status-card" id="statusAdblockCard">
-        <div class="status-label">Adblock</div>
-        <div class="status-value" id="statusAdblock">—</div>
-      </div>
-      <div class="status-card" id="statusCheckedCard">
-        <div class="status-label">Last check</div>
-        <div class="status-value" id="statusChecked">—</div>
+      <div class="status-card" id="statusSitesCard">
+        <div class="status-label">Sites blocked</div>
+        <div class="status-value" id="statusSites">—</div>
       </div>
     </section>
 
@@ -53,10 +48,8 @@
       <section class="panel panel-settings" aria-label="Global settings">
         <div class="section-label">Blocking behavior</div>
         <label class="row row-toggle"><span>Enabled</span><input id="enabled" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Redirect short-form pages → Home</span><input id="redirectShorts" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Strict redirect (YouTube only, fastest)</span><input id="strictRedirect" type="checkbox" /></label>
+        <label class="row row-toggle"><span>Redirect blocked pages</span><input id="redirectShorts" type="checkbox" /></label>
         <label class="row row-toggle"><span>Allowlist mode (YouTube only)</span><input id="whitelistMode" type="checkbox" /></label>
-        <p class="helper muted small">Allowlist disables strict redirect so per-channel rules can apply.</p>
 
         <div class="section-divider" role="presentation"></div>
         <div class="section-label">UI cleanup</div>
@@ -64,45 +57,9 @@
         <label class="row row-toggle"><span>Hide short-form links</span><input id="hideLinks" type="checkbox" /></label>
         <label class="row row-toggle"><span>Hide short-form nav entries</span><input id="hideSidebarEntry" type="checkbox" /></label>
         <label class="row row-toggle"><span>Hide channel Shorts tab (YouTube)</span><input id="hideChannelShortsTab" type="checkbox" /></label>
-        <p class="helper muted small">These remove shortcuts and shelves without blocking direct links.</p>
+        <p class="helper muted small">These remove shortcuts and shelves without blocking direct links. If you keep a nav entry visible, ShortStopper relabels it “Slop”.</p>
 
-        <div class="section-divider" role="presentation"></div>
-        <div class="section-label">Optional extras</div>
-        <label class="row row-toggle"><span>Block ads/trackers (basic)</span><input id="adBlockEnabled" type="checkbox" /></label>
-        <div class="note muted small inline" id="adblockStatus">
-          <span class="status-pill" id="adblockStatusText">Adblock: off</span>
-          <div class="status-actions">
-            <button class="btn btn-ghost" id="adblockGrant" type="button">Grant permission</button>
-            <button class="btn btn-ghost" id="adblockRefresh" type="button">Recheck</button>
-          </div>
-        </div>
-        <p class="helper muted small">
-          Permission is scoped to known ad/tracker domains used by the built-in ruleset. On YouTube, this also hides sponsored cards/slots.
-        </p>
-        <label class="row row-toggle"><span>Adblock insights (optional)</span><input id="adblockInsights" type="checkbox" /></label>
-        <p class="helper muted small">
-          Shows blocked requests per tab/video and top domains. Requires an extra permission for matched rule info (domains only, stored locally for history).
-        </p>
         <div class="note muted" id="status" role="status" aria-live="polite"></div>
-      </section>
-
-      <section class="panel panel-adblock-history" aria-label="Adblock insights history">
-        <div class="rowhead">
-          <h2>Adblock insights history</h2>
-        </div>
-        <div class="muted small">
-          Stores blocked ad/tracker domains locally when insights are enabled. No URLs are saved, and only blocked requests appear.
-        </div>
-        <div class="rowactions">
-          <button class="btn" id="adblockHistoryRefresh" type="button">Refresh</button>
-          <button class="btn btn-ghost" id="adblockHistoryCopy" type="button">Copy list</button>
-          <button class="btn btn-ghost" id="adblockHistoryClear" type="button">Clear</button>
-        </div>
-        <table class="table">
-          <thead><tr><th>Domain</th><th>Hits</th><th>Last seen</th></tr></thead>
-          <tbody id="adblockHistoryTable"></tbody>
-        </table>
-        <div class="note muted small" id="adblockHistoryNote" role="status" aria-live="polite"></div>
       </section>
 
       <section class="panel panel-allowlist" aria-label="Allowlist">
@@ -141,12 +98,12 @@
     <section class="panel panel-safety" aria-label="Safety and Privacy">
       <h2>Safety &amp; Privacy</h2>
       <p class="muted small">
-        Settings are stored in <code>chrome.storage.sync</code>. Daily totals and optional per-channel counts are
-        stored in <code>chrome.storage.local</code>. Adblock insights history stores domains only (local, no URLs).
-        No analytics, no remote servers, and no URL history is stored. Temporary in-tab state is kept only in memory.
+        Your settings, including channels you add, are kept in Chrome's own storage. If Chrome Sync is on, Chrome
+        copies them to your other browsers. Daily totals per site stay on this device for up to 90 days.
+        ShortStopper has no servers and no analytics, and it doesn't keep the pages, videos or channels you visit.
       </p>
       <div class="rowactions">
-        <button class="btn btn-ghost" id="runSafetyCheck" type="button">Run safety check</button>
+        <button class="btn btn-ghost" id="runSafetyCheck" type="button">Show what it can access</button>
       </div>
       <pre class="safety-report muted small" id="safetyReport" role="status" aria-live="polite"></pre>
     </section>

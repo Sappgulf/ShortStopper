@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { classifyRoute } from "../policy/route_policy.js";
 import { resolveRoutePolicy, shouldBlockRoute } from "../policy/decision.js";
-import { resolveEffectiveSettings, shouldEnableShortsRuleset } from "../policy/settings_policy.js";
+import { isSiteEnabled, resolveEffectiveSettings } from "../policy/settings_policy.js";
 import { DEFAULT_SETTINGS } from "../storage/settings.js";
 
 function makeEffective(overrides = {}, channelKey = null) {
@@ -60,52 +60,24 @@ function testShouldBlockRoute() {
   );
 
   const hideOnly = makeEffective(
-    { strictRedirect: false, channelOverrides: { "x": "hide" } },
+    { channelOverrides: { "x": "hide" } },
     "x"
   );
   assert.equal(
     shouldBlockRoute(hideOnly, policy, "youtube").block,
     false,
-    "Hide-only mode should not block when strict redirect is off"
+    "Hide-only mode should not block "
   );
 }
 
-function testStrictRedirectRulesetGating() {
-  assert.equal(
-    shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS, blockYouTubeShorts: false }),
-    false,
-    "The per-site off switch must disable the strict YouTube redirect"
-  );
-
-  assert.equal(
-    shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS }),
-    true,
-    "Strict redirect ruleset should be enabled by default"
-  );
-
-  assert.equal(
-    shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS, strictRedirect: false }),
-    false,
-    "Strict redirect toggle should disable DNR redirect ruleset"
-  );
-
-  assert.equal(
-    shouldEnableShortsRuleset({ ...DEFAULT_SETTINGS, whitelistMode: true }),
-    false,
-    "Allowlist mode should disable DNR redirect ruleset so per-channel rules can apply"
-  );
-
-  assert.equal(
-    shouldEnableShortsRuleset({
-      ...DEFAULT_SETTINGS,
-      channelOverrides: { "@allowed-channel": "off" }
-    }),
-    false,
-    "Per-channel overrides should disable DNR redirect ruleset so channel modes can apply"
-  );
+function testSiteSwitches() {
+  const youtubeOnly = { ...DEFAULT_SETTINGS, blockInstagramReels: false };
+  assert.equal(isSiteEnabled(youtubeOnly, "youtube"), true, "YouTube should stay on");
+  assert.equal(isSiteEnabled(youtubeOnly, "instagram"), false, "One site's switch must work on its own");
+  assert.equal(isSiteEnabled({ ...DEFAULT_SETTINGS, enabled: false }, "youtube"), false, "The main switch pauses every site");
 }
 
 testClassifyRoute();
 testShouldBlockRoute();
-testStrictRedirectRulesetGating();
+testSiteSwitches();
 console.log("policy tests: ok");

@@ -1,62 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "ShortStopper",
-  "version": "1.5.1",
-  "description": "Block short-form video (Shorts/Reels/TikTok) with per-channel modes, whitelist mode, and local stats.",
+  "name": "ShortStopper: Short-Form Video Blocker",
+  "short_name": "ShortStopper",
+  "version": "1.6.0",
+  "description": "Keep the videos, skip the endless feed. Blocks short-form video feeds on six sites and leaves the rest of each site alone.",
+  "homepage_url": "https://austinmadeit.com/projects/shortstopper",
+  "minimum_chrome_version": "121",
   "action": {
     "default_title": "ShortStopper",
-    "default_popup": "adapters/chrome/popup/popup.html"
+    "default_popup": "adapters/chrome/popup/popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "32": "assets/icon32.png"
+    }
   },
   "options_page": "adapters/chrome/options/options.html",
   "permissions": [
-    "storage",
-    "declarativeNetRequest"
-  ],
-  "optional_permissions": [
-    "declarativeNetRequestFeedback"
-  ],
-  "optional_host_permissions": [
-    "*://*.doubleclick.net/*",
-    "*://*.googlesyndication.com/*",
-    "*://*.googleadservices.com/*",
-    "*://adservice.google.com/*",
-    "*://*.googletagmanager.com/*",
-    "*://*.googletagservices.com/*",
-    "*://*.google-analytics.com/*",
-    "*://analytics.google.com/*",
-    "*://*.analytics.google.com/*",
-    "*://*.adsrvr.org/*",
-    "*://*.adnxs.com/*",
-    "*://*.rubiconproject.com/*",
-    "*://*.openx.net/*",
-    "*://*.criteo.com/*",
-    "*://*.criteo.net/*",
-    "*://*.taboola.com/*",
-    "*://*.outbrain.com/*",
-    "*://*.scorecardresearch.com/*",
-    "*://*.quantserve.com/*",
-    "*://*.hotjar.com/*",
-    "*://*.fullstory.com/*",
-    "*://*.sentry.io/*",
-    "*://*.newrelic.com/*",
-    "*://facebook.com/tr/*",
-    "*://*.facebook.com/tr/*",
-    "*://connect.facebook.net/*",
-    "*://bat.bing.com/*",
-    "*://*.bat.bing.com/*",
-    "*://*.segment.com/*",
-    "*://*.segment.io/*",
-    "*://*.mixpanel.com/*",
-    "*://*.optimizely.com/*",
-    "*://*.amazon-adsystem.com/*",
-    "*://*.moatads.com/*",
-    "*://*.pubmatic.com/*",
-    "*://*.casalemedia.com/*",
-    "*://*.indexww.com/*",
-    "*://*.bidswitch.net/*",
-    "*://*.33across.com/*",
-    "*://*.sharethrough.com/*",
-    "*://*.advertising.com/*"
+    "storage"
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
@@ -84,25 +44,6 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'self';"
-  },
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "shorts_redirect",
-        "enabled": false,
-        "path": "rules/shorts_redirect.json"
-      },
-      {
-        "id": "basic_block",
-        "enabled": false,
-        "path": "rules/basic_block.json"
-      },
-      {
-        "id": "cosmetic_block",
-        "enabled": false,
-        "path": "rules/cosmetic_block.json"
-      }
-    ]
   },
   "content_scripts": [
     {
@@ -138,6 +79,7 @@
   ],
   "icons": {
     "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
     "48": "assets/icon48.png",
     "128": "assets/icon128.png"
   }

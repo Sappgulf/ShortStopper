@@ -1,5 +1,5 @@
 /**
- * @param {{ enabled?: boolean, hideShelves?: boolean, hideLinks?: boolean, hideSidebarEntry?: boolean, hideChannelShortsTab?: boolean, __siteId?: string, __adblockActive?: boolean }} effective
+ * @param {{ enabled?: boolean, hideShelves?: boolean, hideLinks?: boolean, hideSidebarEntry?: boolean, hideChannelShortsTab?: boolean, __siteId?: string }} effective
  */
 export function setRootFlags(effective) {
   const root = document.documentElement;
@@ -9,5 +9,4 @@ export function setRootFlags(effective) {
   root.setAttribute("data-ns-hide-sidebar", String(!!effective.hideSidebarEntry));
   root.setAttribute("data-ns-hide-channel-tab", String(!!effective.hideChannelShortsTab));
   root.setAttribute("data-ns-site", effective.__siteId || "");
-  root.setAttribute("data-ns-adblock", String(!!effective.__adblockActive));
 }
