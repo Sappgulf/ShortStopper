@@ -19,7 +19,7 @@
 
 #ns-block-overlay #ns-block-card {
   box-sizing: border-box;
-  width: min(460px, 100%);
+  width: min(500px, 100%);
   border: 1px solid #2c4434;
   background: #0f1812;
   border-radius: 18px;

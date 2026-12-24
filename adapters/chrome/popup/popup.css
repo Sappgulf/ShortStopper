@@ -226,6 +226,7 @@ input[type="checkbox"]:checked::before {
 }
 
 .linkbtn {
+  font-family: inherit;
   background: none;
   border: none;
   color: var(--accent);
