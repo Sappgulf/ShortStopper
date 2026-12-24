@@ -3,7 +3,7 @@
   "name": "ShortStopper: Short-Form Video Blocker",
   "short_name": "ShortStopper",
   "version": "1.6.0",
-  "description": "Keep the videos, skip the endless feed. Blocks short-form video feeds on six sites and leaves the rest of each site alone.",
+  "description": "Keep the videos, skip the endless feed. Blocks short-form video feeds on six sites and leaves search and profiles open.",
   "homepage_url": "https://austinmadeit.com/projects/shortstopper",
   "minimum_chrome_version": "121",
   "action": {
