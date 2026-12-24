@@ -45,7 +45,7 @@ async function page(path, { w, h, x, y, scale = 1, opts = {}, after = "" }) {
   const f = document.createElement("iframe");
   f.className = "frame";
   Object.assign(f.style, { width: `${w}px`, height: `${h}px`, left: `${x}px`, top: `${y}px`, transform: `scale(${scale})` });
-  f.srcdoc = html.replace("<head>", `<head>${head}`) + after;
+  f.srcdoc = html.replace("<head>", `<head>${head}`) + "<style>html{scrollbar-width:none}</style>" + after;
   return f;
 }
 
@@ -71,7 +71,7 @@ if (which === "2") {
   s.append(f);
 }
 if (which === "3") {
-  scene("", "Let the channels you choose through.", "Allow one YouTube channel, or set how blocking works there.")
+  scene("", "Keep the channels you like.", "Add a YouTube channel to your allowlist, or set how blocking works there.")
     .append(await page("adapters/chrome/popup/popup.html", {
       w: 360, h: 640, x: 760, y: 58, scale: 1.07,
       opts: { channel: "@yourfavoritechannel", sync: { whitelistMode: true, channelWhitelist: ["@yourfavoritechannel"] } },
