@@ -37,10 +37,11 @@
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] [is-shorts],
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shorts,
 :root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shorts-video-renderer,
-/* Search results Shorts shelf */
-:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shelf-renderer:has(a[href^="/shorts"]),
-:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-item-section-renderer:has(ytd-reel-shelf-renderer),
-:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-item-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]) {
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+/* Shelves that hold only Shorts. A shelf that also holds normal videos stays. */
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-shelf-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])),
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytd-rich-shelf-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])),
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] grid-shelf-view-model:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])) {
   display: none !important;
 }
 
@@ -51,13 +52,12 @@
   display: none !important;
 }
 
-/* Hide Shorts in sidebar navigation */
+/* Hide Shorts in sidebar navigation. The script marks entries that have no address. */
+:root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] [data-ns-nav-entry],
 :root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-guide-entry-renderer:has(a[href^="/shorts"]),
 :root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-guide-entry-renderer:has(a[href^="/feed/shorts"]),
 :root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-mini-guide-entry-renderer:has(a[href^="/feed/shorts"]),
-:root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
-:root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-guide-section-renderer:has(a[href*="/shorts"]),
-:root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] tp-yt-paper-item:has(a[href*="/shorts"]) {
+:root[data-ns-enabled="true"][data-ns-hide-sidebar="true"] ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]) {
   display: none !important;
 }
 

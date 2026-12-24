@@ -531,7 +531,7 @@
   function classifySnapchat(pathname) {
     const parts = splitPath(pathname);
     if (!parts.length) return { action: "allow", reason: "landing" };
-    if (parts[0] === "spotlight") {
+    if (parts[0] === "spotlight" || parts[0].startsWith("@") && parts[1] === "spotlight") {
       return { action: "block", reason: "spotlight", isFeed: true };
     }
     if (parts[0] === "add") return { action: "allow", reason: "add_friend" };
@@ -990,7 +990,7 @@
       'a[href*="facebook.com/reels"]',
       'a[href*="facebook.com/watch/reels"]'
     ],
-    snapchat: ['a[href^="/spotlight"]', 'a[href*="snapchat.com/spotlight"]'],
+    snapchat: ['a[href*="/spotlight"]'],
     pinterest: ['a[href^="/watch"]', 'a[href*="pinterest.com/watch"]'],
     tiktok: [
       'a[href*="/video/"]',
@@ -999,9 +999,13 @@
     ]
   };
   var SITE_CARD_SELECTORS = {
-    youtube: "ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",
-    instagram: "article,div[role='presentation']",
-    facebook: "div[role='article']"
+    // Checked in order: the outer card first, so no empty box is left behind.
+    youtube: [
+      "ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",
+      "ytm-shorts-lockup-view-model-v2,ytm-shorts-lockup-view-model,yt-lockup-view-model"
+    ],
+    instagram: ["article,div[role='presentation']"],
+    facebook: ["div[role='article']"]
   };
   var SHORTS_LABEL_REPLACEMENT = "Slop";
   var NAV_LABEL_RULES = {
@@ -1010,9 +1014,7 @@
       replacement: SHORTS_LABEL_REPLACEMENT,
       entrySelectors: [
         "ytd-guide-entry-renderer",
-        "ytd-mini-guide-entry-renderer",
-        "ytd-guide-section-renderer",
-        "tp-yt-paper-item"
+        "ytd-mini-guide-entry-renderer"
       ],
       hrefIncludes: ["/shorts", "/feed/shorts"]
     },
@@ -1149,9 +1151,11 @@
     const siteId = effective2.__siteId;
     const selectors = SITE_LINK_SELECTORS[siteId];
     if (!selectors || !selectors.length) return;
-    const links = rootEl.querySelectorAll?.(selectors.join(",")) || [];
+    const selector = selectors.join(",");
+    const links = [...rootEl.querySelectorAll?.(selector) || []];
+    if (rootEl.matches?.(selector)) links.push(rootEl);
     if (!links.length) return;
-    const cardSelector = SITE_CARD_SELECTORS[siteId] || "";
+    const cardSelectors = SITE_CARD_SELECTORS[siteId] || [];
     let hiddenNow = 0;
     links.forEach((a) => {
       const raw = a.getAttribute("href") || "";
@@ -1166,7 +1170,14 @@
       if (!targetSite || targetSite !== siteId) return;
       const policy = getPolicyForUrl(siteId, u.href, u.pathname);
       if (policy.action !== "block") return;
-      const card = cardSelector ? a.closest(cardSelector) || a : a;
+      let card = a;
+      for (const selector2 of cardSelectors) {
+        const found = a.closest(selector2);
+        if (found) {
+          card = found;
+          break;
+        }
+      }
       if (card.dataset.nsCounted === "1") return;
       card.dataset.nsCounted = "1";
       card.dataset.nsHiddenLink = "";
@@ -1179,6 +1190,16 @@
     const raw = anchor.getAttribute("href") || "";
     if (!raw) return false;
     return includes.some((frag) => raw.includes(frag));
+  }
+  function isShortFormNavEntry(entry, rule) {
+    const anchor = entry.querySelector("a[href]");
+    if (anchor) return anchorMatchesHref(anchor, rule.hrefIncludes);
+    const wanted = [rule.label.toLowerCase(), rule.replacement.toLowerCase()];
+    for (const el of [entry, ...entry.querySelectorAll("*")]) {
+      const labels = [el.getAttribute("title"), el.getAttribute("aria-label"), getDirectTextContent(el)];
+      if (labels.some((text) => text && wanted.includes(text.trim().toLowerCase()))) return true;
+    }
+    return false;
   }
   function replaceLabelText(root, label, replacement) {
     if (!root || root.dataset.nsRenamed === "1") return false;
@@ -1254,34 +1275,37 @@
     return text.trim();
   }
   function renameShortFormLabelsOnce(rootEl, effective2) {
-    if (!effective2?.enabled || !effective2.__siteId) return;
+    if (!effective2?.enabled || !effective2.__siteId) return false;
     const rule = NAV_LABEL_RULES[effective2.__siteId];
-    if (!rule) return;
+    if (!rule) return false;
     if (rule.entrySelectors?.length) {
       const selector2 = rule.entrySelectors.join(",");
-      const nodes2 = /* @__PURE__ */ new Set();
-      if (rootEl?.matches?.(selector2)) nodes2.add(rootEl);
-      const found2 = rootEl?.querySelectorAll?.(selector2) || [];
-      found2.forEach((el) => nodes2.add(el));
-      if (!nodes2.size) return;
+      const nodes2 = new Set(rootEl?.querySelectorAll?.(selector2) || []);
+      const parentEntry = rootEl?.closest?.(selector2);
+      if (parentEntry) nodes2.add(parentEntry);
+      let foundEntry = false;
       nodes2.forEach((entry) => {
-        const anchor = entry.querySelector?.("a[href]");
-        if (rule.hrefIncludes?.length && anchor && !anchorMatchesHref(anchor, rule.hrefIncludes)) return;
+        if (!isShortFormNavEntry(entry, rule)) {
+          entry.removeAttribute("data-ns-nav-entry");
+          return;
+        }
+        foundEntry = true;
+        entry.setAttribute("data-ns-nav-entry", "");
         replaceLabelText(entry, rule.label, rule.replacement);
       });
-      return;
+      return foundEntry;
     }
     const selector = rule.anchorSelectors?.join(",") || "";
-    if (!selector) return;
+    if (!selector) return false;
     const nodes = /* @__PURE__ */ new Set();
     if (rootEl?.matches?.(selector)) nodes.add(rootEl);
     const found = rootEl?.querySelectorAll?.(selector) || [];
     found.forEach((el) => nodes.add(el));
-    if (!nodes.size) return;
     nodes.forEach((anchor) => {
       if (!anchorMatchesHref(anchor, rule.hrefIncludes)) return;
       replaceLabelText(anchor, rule.label, rule.replacement);
     });
+    return nodes.size > 0;
   }
   function setObserverActive(active) {
     if (!active) {
@@ -1297,6 +1321,8 @@
         for (const node of m.addedNodes) {
           if (node instanceof HTMLElement) {
             pendingMutations.push(node);
+          } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
+            pendingMutations.push(node.parentElement);
           }
         }
       }
@@ -1460,26 +1486,7 @@
     labelRenameAttempts++;
     setTimeout(() => {
       if (!effective?.enabled) return;
-      const siteId = effective.__siteId;
-      if (!siteId) return;
-      const rule = NAV_LABEL_RULES[siteId];
-      if (!rule) return;
-      let foundAny = false;
-      if (rule.entrySelectors?.length) {
-        const selector = rule.entrySelectors.join(",");
-        const entries = document.querySelectorAll(selector);
-        entries.forEach((entry) => {
-          if (entry.dataset.nsRenamed === "1") return;
-          const anchor = entry.querySelector?.("a[href]");
-          if (rule.hrefIncludes?.length && anchor && !anchorMatchesHref(anchor, rule.hrefIncludes)) return;
-          if (replaceLabelText(entry, rule.label, rule.replacement)) {
-            foundAny = true;
-          }
-        });
-      }
-      if (!foundAny && labelRenameAttempts < MAX_LABEL_RENAME_ATTEMPTS) {
-        attemptLabelRename();
-      }
+      if (!renameShortFormLabelsOnce(document, effective)) attemptLabelRename();
     }, delay);
   }
   function enableBypass(siteId, durationMs = 10 * 60 * 1e3) {

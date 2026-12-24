@@ -26,6 +26,8 @@ const CASES = [
   ["facebook", "https://www.facebook.com/reels", "block"],
   ["facebook", "https://www.facebook.com/reel/abc", "block"],
   ["snapchat", "https://www.snapchat.com/spotlight", "block"],
+  ["snapchat", "https://www.snapchat.com/@someone/spotlight/abc", "block"],
+  ["snapchat", "https://www.snapchat.com/@someone", "allow"],
   ["pinterest", "https://www.pinterest.com/watch/abc", "block"],
   ["tiktok", "https://www.tiktok.com/@user/video/123", "block"],
   ["tiktok", "https://www.tiktok.com/", "block"],

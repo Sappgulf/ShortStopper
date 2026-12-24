@@ -228,7 +228,8 @@ function classifySnapchat(pathname) {
 
   if (!parts.length) return { action: "allow", reason: "landing" };
 
-  if (parts[0] === "spotlight") {
+  // Opening Spotlight changes the address to /@name/spotlight/ID.
+  if (parts[0] === "spotlight" || (parts[0].startsWith("@") && parts[1] === "spotlight")) {
     return { action: "block", reason: "spotlight", isFeed: true };
   }
 
