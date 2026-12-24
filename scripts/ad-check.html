@@ -73,7 +73,8 @@
 
   document.querySelector("#start").onclick = async () => {
     out.textContent = "";
-    setAdBlocking(true, "youtube");
+    let counted = 0;
+    setAdBlocking(true, "youtube", (n) => { counted += n; });
     document.documentElement.setAttribute("data-ns-site", "youtube");
     const shown = (s) => document.querySelector(s).getClientRects().length > 0;
     log(`banner hidden ${!shown("#masthead-ad")}, merch shown ${shown("ytd-merch-shelf-renderer")}`);
@@ -82,6 +83,7 @@
     await stitched();
     setAdBlocking(false, "youtube");
     log(`switched off: banner shown ${shown("#masthead-ad")}`);
+    log(`counted ${counted} of 3 ads`);
     log("done");
   };
 </script>
