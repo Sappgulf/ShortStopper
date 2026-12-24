@@ -31,6 +31,11 @@ const AD_LABELS = new Set([
  * ignore: a label inside this element is a person's name or words.
  */
 const AD_RULES = {
+  // YouTube's ad elements are hidden by the stylesheet. They are listed here to be counted.
+  youtube: {
+    cards: "ytd-ad-slot-renderer, ytd-companion-slot-renderer, ytd-player-legacy-desktop-watch-ads-renderer, ytd-promoted-sparkles-web-renderer, ytd-display-ad-renderer, ytd-search-pyv-renderer, #masthead-ad",
+    always: true
+  },
   instagram: {
     cards: "article",
     labels: "span, a",
@@ -55,8 +60,64 @@ const AD_RULES = {
   }
 };
 
+const SEEN_KEY = "ns_ads";
+const SEEN_MAX = 300;
+const COUNT_DELAY_MS = 1000;
+
 let active = false;
 let siteId = "";
+let onBlocked = (_amount) => {};
+
+/** @type {Set<Element>} */
+const waiting = new Set();
+let countTimer = 0;
+
+/** A short number for an ad, so it can be recognized without keeping what it was. */
+function adNumber(card) {
+  const links = [...card.querySelectorAll("a[href]")].map((a) => (a.getAttribute("href") || "").split(/[?#]/)[0]);
+  const text = (card.textContent || "").replace(/[\d\s]+/g, " ").slice(0, 160);
+  let hash = 5381;
+  for (const char of `${links.slice(0, 4).join(" ")}|${text}`) hash = ((hash * 33) ^ char.charCodeAt(0)) >>> 0;
+  return hash;
+}
+
+function readSeen() {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(SEEN_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(Number.isInteger) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Count each ad once in a tab, also when the page is redrawn, scrolled or reloaded. */
+function countWaiting() {
+  countTimer = 0;
+  const seen = new Set(readSeen());
+  let fresh = 0;
+  for (const card of waiting) {
+    // YouTube leaves empty slots where no ad was served.
+    if (!card.isConnected || !(card.textContent || "").trim()) continue;
+    const number = adNumber(card);
+    if (seen.has(number)) continue;
+    seen.add(number);
+    fresh++;
+  }
+  waiting.clear();
+  if (!fresh) return;
+  try {
+    sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-SEEN_MAX)));
+  } catch {}
+  onBlocked(fresh);
+}
+
+function countLater(card) {
+  // An ad inside an ad is one ad.
+  if (card.parentElement?.closest(AD_RULES[siteId].cards)) return;
+  waiting.add(card);
+  // The site may still be filling the card in.
+  countTimer ||= setTimeout(countWaiting, COUNT_DELAY_MS);
+}
 
 function isAdLabel(text) {
   const clean = String(text || "").replace(/[\s\u00a0\u200b-\u200f·•]+/g, " ").trim().toLowerCase();
@@ -127,8 +188,17 @@ export function hideLabelledAds(roots) {
     if (outer) cards.add(outer);
   }
   for (const card of cards) {
-    if (isAdCard(card, rule)) card.setAttribute(AD_MARK, "");
-    else card.removeAttribute(AD_MARK);
+    if (rule.always) {
+      if ((card.textContent || "").trim() && !card.hasAttribute(AD_MARK)) {
+        card.setAttribute(AD_MARK, "");
+        countLater(card);
+      }
+    } else if (isAdCard(card, rule)) {
+      if (!card.hasAttribute(AD_MARK)) countLater(card);
+      card.setAttribute(AD_MARK, "");
+    } else {
+      card.removeAttribute(AD_MARK);
+    }
   }
 }
 
@@ -139,14 +209,15 @@ export function hideLabelledAds(roots) {
 const AD_SPEED = 16;
 const COVER_LIMIT_MS = 8000;
 
-/** @type {WeakMap<HTMLVideoElement, { rate: number, muted: boolean, src: string, since: number, soughtAt: number, watcher: MutationObserver }>} */
+/** @type {WeakMap<HTMLVideoElement, { rate: number, muted: boolean, src: string, since: number, soughtAt: number, ad: string, watcher: MutationObserver }>} */
 const speeding = new WeakMap();
 let listening = false;
 
 /** Seconds left as the ad itself shows them, or null. */
 function shownSecondsLeft(player) {
   const times = [];
-  for (const el of player.querySelectorAll(".video-ads *, .ytp-ad-module *")) {
+  const labels = player.querySelectorAll('[class*="ytp-ad-duration-remaining"], [class*="ytp-ad-duration-remaining"] *');
+  for (const el of labels.length ? labels : player.querySelectorAll(".video-ads *, .ytp-ad-module *")) {
     const match = !el.children.length && el.textContent.match(/^\D*(\d{1,2}):(\d{2})\D*$/);
     if (match) times.push(Number(match[1]) * 60 + Number(match[2]));
   }
@@ -190,9 +261,21 @@ function onPlayerEvent(event) {
       const current = speeding.get(video);
       if (current && !isInAd(player)) finishAd(player, video, current);
     });
-    state = { rate: video.playbackRate, muted: video.muted, src: video.currentSrc, since: Date.now(), soughtAt: 0, watcher };
+    state = { rate: video.playbackRate, muted: video.muted, src: video.currentSrc, since: Date.now(), soughtAt: 0, ad: "", watcher };
     speeding.set(video, state);
     watcher.observe(player, { attributes: true, attributeFilter: ["class"] });
+    onBlocked(1);
+  }
+
+  // A second ad straight after the first brings its own video. Count it once too.
+  if (Number.isFinite(video.duration)) {
+    const ad = `${video.currentSrc}|${Math.round(video.duration)}`;
+    if (event.type === "loadedmetadata" && state.ad && state.ad !== ad) {
+      onBlocked(1);
+      state.since = Date.now();
+      state.soughtAt = 0;
+    }
+    if (event.type === "loadedmetadata" || !state.ad) state.ad = ad;
   }
 
   // If an ad holds on, show it with the site's own controls instead of a covered player.
@@ -211,7 +294,7 @@ function onPlayerEvent(event) {
     video.currentTime = video.duration;
   }
 
-  player.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button")?.click();
+  // YouTube's Skip button is left alone: its player reports presses made by scripts.
 }
 
 const PLAYER_EVENTS = ["loadedmetadata", "playing", "timeupdate", "ended"];
@@ -219,10 +302,12 @@ const PLAYER_EVENTS = ["loadedmetadata", "playing", "timeupdate", "ended"];
 /**
  * @param {boolean} on
  * @param {string} site
+ * @param {(amount: number) => void} [report] called with the number of newly blocked ads
  */
-export function setAdBlocking(on, site) {
+export function setAdBlocking(on, site, report = () => {}) {
   active = on;
   siteId = site;
+  onBlocked = report;
   setRootMarks({ "data-ns-hide-ads": String(on) });
   if (!on) {
     for (const card of document.querySelectorAll(`[${AD_MARK}]`)) card.removeAttribute(AD_MARK);

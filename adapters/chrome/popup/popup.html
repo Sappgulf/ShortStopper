@@ -14,10 +14,14 @@
       <img src="../../../assets/icon16.png" class="logo-mini" alt="" />
       <h1>ShortStopper</h1>
     </div>
-    <div class="tag" id="counterTag">Loading count…</div>
+    <span class="muted small">Today</span>
   </header>
 
   <main class="card">
+    <div class="counts" id="counts" aria-live="polite">
+      <div><b id="videosToday">–</b><span id="videosLabel">short videos</span></div>
+      <div><b id="adsToday">–</b><span id="adsLabel">ads</span></div>
+    </div>
     <section class="control-summary" aria-label="Blocking status">
       <label class="row primary-switch">
         <span>ShortStopper</span>
@@ -74,7 +78,7 @@
       <div class="row2">
         <button class="btn" id="toggleWhitelist" type="button" disabled>…</button>
         <select id="channelMode" class="select" aria-label="Blocking for this channel" disabled>
-          <option value="both">Hide + Redirect</option>
+          <option value="both">Hide and redirect</option>
           <option value="hide">Hide only</option>
           <option value="redirect">Redirect only</option>
           <option value="off">Off on this channel</option>
@@ -110,7 +114,7 @@
     <footer class="foot">
       <a href="#" id="openStats">Stats</a>
       <a href="#" id="openOptions">Options</a>
-      <button class="linkbtn" id="resetToday" type="button">Reset today</button>
+      <button class="linkbtn" id="resetToday" type="button">Reset today’s count</button>
       <span class="muted" id="status" role="status"></span>
     </footer>
   </main>

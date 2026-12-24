@@ -7,7 +7,7 @@
    Pre-block: Hide page while deciding whether to redirect
    ---------------------------------------------------------------------------- */
 :root[data-ns-preblock="true"] {
-  background: Canvas !important;
+  background: #050a06 !important;
   overflow: hidden !important;
 }
 
@@ -96,6 +96,11 @@
 :root[data-ns-enabled="true"][data-ns-site="facebook"][data-ns-hide-sidebar="true"] div[role="navigation"] a[href*="/reels"],
 :root[data-ns-enabled="true"][data-ns-site="facebook"][data-ns-hide-sidebar="true"] div[role="navigation"] a[href*="/reel/"],
 :root[data-ns-enabled="true"][data-ns-site="facebook"][data-ns-hide-sidebar="true"] div[role="navigation"] a[href*="/watch/reels"] {
+  display: none !important;
+}
+
+/* A page's own Reels tab, whose address Facebook keeps taking away and putting back */
+:root[data-ns-enabled="true"][data-ns-site="facebook"][data-ns-hide-links="true"] a[role="tab"][href*="/reels_tab"] {
   display: none !important;
 }
 

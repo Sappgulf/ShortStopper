@@ -291,6 +291,39 @@ async function testServiceWorkerIntegration() {
     "a channel name must never be stored with the counts"
   );
 
+  // Ads are counted apart, and the badge shows both.
+  const adRes = await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 3, sourceKey: "site:pinterest", isAd: true }, sender);
+  assert.equal(adRes.total, 5, "an ad must not raise the short-video count");
+  assert.equal(adRes.adsTotal, 3);
+  assert.equal(mock.state.badgeText, "8");
+  const adTotals = await mock.invokeRuntimeMessage({ type: "ns.getTotals" }, sender);
+  assert.deepEqual([adTotals.blockedTotal, adTotals.adsTotal], [5, 3]);
+  const withAds = await mock.invokeRuntimeMessage({ type: "ns.getStats" }, sender);
+  assert.deepEqual(withAds.stats.days[adTotals.blockedDate].ads, { "site:pinterest": 3 });
+  assert.equal(withAds.stats.oldCountUntil, day, "counts from before 1.8.0 are marked");
+
+  // Yesterday's counts stay in the history and today starts at zero.
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+  const days = mock.state.localStore.stats.days;
+  days[yesterday] = days[day];
+  delete days[day];
+  mock.state.localStore.blockedDate = yesterday;
+  const nextDay = await mock.invokeRuntimeMessage({ type: "ns.getTotals" }, sender);
+  assert.deepEqual([nextDay.blockedTotal, nextDay.adsTotal, nextDay.blockedDate], [0, 0, day]);
+  assert.equal(mock.state.badgeText, "");
+  const kept = (await mock.invokeRuntimeMessage({ type: "ns.getStats" }, sender)).stats.days[yesterday];
+  assert.deepEqual([kept.total, kept.ads], [5, { "site:pinterest": 3 }]);
+
+  // Reset clears both of today's counts and nothing else.
+  await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 1, sourceKey: "site:tiktok" }, sender);
+  await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 1, sourceKey: "site:tiktok", isAd: true }, sender);
+  await mock.invokeRuntimeMessage({ type: "ns.resetToday" }, sender);
+  const reset = await mock.invokeRuntimeMessage({ type: "ns.getTotals" }, sender);
+  assert.deepEqual([reset.blockedTotal, reset.adsTotal], [0, 0]);
+  const afterReset = (await mock.invokeRuntimeMessage({ type: "ns.getStats" }, sender)).stats.days;
+  assert.equal(afterReset[yesterday].total, 5);
+  assert.deepEqual([afterReset[day].total, afterReset[day].channels, afterReset[day].ads], [0, {}, undefined]);
+
   assert.equal(
     await Promise.race([
       mock.invokeRuntimeMessage({ type: "ns.getStats" }, { id: "another-extension" }),

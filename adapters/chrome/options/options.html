@@ -76,7 +76,7 @@
           <h2>Allowlist</h2>
           <button class="btn" id="clearWhitelist" type="button">Clear</button>
         </div>
-        <div class="muted small">Channels you approve (e.g., @handle or UC...)</div>
+        <div class="muted small">YouTube channels whose Shorts stay open in allowlist mode. Add one from the popup while you are on its page.</div>
         <ul id="whitelistList" class="list"></ul>
       </section>
 
@@ -85,7 +85,7 @@
           <h2>Per-channel modes</h2>
           <button class="btn" id="clearOverrides" type="button">Clear</button>
         </div>
-        <div class="muted small">Modes: both, hide, redirect, off</div>
+        <div class="muted small">What happens to Shorts on a channel's own pages.</div>
         <table class="table">
           <thead><tr><th>Channel</th><th>Mode</th><th></th></tr></thead>
           <tbody id="overrideTable"></tbody>
@@ -94,7 +94,7 @@
 
       <section class="panel panel-backup" aria-label="Import Export">
         <h2>Backup</h2>
-        <div class="muted small">Copy/paste your settings JSON for backup/restore.</div>
+        <div class="muted small">Copy these settings to keep them, or paste saved ones here and press Restore.</div>
         <textarea id="backup" spellcheck="false"></textarea>
         <div class="rowactions">
           <button class="btn" id="copy" type="button">Copy</button>
@@ -108,7 +108,7 @@
       <h2>Safety &amp; Privacy</h2>
       <p class="muted small">
         Your settings, including channels you add, are kept in Chrome's own storage. If Chrome Sync is on, Chrome
-        copies them to your other browsers. Daily totals per site stay on this device for up to 90 days.
+        copies them to your other browsers. Daily totals of short videos and ads per site stay on this device for up to 90 days.
         ShortStopper has no servers and no analytics, and it doesn't keep the pages, videos or channels you visit.
       </p>
       <div class="rowactions">

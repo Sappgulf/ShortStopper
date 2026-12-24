@@ -1,6 +1,6 @@
 # ShortStopper privacy policy
 
-Last updated: December 24, 2026. Applies to ShortStopper 1.7.0 and later.
+Last updated: December 24, 2026. Applies to ShortStopper 1.8.0 and later.
 
 ShortStopper is a browser extension that blocks short-form video feeds on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest, and ads on all of them except Snapchat. It has no servers, no accounts and no analytics, and it shows no ads of its own. Nothing it handles is sent to its developer or to anyone else.
 
@@ -13,8 +13,8 @@ On those six sites only, ShortStopper reads the page's address and links so it c
 | Data | Where | For how long |
 |------|-------|--------------|
 | Your settings, including any YouTube channels you add to a list | Chrome's extension storage (`chrome.storage.sync`) | Until you change them or remove the extension |
-| How many items were blocked each day, per site | Chrome's extension storage on this device (`chrome.storage.local`) | Up to 90 days |
-| A short note that you chose "Allow once", and one that stops redirect loops | The tab's own session storage | Until you close the tab |
+| How many short videos and how many ads were blocked each day, per site | Chrome's extension storage on this device (`chrome.storage.local`) | Up to 90 days |
+| A short note that you chose "Allow once", one that stops redirect loops, and code numbers for ads already counted, so none is counted twice | The tab's own session storage | Until you close the tab |
 
 If Chrome Sync is on, Chrome copies your settings to your other signed-in browsers through your Google Account. That is Chrome's own feature, and the developer can't see it.
 
@@ -35,7 +35,7 @@ ShortStopper's use of information follows the Chrome Web Store User Data Policy,
 
 ## Your choices
 
-You can clear today's count from the toolbar, switch ad blocking off, remove channels or reset every setting on the Options page, and delete everything by removing the extension.
+You can clear today's counts from the toolbar, switch ad blocking off, remove channels or reset every setting on the Options page, and delete everything by removing the extension.
 
 ## Questions or changes
 

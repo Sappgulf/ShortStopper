@@ -1,182 +1,130 @@
 import { sendRuntimeMessage } from "../../../platform/chrome.js";
+import { adsInDay, todayKey } from "../../../storage/stats.js";
 
-function todayKey() {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-function sum(arr) { return arr.reduce((a, b) => a + b, 0); }
-
-function lastNDaysKeys(n) {
-  const out = [];
-  const d = new Date();
-  for (let i = n - 1; i >= 0; i--) {
-    const x = new Date(d);
-    x.setDate(d.getDate() - i);
-    const yyyy = x.getFullYear();
-    const mm = String(x.getMonth() + 1).padStart(2, "0");
-    const dd = String(x.getDate()).padStart(2, "0");
-    out.push(`${yyyy}-${mm}-${dd}`);
-  }
-  return out;
-}
-
-function getDayTotal(stats, day) {
-  return stats?.days?.[day]?.total || 0;
-}
-
-function getDayChannels(stats, day) {
-  return stats?.days?.[day]?.channels || {};
-}
-
-function renderChart(svg, values) {
-  const w = 600, h = 160, pad = 18;
-  const max = Math.max(1, ...values);
-  const n = values.length;
-
-  const bw = (w - pad * 2) / n;
-  const svgNS = "http://www.w3.org/2000/svg";
-
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-  const g = document.createElementNS(svgNS, "g");
-  g.setAttribute("fill", "currentColor");
-  g.setAttribute("opacity", "0.9");
-
-  values.forEach((v, i) => {
-    const x = pad + i * bw;
-    const bh = Math.round(((h - pad * 2) * v) / max);
-    const y = h - pad - bh;
-    const rect = document.createElementNS(svgNS, "rect");
-    rect.setAttribute("x", String(x + 2));
-    rect.setAttribute("y", String(y));
-    rect.setAttribute("width", String(Math.max(2, bw - 4)));
-    rect.setAttribute("height", String(bh));
-    rect.setAttribute("rx", "3");
-    g.appendChild(rect);
-  });
-
-  const axis = document.createElementNS(svgNS, "line");
-  axis.setAttribute("x1", String(pad));
-  axis.setAttribute("y1", String(h - pad));
-  axis.setAttribute("x2", String(w - pad));
-  axis.setAttribute("y2", String(h - pad));
-  axis.setAttribute("stroke", "currentColor");
-  axis.setAttribute("opacity", "0.25");
-
-  svg.appendChild(g);
-  svg.appendChild(axis);
-}
-
-const SOURCE_LABELS = {
-  "site:youtube": "YouTube Shorts",
-  "site:instagram": "Instagram Reels",
-  "site:facebook": "Facebook Reels",
+const SITE_NAMES = {
+  "site:youtube": "YouTube",
+  "site:instagram": "Instagram",
+  "site:facebook": "Facebook",
   "site:tiktok": "TikTok",
-  "site:snapchat": "Snapchat Spotlight",
-  "site:pinterest": "Pinterest Watch"
+  "site:snapchat": "Snapchat",
+  "site:pinterest": "Pinterest",
+  "site:other": "Other"
 };
 
-function formatSourceKey(key) {
-  if (SOURCE_LABELS[key]) return SOURCE_LABELS[key];
-  if (key.startsWith("site:")) return key.slice("site:".length);
-  return key;
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const number = (value) => value.toLocaleString();
+
+function lastDays(count) {
+  const today = new Date();
+  return Array.from({ length: count }, (_, i) =>
+    todayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - i))));
 }
 
-function formatPeakDate(key) {
-  if (!key || key === "—") return "—";
-  const [yyyy, mm, dd] = key.split("-").map((v) => parseInt(v, 10));
-  if (!yyyy || !mm || !dd) return key;
-  const d = new Date(yyyy, mm - 1, dd);
-  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+function dayName(key, long = false) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day)
+    .toLocaleDateString([], long ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric" });
 }
 
-function renderTopChannels(tbody, channelTotals) {
-  const rows = Object.entries(channelTotals)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 12);
-
-  tbody.textContent = "";
-  if (!rows.length) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.className = "muted";
-    td.colSpan = 2;
-    td.textContent = "No source data yet.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-    return;
-  }
-
-  rows.forEach(([k, v]) => {
-    const tr = document.createElement("tr");
-    const tdName = document.createElement("td");
-    tdName.textContent = formatSourceKey(k);
-    const tdValue = document.createElement("td");
-    tdValue.className = "num";
-    tdValue.textContent = String(v);
-    tr.append(tdName, tdValue);
-    tbody.appendChild(tr);
+function row(cells) {
+  const tr = document.createElement("tr");
+  cells.forEach((text, i) => {
+    const cell = document.createElement("td");
+    if (i) cell.className = "num";
+    cell.textContent = text;
+    tr.append(cell);
   });
+  return tr;
 }
 
-async function loadStats() {
-  const res = await sendRuntimeMessage({ type: "ns.getStats" });
-  return res?.stats || { days: {} };
+/** A round top value whose half is a whole number. */
+function axisTop(max) {
+  if (max <= 4) return 4;
+  const size = 10 ** Math.floor(Math.log10(max));
+  return [1, 2, 4, 5, 6, 8, 10].map((n) => n * size).find((n) => n >= max && n % 2 === 0) || max + (max % 2);
 }
 
-async function loadTotals() {
-  const res = await sendRuntimeMessage({ type: "ns.getTotals" });
-  return { blockedTotal: res?.blockedTotal ?? 0, blockedDate: res?.blockedDate ?? todayKey() };
-}
+function drawChart(list) {
+  const chart = $("chart");
+  const tip = $("tip");
+  const top = axisTop(Math.max(...list.map((d) => d.videos + d.ads)));
+  $("axisTop").textContent = number(top);
+  $("axisMid").textContent = number(top / 2);
+  $("dateFirst").textContent = dayName(list[0].key);
+  $("dateLast").textContent = "Today";
+  chart.dataset.dense = String(list.length > 30);
 
-async function refresh(days) {
-  const [stats, totals] = await Promise.all([loadStats(), loadTotals()]);
-  const keys = lastNDaysKeys(days);
-  const values = keys.map((k) => getDayTotal(stats, k));
-
-  const rangeLabel = `Last ${days} days`;
-  document.getElementById("rangeNote").textContent = rangeLabel;
-  document.getElementById("topNote").textContent = rangeLabel;
-  const trendNote = document.getElementById("trendNote");
-  if (trendNote) trendNote.textContent = rangeLabel;
-
-  document.getElementById("todayTotal").textContent = totals.blockedTotal;
-
-  const last7 = lastNDaysKeys(7).map((k) => getDayTotal(stats, k));
-  document.getElementById("weekTotal").textContent = sum(last7);
-
-  let peakV = 0, peakD = "—";
-  keys.forEach((k, i) => {
-    if (values[i] > peakV) { peakV = values[i]; peakD = k; }
-  });
-  const peakDateEl = document.getElementById("peakDate");
-  document.getElementById("peakTotal").textContent = peakV;
-  peakDateEl.textContent = formatPeakDate(peakD);
-  peakDateEl.title = peakD === "—" ? "" : peakD;
-
-  renderChart(document.getElementById("chart"), values);
-  const empty = values.every((v) => v === 0);
-  const chartEmpty = document.getElementById("chartEmpty");
-  if (chartEmpty) chartEmpty.style.display = empty ? "flex" : "none";
-  const chart = document.getElementById("chart");
-  if (chart) chart.style.opacity = empty ? "0.35" : "1";
-
-  const channelTotals = {};
-  keys.forEach((k) => {
-    const ch = getDayChannels(stats, k);
-    for (const [ck, v] of Object.entries(ch)) {
-      channelTotals[ck] = (channelTotals[ck] || 0) + v;
+  chart.replaceChildren(...list.map((d) => {
+    const column = document.createElement("div");
+    column.className = "day";
+    for (const kind of ["ads", "videos"]) {
+      if (!d[kind]) continue;
+      const bar = document.createElement("i");
+      bar.className = kind;
+      bar.style.height = `${(d[kind] / top) * 100}%`;
+      column.append(bar);
     }
-  });
-  renderTopChannels(document.getElementById("topChannels"), channelTotals);
+    column.addEventListener("pointerenter", () => {
+      tip.replaceChildren(...[dayName(d.key, true), `Short videos: ${number(d.videos)}`, `Ads: ${number(d.ads)}`].map((text) => {
+        const line = document.createElement("div");
+        line.textContent = text;
+        return line;
+      }));
+      tip.hidden = false;
+      const wrap = tip.parentElement.getBoundingClientRect();
+      const box = column.getBoundingClientRect();
+      const left = box.left - wrap.left + box.width / 2 - tip.offsetWidth / 2;
+      tip.style.left = `${Math.max(0, Math.min(left, wrap.width - tip.offsetWidth))}px`;
+    });
+    return column;
+  }));
+  chart.onpointerleave = () => { tip.hidden = true; };
 }
 
-document.getElementById("days").addEventListener("change", (e) => {
-  refresh(parseInt(e.target.value, 10));
-});
+function drawSites(days) {
+  const sites = {};
+  for (const day of days) {
+    for (const [key, value] of Object.entries(day?.channels || {})) (sites[key] ||= { videos: 0, ads: 0 }).videos += value;
+    for (const [key, value] of Object.entries(day?.ads || {})) (sites[key] ||= { videos: 0, ads: 0 }).ads += value;
+  }
+  const rows = Object.entries(sites)
+    .sort(([, a], [, b]) => b.videos + b.ads - a.videos - a.ads)
+    .map(([key, site]) => row([SITE_NAMES[key] || "Other", number(site.videos), number(site.ads)]));
+  if (!rows.length) {
+    const empty = row(["Nothing blocked in this time yet."]);
+    /** @type {HTMLTableCellElement} */ (empty.firstChild).colSpan = 3;
+    empty.className = "muted";
+    rows.push(empty);
+  }
+  $("siteRows").replaceChildren(...rows);
+}
 
+async function refresh(count) {
+  // Asking for today's totals first also starts a new day at zero.
+  const totals = await sendRuntimeMessage({ type: "ns.getTotals" });
+  const stats = (await sendRuntimeMessage({ type: "ns.getStats" }))?.stats || { days: {} };
+  const list = lastDays(count).map((key) => {
+    const day = stats.days?.[key];
+    return { key, videos: day?.total || 0, ads: adsInDay(day) };
+  });
+
+  $("todayVideos").textContent = number(totals?.blockedTotal || 0);
+  $("todayAds").textContent = number(totals?.adsTotal || 0);
+  $("rangeName").textContent = `Last ${count} days`;
+  $("rangeVideos").textContent = number(sum(list.map((d) => d.videos)));
+  $("rangeAds").textContent = number(sum(list.map((d) => d.ads)));
+
+  drawChart(list);
+  $("chartEmpty").hidden = list.some((d) => d.videos + d.ads > 0);
+  $("dayRows").replaceChildren(...[...list].reverse().map((d) => row([dayName(d.key, true), number(d.videos), number(d.ads)])));
+  drawSites(list.map((d) => stats.days?.[d.key]));
+
+  const old = stats.oldCountUntil;
+  $("oldCountNote").hidden = !old || old < list[0].key;
+  if (old) $("oldCountNote").textContent = `Until ${dayName(old)}, every hidden link was counted on each page load, so those days look higher than they were.`;
+}
+
+const range = /** @type {HTMLSelectElement} */ ($("days"));
+range.addEventListener("change", () => refresh(Number(range.value)));
 refresh(14);

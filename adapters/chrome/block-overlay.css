@@ -1,3 +1,4 @@
+/* The cover looks the same on every site, light or dark. */
 #ns-block-overlay[open] {
   position: fixed;
   inset: 0;
@@ -11,36 +12,59 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: Canvas;
-  color: CanvasText;
+  color-scheme: dark;
+  background: radial-gradient(700px 520px at 50% 42%, #12351b 0%, #0a1a0e 48%, #050a06 100%);
+  color: #f1f7f3;
 }
 
-#ns-block-card {
+#ns-block-overlay #ns-block-card {
   box-sizing: border-box;
-  width: min(440px, 100%);
-  border: 1px solid color-mix(in oklab, CanvasText 20%, Canvas);
-  background: color-mix(in oklab, Canvas 94%, CanvasText);
-  border-radius: 16px;
-  padding: clamp(16px, 5vw, 24px);
-  font: 15px/1.5 system-ui, sans-serif;
+  width: min(460px, 100%);
+  border: 1px solid #2c4434;
+  background: #0f1812;
+  border-radius: 18px;
+  padding: clamp(20px, 5vw, 30px);
+  font: 400 16px/1.5 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  box-shadow: 0 24px 70px #0009;
 }
 
-#ns-block-title {
-  font-size: 19px;
+/* ShortStopper's own mark: a cut line in its green. */
+#ns-block-overlay #ns-block-card::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 6px;
+  margin-bottom: 18px;
+  border-radius: 3px;
+  background: linear-gradient(115deg, #4ade80 0 58%, #0f1812 58% 66%, #4ade80 66%);
+}
+
+#ns-block-overlay #ns-block-title {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1.25;
   font-weight: 700;
-  margin-bottom: 6px;
 }
 
-#ns-block-body { margin-bottom: 16px; }
-#ns-block-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#ns-block-overlay #ns-block-body { margin: 0 0 22px; color: #bccbc1; }
+#ns-block-overlay #ns-block-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
 #ns-block-overlay .ns-block-btn {
   min-height: 44px;
-  border: 1px solid color-mix(in oklab, CanvasText 35%, Canvas);
-  background: Canvas;
-  color: CanvasText;
+  margin: 0;
+  border: 1px solid #40594a;
+  background: transparent;
+  color: #f1f7f3;
   border-radius: 999px;
-  padding: 8px 13px;
+  padding: 8px 16px;
   cursor: pointer;
-  font: inherit;
+  font: 500 15px/1.4 system-ui, sans-serif;
 }
-#ns-block-overlay .ns-block-btn:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+
+#ns-block-overlay .ns-block-btn:hover { background: #1b2a20; }
+#ns-block-overlay .ns-block-main { border-color: #4ade80; background: #4ade80; color: #06170b; font-weight: 650; }
+#ns-block-overlay .ns-block-main:hover { background: #6ee79a; }
+#ns-block-overlay .ns-block-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

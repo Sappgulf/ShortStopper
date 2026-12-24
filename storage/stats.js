@@ -92,9 +92,45 @@ export function resetToday(state, date = new Date(), maxDays) {
   next.stats = next.stats?.days ? next.stats : { days: {} };
   next.stats.days[t] = next.stats.days[t] || { total: 0, channels: {} };
   next.stats.days[t].total = 0;
+  delete next.stats.days[t].ads;
   next.stats.days[t].channels = {};
   pruneDays(next.stats.days, maxDays);
   return { state: next };
+}
+
+/**
+ * Ads are counted next to the short videos, never in their total.
+ * @param {import("./settings.js").LocalState} state
+ * @param {{ amount?: number, sourceKey?: string | null, date?: Date, maxDays: number }} opts
+ */
+export function bumpAds(state, { amount = 1, sourceKey = null, date = new Date(), maxDays }) {
+  const { state: next } = ensureTodayState(state, date, maxDays);
+  const day = next.stats.days[todayKey(date)];
+  const key = sourceKey || "site:other";
+  day.ads = day.ads || {};
+  day.ads[key] = (day.ads[key] || 0) + Math.max(0, amount | 0);
+  return { state: next };
+}
+
+/**
+ * @param {{ ads?: Record<string, number> } | undefined} day
+ */
+export function adsInDay(day) {
+  return Object.values(day?.ads || {}).reduce((a, b) => a + b, 0);
+}
+
+/**
+ * Versions before 1.8.0 also counted every hidden link, on every page load.
+ * Remember the last day that holds such counts, so the Stats page can say so.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ * @param {Date} [date]
+ */
+export function markOldCounting(stats, date = new Date()) {
+  const next = stats?.days ? clone(stats) : { days: {} };
+  if ("oldCountUntil" in next) return next;
+  const counted = Object.values(next.days).some((day) => (day?.total || 0) > 0);
+  next.oldCountUntil = counted ? todayKey(date) : "";
+  return next;
 }
 
 /**

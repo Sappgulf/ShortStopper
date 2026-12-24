@@ -8,7 +8,7 @@ import { resolveRoutePolicy, shouldBlockRoute, isSafeRedirectTarget } from "../.
 import { getSiteConfig, siteFromHost } from "../../policy/shortform.js";
 import { isSiteEnabled, resolveEffectiveSettings } from "../../policy/settings_policy.js";
 import { hardHidePage, unhidePage } from "../../ui/page_visibility.js";
-import { clearBlockOverlay, showBlockOverlay } from "../../ui/overlay.js";
+import { clearBlockOverlay, isBlockOverlayOpen, showBlockOverlay } from "../../ui/overlay.js";
 import { setRootFlags } from "../../ui/root_flags.js";
 import {
   addRuntimeMessageListener,
@@ -67,7 +67,8 @@ const NAV_LABEL_RULES = {
     replacement: SHORTS_LABEL_REPLACEMENT,
     entrySelectors: [
       "ytd-guide-entry-renderer",
-      "ytd-mini-guide-entry-renderer"
+      "ytd-mini-guide-entry-renderer",
+      "yt-chip-cloud-chip-renderer" // the "Shorts" filter above search results
     ],
     hrefIncludes: ["/shorts", "/feed/shorts"]
   },
@@ -181,8 +182,21 @@ async function getChannelKeyWithOptionalWait(settings, siteId) {
   return channelKey;
 }
 
-function bumpBlocked(amount, siteId) {
-  sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId}` });
+function bumpBlocked(amount, siteId, isAd = false) {
+  sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId}`, isAd });
+}
+
+// Loading the same covered page again is not a second short video.
+let reloadedUrl = performance.getEntriesByType?.("navigation")[0]?.type === "reload" ? location.href : "";
+
+/**
+ * Count one short video or feed that was opened and stopped. A page that is
+ * already covered counts once, however often the site changes its address.
+ */
+function countBlockedPage(siteId) {
+  const repeat = location.href === reloadedUrl || isBlockOverlayOpen() || !blockGate.shouldCount(location.href);
+  reloadedUrl = "";
+  if (!repeat) bumpBlocked(1, siteId);
 }
 
 function getPolicyForUrl(siteId, url, pathname) {
@@ -252,9 +266,11 @@ function cardFor(a, cardSelectors) {
 
 /**
  * Sites reuse a card for the next page's content by changing its links, so a
- * hidden card comes back once none of its links is blocked.
+ * hidden card comes back once none of its links is blocked. Some sites take an
+ * address away and put the same one back, which says nothing about the card.
  */
 function recheckHiddenCard(a, siteId) {
+  if (!a.hasAttribute("href")) return;
   const card = a.closest("[data-ns-hidden-link]");
   if (!card) return;
   const links = card.matches("a[href]") ? [card] : [...card.querySelectorAll("a[href]")];
@@ -268,7 +284,6 @@ function recheckHiddenCard(a, siteId) {
   });
   if (blocked) return;
   delete card.dataset.nsHiddenLink;
-  delete card.dataset.nsCounted;
 }
 
 function hideShortFormLinksOnce(rootEl, effective) {
@@ -284,7 +299,6 @@ function hideShortFormLinksOnce(rootEl, effective) {
   if (!links.length) return;
 
   const cardSelectors = SITE_CARD_SELECTORS[siteId] || [];
-  let hiddenNow = 0;
 
   links.forEach((a) => {
     const raw = a.getAttribute("href") || "";
@@ -303,13 +317,8 @@ function hideShortFormLinksOnce(rootEl, effective) {
     const policy = getPolicyForUrl(siteId, u.href, u.pathname);
     if (policy.action !== "block") return;
     const card = cardFor(a, cardSelectors);
-    if (card.dataset.nsCounted === "1") return;
-    card.dataset.nsCounted = "1";
-    card.dataset.nsHiddenLink = "";
-    hiddenNow++;
+    if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
   });
-
-  if (hiddenNow > 0) bumpBlocked(hiddenNow, siteId);
 }
 
 function anchorMatchesHref(anchor, includes) {
@@ -577,6 +586,7 @@ function showBlockedOverlay(siteId, interceptedUrl) {
   const label = getSiteConfig(siteId)?.label || "Short-form";
   showBlockOverlay({
     label,
+    note: siteId === "tiktok" ? "TikTok's search and profiles still work." : undefined,
     onBack: () => {
       if (interceptedUrl) {
         clearBlockOverlay();
@@ -611,7 +621,7 @@ async function applyAll() {
 
   // Ads have their own switch, apart from the short-form ones.
   adsActive = !!settings.enabled && !!settings.hideAds;
-  setAdBlocking(adsActive, siteId);
+  setAdBlocking(adsActive, siteId, (amount) => bumpBlocked(amount, siteId, true));
   if (adsActive) hideLabelledAds([document]);
 
   // Check bypass first
@@ -661,7 +671,7 @@ async function applyAll() {
     if (!isSafeRedirectTarget(siteId, redirectUrl)) {
       hardHidePage();
       setObserverActive(false);
-      if (blockGate.shouldCount(location.href)) bumpBlocked(1, siteId);
+      countBlockedPage(siteId);
       debugLog("blocked", { siteId, reason: decision.reason, url: location.href });
       showBlockedOverlay(siteId);
       return;
@@ -679,9 +689,7 @@ async function applyAll() {
     hardHidePage();
     setObserverActive(false);
 
-    if (blockGate.shouldCount(location.href)) {
-      bumpBlocked(1, siteId);
-    }
+    countBlockedPage(siteId);
 
     debugLog("blocked", { siteId, reason: decision.reason, url: location.href, redirectTo: redirectUrl });
 
@@ -763,6 +771,9 @@ export async function start() {
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
+
+  // On a new day this starts the counts, and the number on the button, at zero.
+  sendRuntimeMessage({ type: "ns.getTotals" });
 
   scheduleRouteCheck = createDebounced(() => applyAll(), ROUTE_DEBOUNCE_MS);
   await applyAll();

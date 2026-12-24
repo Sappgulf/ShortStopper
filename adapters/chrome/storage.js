@@ -8,7 +8,7 @@ import {
   mergeDefaults,
   sanitizeSettings
 } from "../../storage/settings.js";
-import { bumpBlocked, ensureTodayState, keepSiteCountsOnly, resetToday } from "../../storage/stats.js";
+import { bumpAds, bumpBlocked, ensureTodayState, keepSiteCountsOnly, markOldCounting, resetToday } from "../../storage/stats.js";
 
 export async function getSettings() {
   const s = await getSync(DEFAULT_SETTINGS);
@@ -51,6 +51,12 @@ export async function bumpBlockedLocal(amount = 1, sourceKey = null, date = new 
   return res;
 }
 
+export async function bumpAdsLocal(amount = 1, sourceKey = null, date = new Date()) {
+  const res = bumpAds(await getLocalState(), { amount, sourceKey, date, maxDays: MAX_DAYS });
+  await setLocalState(res.state);
+  return res;
+}
+
 export async function resetTodayLocal(date = new Date()) {
   const local = await getLocalState();
   const res = resetToday(local, date, MAX_DAYS);
@@ -58,10 +64,10 @@ export async function resetTodayLocal(date = new Date()) {
   return res;
 }
 
-/** Remove data that only versions before 1.6.0 used. */
+/** Remove data that only older versions used, and mark counts made the old way. */
 export async function removeRetiredData() {
   await removeSync(RETIRED_SYNC_KEYS);
   await removeLocal(RETIRED_LOCAL_KEYS);
   const local = await getLocalState();
-  await setLocal({ stats: keepSiteCountsOnly(local.stats) });
+  await setLocal({ stats: markOldCounting(keepSiteCountsOnly(local.stats)) });
 }

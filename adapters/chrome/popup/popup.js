@@ -56,8 +56,12 @@ async function sendToTab(tabId, msg) {
 
 async function loadCounter() {
   const res = await sendRuntimeMessage({ type: "ns.getTotals" });
-  const total = res?.blockedTotal;
-  $("counterTag").textContent = Number.isFinite(total) ? `${total} blocked today` : "Count unavailable";
+  const show = (id, labelId, value, one, many) => {
+    $(id).textContent = Number.isFinite(value) ? value.toLocaleString() : "–";
+    $(labelId).textContent = value === 1 ? one : many;
+  };
+  show("videosToday", "videosLabel", res?.blockedTotal, "short video", "short videos");
+  show("adsToday", "adsLabel", res?.adsTotal, "ad", "ads");
 }
 
 (async function init() {

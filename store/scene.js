@@ -11,7 +11,7 @@ function stub(opts) {
   const days = {};
   totals.forEach((total, n) => {
     const yt = Math.round(total * 0.5), ig = Math.round(total * 0.25), tt = Math.round(total * 0.15);
-    days[day(n)] = { total, channels: { "site:youtube": yt, "site:instagram": ig, "site:tiktok": tt, "site:facebook": total - yt - ig - tt } };
+    days[day(n)] = { total, ads: { "site:youtube": Math.round(total * 0.7), "site:instagram": Math.round(total * 0.3), "site:facebook": Math.round(total * 0.2), "site:pinterest": n % 3 }, channels: { "site:youtube": yt, "site:instagram": ig, "site:tiktok": tt, "site:facebook": total - yt - ig - tt } };
   });
   const sync = opts.sync || {};
   window.chrome = {
@@ -22,7 +22,7 @@ function stub(opts) {
       onMessage: { addListener() {} },
       sendMessage: (m, cb) => cb(
         m.type === "ns.getStats" ? { ok: true, stats: { days } }
-          : { ok: true, blockedTotal: totals[0], blockedDate: day(0) })
+          : { ok: true, blockedTotal: totals[0], adsTotal: 14, blockedDate: day(0) })
     },
     storage: {
       sync: { get: async (d) => ({ ...(d || {}), ...sync }), set: async (v) => { Object.assign(sync, v); }, remove: async () => {} },
@@ -79,7 +79,7 @@ if (which === "3") {
     }));
 }
 if (which === "4") {
-  scene("top", "See how much you skipped.", "Daily counts per site, kept on your own device.")
+  scene("top", "See how much you skipped.", "Short videos and ads, counted per site and kept on your own device.")
     .append(await page("adapters/chrome/stats/stats.html", { w: 1152, h: 640, x: 64, y: 180 }));
 }
 if (which === "5") {

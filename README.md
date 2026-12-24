@@ -90,8 +90,8 @@ Optional bundle ID override:
 - **Per-channel overrides** — Fine-grained control for specific channels
 
 ### Stats & insights
-- **Local stats** — Track how many short-form items have been blocked
-- **Per-site counts** — No channel names, pages or videos are kept with the counts
+- **Local stats** — Short videos and ads, counted apart, each once. Hidden links and shelves are not counted
+- **Per-site totals** — No channel names, pages or videos are kept with the counts
 
 ## How it works
 

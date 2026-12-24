@@ -886,14 +886,13 @@
       overlay.setAttribute("aria-describedby", BODY_ID);
       title = document.createElement("div");
       title.id = TITLE_ID;
-      title.textContent = "Short-form blocked";
       body = document.createElement("div");
       body.id = BODY_ID;
       const actions = document.createElement("div");
       actions.id = ACTIONS_ID;
       back = document.createElement("button");
       back.id = BACK_ID;
-      back.className = "ns-block-btn";
+      back.className = "ns-block-btn ns-block-main";
       back.type = "button";
       back.textContent = "Go back";
       allow = document.createElement("button");
@@ -916,13 +915,17 @@
     }
     return { overlay, title, body, back, allow, options };
   }
+  function isBlockOverlayOpen() {
+    return !!document.getElementById(OVERLAY_ID);
+  }
   function clearBlockOverlay() {
     const overlay = document.getElementById(OVERLAY_ID);
     if (overlay) overlay.remove();
   }
-  function showBlockOverlay({ label, onBack, onAllowOnce, onOptions }) {
-    const { overlay, body, back, allow, options } = ensureOverlayElements();
-    body.textContent = `${label} is blocked here. You can change this anytime in settings.`;
+  function showBlockOverlay({ label, note, onBack, onAllowOnce, onOptions }) {
+    const { overlay, title, body, back, allow, options } = ensureOverlayElements();
+    title.textContent = `${label} ${label.endsWith("s") ? "are" : "is"} blocked`;
+    body.textContent = `${note || "The rest of the site still works."} You can change this anytime in settings.`;
     back.onclick = onBack;
     allow.onclick = onAllowOnce;
     options.onclick = onOptions;
@@ -1037,6 +1040,11 @@
     "\u092A\u094D\u0930\u093E\u092F\u094B\u091C\u093F\u0924"
   ]);
   var AD_RULES = {
+    // YouTube's ad elements are hidden by the stylesheet. They are listed here to be counted.
+    youtube: {
+      cards: "ytd-ad-slot-renderer, ytd-companion-slot-renderer, ytd-player-legacy-desktop-watch-ads-renderer, ytd-promoted-sparkles-web-renderer, ytd-display-ad-renderer, ytd-search-pyv-renderer, #masthead-ad",
+      always: true
+    },
     instagram: {
       cards: "article",
       labels: "span, a",
@@ -1060,8 +1068,54 @@
       ignore: "h1, h2, h3, [data-test-id='pinrep-footer-organic-title']"
     }
   };
+  var SEEN_KEY = "ns_ads";
+  var SEEN_MAX = 300;
+  var COUNT_DELAY_MS = 1e3;
   var active = false;
   var siteId = "";
+  var onBlocked = (_amount) => {
+  };
+  var waiting = /* @__PURE__ */ new Set();
+  var countTimer = 0;
+  function adNumber(card) {
+    const links = [...card.querySelectorAll("a[href]")].map((a) => (a.getAttribute("href") || "").split(/[?#]/)[0]);
+    const text = (card.textContent || "").replace(/[\d\s]+/g, " ").slice(0, 160);
+    let hash = 5381;
+    for (const char of `${links.slice(0, 4).join(" ")}|${text}`) hash = (hash * 33 ^ char.charCodeAt(0)) >>> 0;
+    return hash;
+  }
+  function readSeen() {
+    try {
+      const list = JSON.parse(sessionStorage.getItem(SEEN_KEY) || "[]");
+      return Array.isArray(list) ? list.filter(Number.isInteger) : [];
+    } catch {
+      return [];
+    }
+  }
+  function countWaiting() {
+    countTimer = 0;
+    const seen = new Set(readSeen());
+    let fresh = 0;
+    for (const card of waiting) {
+      if (!card.isConnected || !(card.textContent || "").trim()) continue;
+      const number = adNumber(card);
+      if (seen.has(number)) continue;
+      seen.add(number);
+      fresh++;
+    }
+    waiting.clear();
+    if (!fresh) return;
+    try {
+      sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-SEEN_MAX)));
+    } catch {
+    }
+    onBlocked(fresh);
+  }
+  function countLater(card) {
+    if (card.parentElement?.closest(AD_RULES[siteId].cards)) return;
+    waiting.add(card);
+    countTimer ||= setTimeout(countWaiting, COUNT_DELAY_MS);
+  }
   function isAdLabel(text) {
     const clean = String(text || "").replace(/[\s\u00a0\u200b-\u200f·•]+/g, " ").trim().toLowerCase();
     return clean.length > 0 && clean.length < 24 && AD_LABELS.has(clean);
@@ -1114,8 +1168,17 @@
       if (outer) cards.add(outer);
     }
     for (const card of cards) {
-      if (isAdCard(card, rule)) card.setAttribute(AD_MARK, "");
-      else card.removeAttribute(AD_MARK);
+      if (rule.always) {
+        if ((card.textContent || "").trim() && !card.hasAttribute(AD_MARK)) {
+          card.setAttribute(AD_MARK, "");
+          countLater(card);
+        }
+      } else if (isAdCard(card, rule)) {
+        if (!card.hasAttribute(AD_MARK)) countLater(card);
+        card.setAttribute(AD_MARK, "");
+      } else {
+        card.removeAttribute(AD_MARK);
+      }
     }
   }
   var AD_SPEED = 16;
@@ -1124,7 +1187,8 @@
   var listening = false;
   function shownSecondsLeft(player) {
     const times = [];
-    for (const el of player.querySelectorAll(".video-ads *, .ytp-ad-module *")) {
+    const labels = player.querySelectorAll('[class*="ytp-ad-duration-remaining"], [class*="ytp-ad-duration-remaining"] *');
+    for (const el of labels.length ? labels : player.querySelectorAll(".video-ads *, .ytp-ad-module *")) {
       const match = !el.children.length && el.textContent.match(/^\D*(\d{1,2}):(\d{2})\D*$/);
       if (match) times.push(Number(match[1]) * 60 + Number(match[2]));
     }
@@ -1159,9 +1223,19 @@
         const current = speeding.get(video);
         if (current && !isInAd(player)) finishAd(player, video, current);
       });
-      state = { rate: video.playbackRate, muted: video.muted, src: video.currentSrc, since: Date.now(), soughtAt: 0, watcher };
+      state = { rate: video.playbackRate, muted: video.muted, src: video.currentSrc, since: Date.now(), soughtAt: 0, ad: "", watcher };
       speeding.set(video, state);
       watcher.observe(player, { attributes: true, attributeFilter: ["class"] });
+      onBlocked(1);
+    }
+    if (Number.isFinite(video.duration)) {
+      const ad = `${video.currentSrc}|${Math.round(video.duration)}`;
+      if (event.type === "loadedmetadata" && state.ad && state.ad !== ad) {
+        onBlocked(1);
+        state.since = Date.now();
+        state.soughtAt = 0;
+      }
+      if (event.type === "loadedmetadata" || !state.ad) state.ad = ad;
     }
     if (Date.now() - state.since < COVER_LIMIT_MS) player.setAttribute(SKIP_MARK, "");
     else player.removeAttribute(SKIP_MARK);
@@ -1173,12 +1247,13 @@
       state.soughtAt = Date.now();
       video.currentTime = video.duration;
     }
-    player.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button")?.click();
   }
   var PLAYER_EVENTS = ["loadedmetadata", "playing", "timeupdate", "ended"];
-  function setAdBlocking(on, site) {
+  function setAdBlocking(on, site, report = () => {
+  }) {
     active = on;
     siteId = site;
+    onBlocked = report;
     setRootMarks({ "data-ns-hide-ads": String(on) });
     if (!on) {
       for (const card of document.querySelectorAll(`[${AD_MARK}]`)) card.removeAttribute(AD_MARK);
@@ -1238,7 +1313,9 @@
       replacement: SHORTS_LABEL_REPLACEMENT,
       entrySelectors: [
         "ytd-guide-entry-renderer",
-        "ytd-mini-guide-entry-renderer"
+        "ytd-mini-guide-entry-renderer",
+        "yt-chip-cloud-chip-renderer"
+        // the "Shorts" filter above search results
       ],
       hrefIncludes: ["/shorts", "/feed/shorts"]
     },
@@ -1333,8 +1410,14 @@
     }
     return channelKey;
   }
-  function bumpBlocked2(amount, siteId2) {
-    sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId2}` });
+  function bumpBlocked2(amount, siteId2, isAd = false) {
+    sendRuntimeMessage({ type: "ns.bumpBlocked", amount, sourceKey: `site:${siteId2}`, isAd });
+  }
+  var reloadedUrl = performance.getEntriesByType?.("navigation")[0]?.type === "reload" ? location.href : "";
+  function countBlockedPage(siteId2) {
+    const repeat = location.href === reloadedUrl || isBlockOverlayOpen() || !blockGate.shouldCount(location.href);
+    reloadedUrl = "";
+    if (!repeat) bumpBlocked2(1, siteId2);
   }
   function getPolicyForUrl(siteId2, url, pathname) {
     const cached = routeCache.get(url);
@@ -1388,6 +1471,7 @@
     return a;
   }
   function recheckHiddenCard(a, siteId2) {
+    if (!a.hasAttribute("href")) return;
     const card = a.closest("[data-ns-hidden-link]");
     if (!card) return;
     const links = card.matches("a[href]") ? [card] : [...card.querySelectorAll("a[href]")];
@@ -1401,7 +1485,6 @@
     });
     if (blocked) return;
     delete card.dataset.nsHiddenLink;
-    delete card.dataset.nsCounted;
   }
   function hideShortFormLinksOnce(rootEl, effective2) {
     if (!effective2.enabled || !effective2.hideLinks) return;
@@ -1413,7 +1496,6 @@
     if (rootEl.matches?.(selector)) links.push(rootEl);
     if (!links.length) return;
     const cardSelectors = SITE_CARD_SELECTORS[siteId2] || [];
-    let hiddenNow = 0;
     links.forEach((a) => {
       const raw = a.getAttribute("href") || "";
       if (!raw) return;
@@ -1428,12 +1510,8 @@
       const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
       if (policy.action !== "block") return;
       const card = cardFor(a, cardSelectors);
-      if (card.dataset.nsCounted === "1") return;
-      card.dataset.nsCounted = "1";
-      card.dataset.nsHiddenLink = "";
-      hiddenNow++;
+      if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
     });
-    if (hiddenNow > 0) bumpBlocked2(hiddenNow, siteId2);
   }
   function anchorMatchesHref(anchor, includes) {
     if (!anchor || !includes?.length) return true;
@@ -1636,6 +1714,7 @@
     const label = getSiteConfig(siteId2)?.label || "Short-form";
     showBlockOverlay({
       label,
+      note: siteId2 === "tiktok" ? "TikTok's search and profiles still work." : void 0,
       onBack: () => {
         if (interceptedUrl) {
           clearBlockOverlay();
@@ -1666,7 +1745,7 @@
       return;
     }
     adsActive = !!settings.enabled && !!settings.hideAds;
-    setAdBlocking(adsActive, siteId2);
+    setAdBlocking(adsActive, siteId2, (amount) => bumpBlocked2(amount, siteId2, true));
     if (adsActive) hideLabelledAds([document]);
     if (bypassManager.isActive(siteId2)) {
       effective = { enabled: false, __siteId: siteId2, __bypassed: true };
@@ -1702,7 +1781,7 @@
       if (!isSafeRedirectTarget(siteId2, redirectUrl)) {
         hardHidePage();
         setObserverActive(false);
-        if (blockGate.shouldCount(location.href)) bumpBlocked2(1, siteId2);
+        countBlockedPage(siteId2);
         debugLog("blocked", { siteId: siteId2, reason: decision.reason, url: location.href });
         showBlockedOverlay(siteId2);
         return;
@@ -1716,9 +1795,7 @@
       }
       hardHidePage();
       setObserverActive(false);
-      if (blockGate.shouldCount(location.href)) {
-        bumpBlocked2(1, siteId2);
-      }
+      countBlockedPage(siteId2);
       debugLog("blocked", { siteId: siteId2, reason: decision.reason, url: location.href, redirectTo: redirectUrl });
       if (location.href !== redirectUrl) {
         clearBlockOverlay();
@@ -1773,6 +1850,7 @@
     } catch {
       settings = { ...DEFAULT_SETTINGS };
     }
+    sendRuntimeMessage({ type: "ns.getTotals" });
     scheduleRouteCheck = createDebounced(() => applyAll(), ROUTE_DEBOUNCE_MS);
     await applyAll();
     hookSpaNavigation(scheduleRouteCheck);

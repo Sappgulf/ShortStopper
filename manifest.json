@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ShortStopper: Short Video & Ad Blocker",
   "short_name": "ShortStopper",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Keep the videos, skip the feed and the ads. Blocks short-form video feeds and ads on popular sites. Search and profiles stay open.",
   "homepage_url": "https://austinmadeit.com/projects/shortstopper",
   "minimum_chrome_version": "121",

@@ -16,6 +16,7 @@ import {
   SERVICE_WORKER_MESSAGE_TYPES
 } from "../../platform/messages.js";
 import {
+  bumpAdsLocal,
   bumpBlockedLocal,
   ensureSettingsDefaults,
   ensureTodayLocal,
@@ -23,6 +24,22 @@ import {
   removeRetiredData,
   resetTodayLocal
 } from "./storage.js";
+import { adsInDay } from "../../storage/stats.js";
+
+/** Today's two counts. Ads are never part of the short-video total. */
+function todayCounts(local) {
+  return {
+    blockedTotal: local.blockedTotal || 0,
+    adsTotal: adsInDay(local.stats?.days?.[local.blockedDate]),
+    blockedDate: local.blockedDate || ""
+  };
+}
+
+/** The badge shows everything stopped today: short videos and ads together. */
+async function showCounts(local) {
+  const { blockedTotal, adsTotal } = todayCounts(local);
+  await setBadge(blockedTotal + adsTotal);
+}
 
 async function setBadge(total) {
   const text = total <= 0 ? "" : total > 999 ? "999+" : String(total);
@@ -40,7 +57,12 @@ chrome.runtime.onInstalled.addListener(async () => {
 
   await removeRetiredData();
   const ensured = await ensureTodayLocal();
-  await setBadge(ensured.state.blockedTotal || 0);
+  await showCounts(ensured.state);
+});
+
+// A new day starts at zero, also when the browser was closed at midnight.
+chrome.runtime.onStartup?.addListener(async () => {
+  await showCounts((await ensureTodayLocal()).state);
 });
 
 async function handleMessage(msg) {
@@ -48,19 +70,20 @@ async function handleMessage(msg) {
   if (!type) return null;
 
   if (type === "ns.bumpBlocked") {
-    const { amount, sourceKey } = parseBumpBlockedPayload(msg);
-    const res = await bumpBlockedLocal(amount, sourceKey);
-    await setBadge(res.total || 0);
-    return { ok: true, total: res.total || 0 };
+    const { amount, sourceKey, isAd } = parseBumpBlockedPayload(msg);
+    const { state } = isAd ? await bumpAdsLocal(amount, sourceKey) : await bumpBlockedLocal(amount, sourceKey);
+    await showCounts(state);
+    const { blockedTotal, adsTotal } = todayCounts(state);
+    return { ok: true, total: blockedTotal, adsTotal };
   }
 
   if (type === "ns.getTotals" || type === "ns.getStats") {
     const ensured = await ensureTodayLocal();
     const local = ensured.state || (await getLocalState());
-    await setBadge(local.blockedTotal || 0);
+    await showCounts(local);
     return type === "ns.getStats"
       ? { ok: true, stats: local.stats || { days: {} } }
-      : { ok: true, blockedTotal: local.blockedTotal || 0, blockedDate: local.blockedDate || "" };
+      : { ok: true, ...todayCounts(local) };
   }
 
   if (type === "ns.resetToday") {

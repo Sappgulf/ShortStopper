@@ -46,7 +46,7 @@ export function getMessageType(msg, allowed) {
  */
 export function parseBumpBlockedPayload(msg) {
   if (!msg || typeof msg !== "object") {
-    return { amount: 1, sourceKey: null };
+    return { amount: 1, sourceKey: null, isAd: false };
   }
   const amountRaw = msg.amount;
   // Clamp amount to reasonable range
@@ -57,7 +57,7 @@ export function parseBumpBlockedPayload(msg) {
   const sourceKey = typeof msg.sourceKey === "string" && /^site:[a-z]{1,20}$/.test(msg.sourceKey)
     ? msg.sourceKey
     : null;
-  return { amount, sourceKey };
+  return { amount, sourceKey, isAd: msg.isAd === true };
 }
 
 /**

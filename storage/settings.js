@@ -22,7 +22,7 @@
  * @typedef {Object} LocalState
  * @property {string} blockedDate
  * @property {number} blockedTotal
- * @property {{ days: Record<string, { total: number, channels: Record<string, number> }> }} stats
+ * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number> }>, oldCountUntil?: string }} stats
  */
 
 export const MAX_DAYS = 90;
@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS = {
 export const DEFAULT_LOCAL_STATE = {
   blockedDate: "", // YYYY-MM-DD
   blockedTotal: 0, // today's total
-  stats: { days: {} } // { days: { "YYYY-MM-DD": { total, channels: { key: n } } } }
+  stats: { days: {} } // { days: { "YYYY-MM-DD": { total, channels: { key: n }, ads: { key: n } } } }
 };
 
 // Written by versions before 1.6.0. Removed on install and update.

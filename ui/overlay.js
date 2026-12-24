@@ -30,7 +30,6 @@ function ensureOverlayElements() {
 
     title = document.createElement("div");
     title.id = TITLE_ID;
-    title.textContent = "Short-form blocked";
 
     body = document.createElement("div");
     body.id = BODY_ID;
@@ -40,7 +39,7 @@ function ensureOverlayElements() {
 
     back = document.createElement("button");
     back.id = BACK_ID;
-    back.className = "ns-block-btn";
+    back.className = "ns-block-btn ns-block-main";
     back.type = "button";
     back.textContent = "Go back";
 
@@ -69,17 +68,22 @@ function ensureOverlayElements() {
   return { overlay, title, body, back, allow, options };
 }
 
+export function isBlockOverlayOpen() {
+  return !!document.getElementById(OVERLAY_ID);
+}
+
 export function clearBlockOverlay() {
   const overlay = document.getElementById(OVERLAY_ID);
   if (overlay) overlay.remove();
 }
 
 /**
- * @param {{ label: string, onBack: () => void, onAllowOnce: () => void, onOptions: () => void }} opts
+ * @param {{ label: string, note?: string, onBack: () => void, onAllowOnce: () => void, onOptions: () => void }} opts
  */
-export function showBlockOverlay({ label, onBack, onAllowOnce, onOptions }) {
-  const { overlay, body, back, allow, options } = ensureOverlayElements();
-  body.textContent = `${label} is blocked here. You can change this anytime in settings.`;
+export function showBlockOverlay({ label, note, onBack, onAllowOnce, onOptions }) {
+  const { overlay, title, body, back, allow, options } = ensureOverlayElements();
+  title.textContent = `${label} ${label.endsWith("s") ? "are" : "is"} blocked`;
+  body.textContent = `${note || "The rest of the site still works."} You can change this anytime in settings.`;
 
   back.onclick = onBack;
   allow.onclick = onAllowOnce;
