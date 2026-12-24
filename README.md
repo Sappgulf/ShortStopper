@@ -49,7 +49,8 @@ npm ci
 npm run build
 npm test
 npm run check:build
-bash scripts/package-chrome.sh
+bash scripts/package-chrome.sh          # GitHub and download-site ZIP
+bash scripts/package-chrome.sh --store  # Chrome Web Store ZIP
 ```
 
 To run clean-browser tests against local copies of the supported routes, use `npx playwright install chromium` and `npm run test:browser`. No login or personal browser data is needed.
@@ -74,7 +75,7 @@ Optional bundle ID override:
 
 ### Core blocking
 - **Smart route detection** — Blocks short-form feeds while allowing normal watch pages, search results, and profiles
-- **Route-aware blocking** — Converts YouTube Shorts to ordinary watch pages, redirects blocked feeds, and offers a blocking dialog where redirecting is inappropriate
+- **Route-aware blocking** — Opens a Short in the regular YouTube player, redirects blocked feeds to the site's home page, and covers the page with a dialog where there is nowhere safe to go (TikTok's home page is its feed)
 - **Per-site toggles** — Enable/disable blocking for each platform individually
 
 ### YouTube extras
@@ -83,22 +84,22 @@ Optional bundle ID override:
 
 ### Stats & insights
 - **Local stats** — Track how many short-form items have been blocked
-- **Optional ad/tracker blocking** — Basic ad blocker with permission-gated domains
-- **Adblock insights** — See blocked request counts (domains only, no URLs stored)
+- **Per-site counts** — No channel names, pages or videos are kept with the counts
 
 ## How it works
 
 1. Content script monitors SPA navigation and URL changes
 2. Routes are classified using a centralized policy
-3. Short-form routes trigger a redirect to the site's home page
+3. Short-form routes trigger a redirect or a blocking dialog
 4. CSS rules hide Shorts shelves, links, and nav entries
-5. Optional DNR rules provide strict redirect and ad blocking
+
+Version 1.6.0 removed the ad blocker and the separate strict redirect. ShortStopper now does one job and asks Chrome for one permission, `storage`, plus access to the six sites.
 
 ## Privacy
 
 **ShortStopper does not collect, transmit, or sell any data.**
 
-- All settings stored locally in `chrome.storage.sync`
+- Settings stored in `chrome.storage.sync`, which Chrome copies between your browsers if Chrome Sync is on
 - All stats stored locally in `chrome.storage.local`
 - No external network requests
 - No analytics or tracking

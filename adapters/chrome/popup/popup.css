@@ -282,6 +282,7 @@ input[type="checkbox"]:checked::before {
 .secondary-controls { border: 1px solid #303842; border-radius: 8px; }
 .secondary-controls summary { cursor: pointer; padding: 8px 10px; }
 .secondary-body { display: grid; gap: 4px; padding: 0 8px 8px; }
+.row2 { display: flex; flex-wrap: wrap; gap: 6px; }
 .foot { flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 .btn:not(.ghost) { color: #071d10; }
 :where(summary, a, button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

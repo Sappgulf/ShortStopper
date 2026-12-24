@@ -14,11 +14,7 @@ ShortStopper uses Chrome's Manifest V3 architecture with strict security practic
 | Permission | Scope | Rationale |
 |------------|-------|-----------|
 | `storage` | Extension only | Store settings and stats |
-| `tabs` | Extension only | Read active tab info |
-| `declarativeNetRequest` | Extension only | Block routes via Chrome's DNR API |
-| `host_permissions` | Listed sites only | Content script injection |
-
-Optional ad-blocking permissions are only requested when you enable that feature.
+| `host_permissions` | The six listed sites only | Run the content script, and let the popup see which of the six sites is open |
 
 ## Trust boundaries
 

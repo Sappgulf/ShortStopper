@@ -99,7 +99,7 @@ async function loadCounter() {
   function currentMode() {
     if (!channelKey) return "both";
     const ov = settings.channelOverrides || {};
-    return ov[channelKey] || "both";
+    return ov[channelKey] || (settings.whitelistMode && isWhitelistedNow() ? "off" : "both");
   }
 
   function refreshChannelControls() {
@@ -131,6 +131,7 @@ async function loadCounter() {
       }
       settings[id] = value;
       refreshBlockingSummary(settings);
+      refreshChannelControls();
       setStatus("Saved");
       if (tabId) await sendToTab(tabId, { type: "ns.reapply" });
       await loadCounter();

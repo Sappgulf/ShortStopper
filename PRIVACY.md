@@ -1,32 +1,42 @@
-# Privacy Policy
+# ShortStopper privacy policy
 
-**ShortStopper does not collect, transmit, or sell any personal data.**
+Last updated: December 24, 2026. Applies to ShortStopper 1.6.0 and later.
 
-## Data storage
+ShortStopper is a browser extension that blocks short-form video feeds on YouTube, Instagram, Facebook, TikTok, Snapchat and Pinterest. It has no servers, no accounts, no ads and no analytics. Nothing it handles is sent to its developer or to anyone else.
 
-All data is stored locally on your device:
+## What it looks at
 
-| Data | Location | Purpose |
-|------|----------|---------|
-| Settings | `chrome.storage.sync` | Your preferences (synced across Chrome instances) |
-| Stats | `chrome.storage.local` | Block counts and trends |
-| Adblock history | `chrome.storage.local` | Domain-only counts (no URLs) |
+On those six sites only, ShortStopper reads the page's address and links so it can tell a short-form feed from the rest of the site. On YouTube it also reads the channel's handle, so your allowlist and per-channel settings can work. This happens inside your browser, and ShortStopper doesn't keep a record of the pages, videos or channels you visit.
 
-## What we don't do
+## What it keeps
 
-- ❌ No external network requests
-- ❌ No third-party analytics
-- ❌ No fingerprinting
-- ❌ No data sharing
-- ❌ No accounts required
+| Data | Where | For how long |
+|------|-------|--------------|
+| Your settings, including any YouTube channels you add to a list | Chrome's extension storage (`chrome.storage.sync`) | Until you change them or remove the extension |
+| How many items were blocked each day, per site | Chrome's extension storage on this device (`chrome.storage.local`) | Up to 90 days |
+| A short note that you chose "Allow once", and one that stops redirect loops | The tab's own session storage | Until you close the tab |
 
-## Permissions explained
+If Chrome Sync is on, Chrome copies your settings to your other signed-in browsers through your Google Account. That is Chrome's own feature, and the developer can't see it.
+
+## What it doesn't do
+
+- It doesn't send, sell or share any data.
+- It doesn't use data for advertising, lending or credit decisions.
+- It doesn't load code or anything else from the internet.
+
+ShortStopper's use of information follows the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
+## Permissions
 
 | Permission | Why it's needed |
 |------------|-----------------|
-| `storage` | Save your settings and stats locally |
-| `tabs` | Read active tab for popup display |
-| `declarativeNetRequest` | Block short-form routes and optional ads |
-| `host_permissions` | Only the supported platforms (YouTube, Instagram, etc.) |
+| `storage` | To remember your settings and the daily counts |
+| Access to the six sites | To recognize and block short-form pages there, and hide the links that lead to them |
 
-Optional permissions for ad blocking are only requested when you enable that feature.
+## Your choices
+
+You can clear today's count from the toolbar, remove channels or reset every setting on the Options page, and delete everything by removing the extension.
+
+## Questions or changes
+
+Ask at https://github.com/Sappgulf/ShortStopper/issues. If this policy changes, the new version will be posted here with a new date.
