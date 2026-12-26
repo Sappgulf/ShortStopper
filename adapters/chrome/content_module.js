@@ -552,7 +552,7 @@ function setupClickInterception() {
       if (!targetSite || targetSite !== siteId) return;
 
       const policy = getPolicyForUrl(siteId, u.href, u.pathname);
-      if (policy.action !== "block" || (inMessages && policy.singleId)) return;
+      if (policy.action !== "block") return;
 
       const decision = shouldBlockRoute(effective, policy, siteId, u.href);
       // One video on its own may open. The page itself decides once it's there.

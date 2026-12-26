@@ -1634,7 +1634,7 @@
     if (rootEl.matches?.(selector)) links.push(rootEl);
     if (!links.length) return;
     const cardSelectors = SITE_CARD_SELECTORS[siteId2] || [];
-    const inMessages2 = settings.singleVideos !== "off" && /^\/(direct|messages)\b/.test(location.pathname);
+    const inMessages = settings.singleVideos !== "off" && /^\/(direct|messages)\b/.test(location.pathname);
     links.forEach((a) => {
       const raw = a.getAttribute("href") || "";
       if (!raw) return;
@@ -1647,7 +1647,7 @@
       const targetSite = siteFromHost(u.hostname);
       if (!targetSite || targetSite !== siteId2) return;
       const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
-      if (policy.action !== "block" || inMessages2 && policy.singleId) return;
+      if (policy.action !== "block" || inMessages && policy.singleId) return;
       const card = cardFor(a, cardSelectors);
       if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
     });
@@ -1829,7 +1829,7 @@
         const targetSite = siteFromHost(u.hostname);
         if (!targetSite || targetSite !== siteId2) return;
         const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
-        if (policy.action !== "block" || inMessages && policy.singleId) return;
+        if (policy.action !== "block") return;
         const decision = shouldBlockRoute(effective, policy, siteId2, u.href);
         const mayOpen = policy.singleId && settings.singleVideos !== "off" && !singleVideos.isNext(policy.singleId);
         if (decision.block && !mayOpen) {

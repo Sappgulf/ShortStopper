@@ -118,6 +118,31 @@ try {
   assert(Date.now() - spaStart < 2000, "address changes should be noticed at once");
   console.log("address changes inside a page are noticed");
 
+  // A click on a link to a feed is stopped before the feed is even asked for
+  const asked = [];
+  p.on("request", (r) => { if (r.isNavigationRequest()) asked.push(new URL(r.url()).pathname); });
+  await set({ hideLinks: false });
+  await go("https://www.instagram.com/someone/");
+  await ready();
+  await p.locator("#reels").click();
+  await cover.waitFor();
+  assert.equal(p.url(), "https://www.instagram.com/someone/");
+  assert(!asked.includes("/reels/"), "the click itself should be stopped");
+  await cover.getByRole("button", { name: "Go back" }).click();
+  await cover.waitFor({ state: "detached" });
+  assert.equal(p.url(), "https://www.instagram.com/someone/", "going back returns to the page you were on");
+  await set({ singleVideos: "any" });
+  for (const path of ["/direct/t/1/", "/direct/t/2/"]) {
+    await go(`https://www.instagram.com${path}`);
+    await ready();
+    await p.locator("#sent").click();
+    await p.waitForURL("https://www.instagram.com/reel/ONE/");
+    await ready();
+    assert(await content.isVisible(), "a video sent in a message opens");
+  }
+  await set({ hideLinks: true, singleVideos: "off" });
+  console.log("clicks: feeds are never loaded, sent videos open from messages");
+
   // One video, not the next
   await set({ singleVideos: "limit", singleLimit: 1 });
   await go("https://www.instagram.com/reel/ONE/");
