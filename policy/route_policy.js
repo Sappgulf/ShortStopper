@@ -12,6 +12,12 @@ function splitPath(pathname) {
   return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
 }
 
+/** The channel or profile a tab of short videos belongs to: /@name/shorts gives /@name. */
+function withoutTab(pathname) {
+  // One slash at the start: "//name" would be read as another website.
+  return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab)(\/.*)?$/i, "");
+}
+
 function hasPrefix(pathname, prefix) {
   return normalizePath(pathname).toLowerCase().startsWith(prefix);
 }
@@ -62,10 +68,10 @@ function classifyYouTube(pathname) {
 
   // Channel Shorts tab
   if (parts[0]?.startsWith("@") && parts[1] === "shorts") {
-    return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+    return { action: "block", reason: "channel_shorts_tab", isFeed: true, convertUrl: withoutTab(pathname) };
   }
   if ((parts[0] === "channel" || parts[0] === "c" || parts[0] === "user") && parts[2] === "shorts") {
-    return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+    return { action: "block", reason: "channel_shorts_tab", isFeed: true, convertUrl: withoutTab(pathname) };
   }
 
   // Explicit allow list - these should never be blocked
@@ -140,7 +146,7 @@ function classifyInstagram(pathname) {
     return { action: "block", reason: "explore_reels", isFeed: true };
   }
   if (!IG_RESERVED.has(parts[0]) && parts[1] === "reels") {
-    return { action: "block", reason: "profile_reels_tab", isFeed: true };
+    return { action: "block", reason: "profile_reels_tab", isFeed: true, convertUrl: withoutTab(pathname) };
   }
   // Instagram puts the person's name first when it links to one of their reels.
   if (!IG_RESERVED.has(parts[0]) && parts[1] === "reel") {
@@ -178,7 +184,7 @@ function classifyFacebook(pathname) {
 
   // A page's own Reels tab
   if (parts[1] === "reels" || parts[1] === "reels_tab") {
-    return { action: "block", reason: "profile_reels_tab", isFeed: true };
+    return { action: "block", reason: "profile_reels_tab", isFeed: true, convertUrl: withoutTab(pathname) };
   }
 
   // Explicit allows

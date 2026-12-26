@@ -1,8 +1,22 @@
 import { t } from "../platform/i18n.js";
+import { sendRuntimeMessage } from "../platform/chrome.js";
 import { askLock } from "./lock.js";
 
 const OVERLAY_ID = "ns-block-overlay";
 let stopLock = () => {};
+let fontsAsked = false;
+
+/** Until they arrive, or if they don't, the block screen uses the computer's own fonts. */
+async function loadFonts() {
+  if (fontsAsked) return;
+  fontsAsked = true;
+  const fonts = await sendRuntimeMessage({ type: "ns.getFonts" });
+  if (!Array.isArray(fonts)) return;
+  ["ShortStopper Board", "ShortStopper Text"].forEach((family, i) => {
+    const bytes = Uint8Array.from(atob(fonts[i]), (letter) => letter.charCodeAt(0));
+    document.fonts.add(new FontFace(family, bytes, { weight: "1 1000" }));
+  });
+}
 
 export function isBlockOverlayOpen() {
   return !!document.getElementById(OVERLAY_ID);
@@ -50,7 +64,9 @@ export function showBlockOverlay({ title, body, links = [], lock = "off", onBack
 
   const card = el("div", "ns-block-card");
   const board = el("div", "ns-block-board");
-  board.append(el("h2", "ns-block-title", title));
+  const heading = el("h2", "ns-block-title", title);
+  heading.tabIndex = -1;
+  board.append(heading);
   const main = el("div", "ns-block-main");
   main.append(el("p", "ns-block-body", body));
 
@@ -86,4 +102,6 @@ export function showBlockOverlay({ title, body, links = [], lock = "off", onBack
   });
   document.documentElement.append(overlay);
   overlay.showModal();
+  heading.focus(); // Chrome would pick the first link, and draw a box around it
+  loadFonts();
 }

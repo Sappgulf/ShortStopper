@@ -48,7 +48,9 @@ export function shouldBlockRoute(effective, policy, siteId, currentUrl) {
   // If we have a convertUrl (e.g., Shorts -> Watch), use that
   if (policy.convertUrl) {
     try {
-      redirectUrl = new URL(policy.convertUrl, currentUrl).href;
+      const target = new URL(policy.convertUrl, currentUrl);
+      // Never leave the site someone is on.
+      redirectUrl = target.origin === new URL(currentUrl).origin ? target.href : null;
     } catch {
       redirectUrl = null;
     }

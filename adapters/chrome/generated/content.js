@@ -471,6 +471,9 @@
   function splitPath(pathname) {
     return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
   }
+  function withoutTab(pathname) {
+    return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab)(\/.*)?$/i, "");
+  }
   function hasPrefix(pathname, prefix) {
     return normalizePath(pathname).toLowerCase().startsWith(prefix);
   }
@@ -502,10 +505,10 @@
       return { action: "block", reason: "shorts", isFeed: true };
     }
     if (parts[0]?.startsWith("@") && parts[1] === "shorts") {
-      return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+      return { action: "block", reason: "channel_shorts_tab", isFeed: true, convertUrl: withoutTab(pathname) };
     }
     if ((parts[0] === "channel" || parts[0] === "c" || parts[0] === "user") && parts[2] === "shorts") {
-      return { action: "block", reason: "channel_shorts_tab", isFeed: true };
+      return { action: "block", reason: "channel_shorts_tab", isFeed: true, convertUrl: withoutTab(pathname) };
     }
     const allowPrefixes = [
       "/results",
@@ -563,7 +566,7 @@
       return { action: "block", reason: "explore_reels", isFeed: true };
     }
     if (!IG_RESERVED.has(parts[0]) && parts[1] === "reels") {
-      return { action: "block", reason: "profile_reels_tab", isFeed: true };
+      return { action: "block", reason: "profile_reels_tab", isFeed: true, convertUrl: withoutTab(pathname) };
     }
     if (!IG_RESERVED.has(parts[0]) && parts[1] === "reel") {
       return { action: "block", reason: "reel", isFeed: true };
@@ -589,7 +592,7 @@
       return { action: "block", reason: "watch_reels", isFeed: true };
     }
     if (parts[1] === "reels" || parts[1] === "reels_tab") {
-      return { action: "block", reason: "profile_reels_tab", isFeed: true };
+      return { action: "block", reason: "profile_reels_tab", isFeed: true, convertUrl: withoutTab(pathname) };
     }
     if (parts[0] === "watch" && parts[1] !== "reels") return { action: "allow", reason: "watch" };
     if (parts[0] === "marketplace") return { action: "allow", reason: "marketplace" };
@@ -818,7 +821,8 @@
     let redirectUrl = null;
     if (policy.convertUrl) {
       try {
-        redirectUrl = new URL(policy.convertUrl, currentUrl).href;
+        const target = new URL(policy.convertUrl, currentUrl);
+        redirectUrl = target.origin === new URL(currentUrl).origin ? target.href : null;
       } catch {
         redirectUrl = null;
       }
@@ -957,6 +961,47 @@
     return globalThis.chrome?.i18n?.getMessage(key, values.map(String)) || key;
   }
 
+  // platform/chrome.js
+  function getRuntimeId() {
+    return chrome?.runtime?.id || "";
+  }
+  function sendRuntimeMessage(msg) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      const timer = setTimeout(() => done(null), 2e3);
+      try {
+        chrome.runtime.sendMessage(msg, (response) => {
+          clearTimeout(timer);
+          if (chrome.runtime.lastError) {
+            done(null);
+            return;
+          }
+          done(response);
+        });
+      } catch {
+        clearTimeout(timer);
+        done(null);
+      }
+    });
+  }
+  function addRuntimeMessageListener(handler) {
+    return chrome.runtime.onMessage.addListener(handler);
+  }
+  function getSync(keys) {
+    return chrome.storage.sync.get(keys);
+  }
+  function getLocal(keys) {
+    return chrome.storage.local.get(keys);
+  }
+  function addStorageChangeListener(handler) {
+    return chrome.storage.onChanged.addListener(handler);
+  }
+
   // ui/lock.js
   var WAIT_SECONDS = 30;
   function askLock(box, lock, { button: button2, onDone }) {
@@ -1018,6 +1063,17 @@
   var OVERLAY_ID = "ns-block-overlay";
   var stopLock = () => {
   };
+  var fontsAsked = false;
+  async function loadFonts() {
+    if (fontsAsked) return;
+    fontsAsked = true;
+    const fonts = await sendRuntimeMessage({ type: "ns.getFonts" });
+    if (!Array.isArray(fonts)) return;
+    ["ShortStopper Board", "ShortStopper Text"].forEach((family, i) => {
+      const bytes = Uint8Array.from(atob(fonts[i]), (letter) => letter.charCodeAt(0));
+      document.fonts.add(new FontFace(family, bytes, { weight: "1 1000" }));
+    });
+  }
   function isBlockOverlayOpen() {
     return !!document.getElementById(OVERLAY_ID);
   }
@@ -1049,7 +1105,9 @@
     overlay.setAttribute("aria-describedby", "ns-block-body");
     const card = el("div", "ns-block-card");
     const board = el("div", "ns-block-board");
-    board.append(el("h2", "ns-block-title", title));
+    const heading = el("h2", "ns-block-title", title);
+    heading.tabIndex = -1;
+    board.append(heading);
     const main = el("div", "ns-block-main");
     main.append(el("p", "ns-block-body", body));
     if (links.length) {
@@ -1083,47 +1141,8 @@
     });
     document.documentElement.append(overlay);
     overlay.showModal();
-  }
-
-  // platform/chrome.js
-  function getRuntimeId() {
-    return chrome?.runtime?.id || "";
-  }
-  function sendRuntimeMessage(msg) {
-    return new Promise((resolve) => {
-      let settled = false;
-      const done = (value) => {
-        if (settled) return;
-        settled = true;
-        resolve(value);
-      };
-      const timer = setTimeout(() => done(null), 2e3);
-      try {
-        chrome.runtime.sendMessage(msg, (response) => {
-          clearTimeout(timer);
-          if (chrome.runtime.lastError) {
-            done(null);
-            return;
-          }
-          done(response);
-        });
-      } catch {
-        clearTimeout(timer);
-        done(null);
-      }
-    });
-  }
-  function addRuntimeMessageListener(handler) {
-    return chrome.runtime.onMessage.addListener(handler);
-  }
-  function getSync(keys) {
-    return chrome.storage.sync.get(keys);
-  }
-  function getLocal(keys) {
-    return chrome.storage.local.get(keys);
-  }
-  function addStorageChangeListener(handler) {
-    return chrome.storage.onChanged.addListener(handler);
+    heading.focus();
+    loadFonts();
   }
 
   // platform/messages.js

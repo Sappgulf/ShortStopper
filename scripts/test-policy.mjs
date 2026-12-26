@@ -42,6 +42,22 @@ function testClassifyRoute() {
   );
 }
 
+for (const url of ["https://www.facebook.com//evil.example/reels", "https://www.instagram.com//evil.example/reels/", "https://www.youtube.com//@evil.example/shorts", "https://www.facebook.com///evil.example/reels_tab"]) {
+  const site = new URL(url).hostname.split(".")[1];
+  const policy = classifyRoute(site, url);
+  assert(!/^[/\\]{2}/.test(policy.convertUrl), `${url} must not lead to another website`);
+  const on = { enabled: true, redirectShorts: true, __redirectEnabled: true };
+  assert.equal(new URL(shouldBlockRoute(on, policy, site, url).redirectUrl).origin, new URL(url).origin);
+  assert.equal(shouldBlockRoute(on, { ...policy, convertUrl: "//evil.example" }, site, url).redirectUrl, null, "the second check holds on its own");
+}
+
+for (const [site, from, to] of [
+  ["youtube", "https://www.youtube.com/@MrBeast/shorts", "/@MrBeast"],
+  ["youtube", "https://www.youtube.com/channel/UC123/shorts/", "/channel/UC123"],
+  ["instagram", "https://www.instagram.com/nasa/reels/", "/nasa"],
+  ["facebook", "https://www.facebook.com/nasa/reels_tab", "/nasa"]
+]) assert.equal(classifyRoute(site, from).convertUrl, to, `${from} should open the channel or profile`);
+
 function testShouldBlockRoute() {
   const policy = resolveRoutePolicy("youtube", "https://www.youtube.com/shorts", "/shorts");
   const effective = makeEffective();

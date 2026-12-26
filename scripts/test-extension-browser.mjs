@@ -167,10 +167,22 @@ try {
     await cover.waitFor();
     assert.equal(await content.isVisible(), false, `TikTok ${path} should be covered`);
   }
+  assert.equal(await p.evaluate(() => document.activeElement.id), "ns-block-title", "no link or button is boxed on arrival");
+  await p.waitForFunction(() => document.fonts.check("800 40px 'ShortStopper Board'") && [...document.fonts].some((font) => font.family.includes("ShortStopper Board") && font.status === "loaded"));
   await shot(p, "blocked");
   await cover.getByRole("button", { name: "Allow for 10 minutes" }).click();
   await content.waitFor();
   console.log("TikTok: feeds covered, messages and upload open, allowing works");
+
+  for (const [from, to] of [
+    ["https://www.youtube.com/@example/shorts", "https://www.youtube.com/@example"],
+    ["https://www.instagram.com/example/reels/", "https://www.instagram.com/example"]
+  ]) {
+    await p.goto(from).catch(() => {});
+    await p.waitForURL(to);
+    await content.waitFor();
+  }
+  console.log("a channel's Shorts tab opens the channel");
 
   // A site that changes its address without loading a page
   await go("https://www.instagram.com/someone/");

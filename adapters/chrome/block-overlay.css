@@ -16,7 +16,7 @@
   color-scheme: light;
   background: #0f2a20;
   color: #13261e;
-  font: 400 16px/1.5 system-ui, sans-serif;
+  font: 400 16px/1.5 "ShortStopper Text", system-ui, sans-serif;
   letter-spacing: normal;
   text-align: left;
 }
@@ -40,7 +40,7 @@
 #ns-block-overlay #ns-block-title {
   margin: 0;
   color: #f6f8f3;
-  font: 800 clamp(36px, 8vw, 50px)/.95 "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  font: 800 clamp(36px, 8vw, 50px)/.95 "ShortStopper Board", "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   font-stretch: condensed;
   text-wrap: balance;
 }
@@ -63,7 +63,7 @@
   border-radius: 5px;
   background: #fff;
   color: #13261e;
-  font: 400 16px/1.4 system-ui, sans-serif;
+  font: 400 16px/1.4 "ShortStopper Text", system-ui, sans-serif;
 }
 
 #ns-block-overlay .ns-block-btn {
@@ -73,15 +73,16 @@
   background: transparent;
   color: #13261e;
   border-radius: 5px;
-  padding: 8px 16px;
+  padding: 11px 16px 9px;
   cursor: pointer;
-  font: 600 15px/1.4 system-ui, sans-serif;
+  font: 600 15px/1.4 "ShortStopper Text", system-ui, sans-serif;
 }
 
 #ns-block-overlay .ns-block-btn:hover { background: #e3eae2; }
 #ns-block-overlay .ns-block-btn:disabled { opacity: .55; cursor: default; }
 #ns-block-overlay .ns-block-primary { border-color: #1d4a37; background: #1d4a37; color: #fff; }
 #ns-block-overlay .ns-block-primary:hover { background: #17573d; }
+#ns-block-overlay #ns-block-title:focus { outline: none; }
 #ns-block-overlay :focus-visible { outline: 3px solid #b88a00; outline-offset: 2px; }
 
 @media (max-width: 480px) {

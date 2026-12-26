@@ -79,6 +79,14 @@ chrome.runtime.onStartup?.addListener(async () => {
   await showCounts((await ensureTodayLocal()).state);
 });
 
+/** The block screen sits on a website, which can't load the extension's files itself. */
+async function readFont(name) {
+  const bytes = new Uint8Array(await (await fetch(getRuntimeUrl(`assets/fonts/${name}.woff2`))).arrayBuffer());
+  let text = "";
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text);
+}
+
 async function handleMessage(msg) {
   const type = getMessageType(msg, SERVICE_WORKER_MESSAGE_TYPES);
   if (!type) return null;
@@ -112,6 +120,8 @@ async function handleMessage(msg) {
     await noteAllowedLocal();
     return { ok: true };
   }
+
+  if (type === "ns.getFonts") return Promise.all(["board", "text"].map(readFont));
 
   if (type === "ns.openOptions") {
     await openOptionsPage();

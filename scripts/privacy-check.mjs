@@ -8,11 +8,13 @@ const ROOTS = [
   "platform",
   "policy",
   "runtime",
-  "storage"
+  "storage",
+  "ui"
 ];
 
 const NETWORK_PATTERNS = [
-  /fetch\s*\(/,
+  // The one exception reads the font files inside the extension itself.
+  /fetch\s*\((?!getRuntimeUrl\(`assets\/fonts\/)/,
   /XMLHttpRequest/,
   /navigator\.sendBeacon/,
   /sendBeacon\s*\(/,

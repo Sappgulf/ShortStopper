@@ -1,5 +1,5 @@
 /**
- * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.useSingle" | "ns.noteAllowed"} ServiceWorkerMessageType
+ * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.useSingle" | "ns.noteAllowed" | "ns.getFonts"} ServiceWorkerMessageType
  * @typedef {"ns.getChannelKey" | "ns.getState" | "ns.disableBypass"} ContentMessageType
  */
 
@@ -10,7 +10,8 @@ export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
   "ns.openOptions",
   "ns.getStats",
   "ns.useSingle",
-  "ns.noteAllowed"
+  "ns.noteAllowed",
+  "ns.getFonts"
 ]);
 
 export const CONTENT_MESSAGE_TYPES = new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass"]);
