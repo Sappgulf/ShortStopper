@@ -7,7 +7,7 @@ function getCurrentChannelKey() {
   const urlKey = channelKeyFromUrl(location.href);
   if (urlKey) return urlKey;
   if (!shouldAttemptDomChannelKey(location.pathname)) return null;
-  return channelKeyFromDom(document);
+  return channelKeyFromDom(document, location.pathname);
 }
 
 function ensureBridgeStyles() {

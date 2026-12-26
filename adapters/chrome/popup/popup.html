@@ -1,125 +1,65 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="../ui/theme.css" />
   <link rel="stylesheet" href="popup.css" />
   <title>ShortStopper</title>
 </head>
-
 <body>
-  <header class="top">
-    <div class="brand">
-      <img src="../../../assets/icon16.png" class="logo-mini" alt="" />
+  <header class="board">
+    <label class="row power">
       <h1>ShortStopper</h1>
+      <input id="enabled" type="checkbox" disabled />
+    </label>
+    <div class="counts">
+      <div><b id="videosToday"></b><span id="videosLabel" data-i18n="popVideosToday">short videos stopped today</span></div>
+      <div id="adsCount" hidden><b id="adsToday"></b><span data-i18n="popAdsToday">ads</span></div>
     </div>
-    <span class="muted small">Today</span>
+    <p id="state" role="status"></p>
   </header>
 
-  <main class="card">
-    <div class="counts" id="counts" aria-live="polite">
-      <div><b id="videosToday">–</b><span id="videosLabel">short videos</span></div>
-      <div><b id="adsToday">–</b><span id="adsLabel">ads</span></div>
-    </div>
-    <section class="control-summary" aria-label="Blocking status">
-      <label class="row primary-switch">
-        <span>ShortStopper</span>
-        <input id="enabled" type="checkbox" disabled />
+  <main>
+    <section id="here" aria-labelledby="hereTitle" hidden>
+      <h2 id="hereTitle" data-i18n="popHere">On this page</h2>
+      <div id="hereSite"></div>
+      <label class="row" id="channelRow" hidden>
+        <span id="channelText"></span>
+        <input id="channelAllowed" type="checkbox" />
       </label>
-      <p id="blockingSummary" role="status">Loading settings…</p>
-      <label class="row">
-        <span>Block ads</span>
-        <input id="hideAds" type="checkbox" />
-      </label>
+      <p class="tabnote" id="tabNote" hidden><span id="tabNoteText"></span> <button class="link" id="blockAgain" type="button" data-i18n="popBlockAgain">Block again</button></p>
     </section>
 
-    <section class="site-switches" aria-labelledby="supportedSites">
-      <h2 id="supportedSites">Short videos</h2>
-      <label class="row">
-        <span>YouTube Shorts</span>
-        <input id="blockYouTubeShorts" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Instagram Reels</span>
-        <input id="blockInstagramReels" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Facebook Reels</span>
-        <input id="blockFacebookReels" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>TikTok</span>
-        <input id="blockTikTok" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Snapchat Spotlight</span>
-        <input id="blockSnapchatSpotlight" type="checkbox" />
-      </label>
-      <label class="row">
-        <span>Pinterest Watch</span>
-        <input id="blockPinterestWatch" type="checkbox" />
-      </label>
+    <section id="pause" aria-labelledby="pauseTitle">
+      <h2 id="pauseTitle" data-i18n="popPause">Pause</h2>
+      <div class="pauses" id="pauseChoices">
+        <button class="btn" type="button" data-pause="10min" data-i18n="pause10">10 minutes</button>
+        <button class="btn" type="button" data-pause="1hour" data-i18n="pause60">1 hour</button>
+        <button class="btn" type="button" data-pause="tomorrow" data-i18n="pauseTomorrow">Until tomorrow</button>
+      </div>
+      <button class="btn main" id="resume" type="button" data-i18n="popResume" hidden>Start blocking again</button>
     </section>
 
-    <details class="secondary-controls">
-      <summary>Advanced blocking</summary>
-      <div class="secondary-body">
+    <section>
+      <details id="sitesFold" open>
+        <summary><h2 id="sitesTitle" data-i18n="popSites">Sites</h2></summary>
+        <div class="sites" id="sites"></div>
+      </details>
+    </section>
 
-    <label class="row">
-      <span>Allowlist mode (YouTube only)</span>
-      <input id="whitelistMode" type="checkbox" />
-    </label>
-
-    <div class="mini" id="channelSection">
-      <div class="muted">This channel (YouTube)</div>
-      <div id="channelKey" class="mono">Detecting…</div>
-
-      <div class="row2">
-        <button class="btn" id="toggleWhitelist" type="button" disabled>…</button>
-        <select id="channelMode" class="select" aria-label="Blocking for this channel" disabled>
-          <option value="both">Hide and redirect</option>
-          <option value="hide">Hide only</option>
-          <option value="redirect">Redirect only</option>
-          <option value="off">Off on this channel</option>
-        </select>
-      </div>
-    </div>
-
-
-    <label class="row">
-      <span>Redirect blocked pages</span>
-      <input id="redirectShorts" type="checkbox" />
-    </label>
-
-    <label class="row">
-      <span>Hide short-form shelves (YouTube)</span>
-      <input id="hideShelves" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide short-form links</span>
-      <input id="hideLinks" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide short-form nav entries</span>
-      <input id="hideSidebarEntry" type="checkbox" />
-    </label>
-    <label class="row">
-      <span>Hide channel Shorts tab (YouTube)</span>
-      <input id="hideChannelShortsTab" type="checkbox" />
-    </label>
-
-      </div>
-    </details>
-    <footer class="foot">
-      <a href="#" id="openStats">Stats</a>
-      <a href="#" id="openOptions">Options</a>
-      <button class="linkbtn" id="resetToday" type="button">Reset today’s count</button>
-      <span class="muted" id="status" role="status"></span>
-    </footer>
+    <section class="ads">
+      <label class="row"><span data-i18n="blockAds">Block ads</span>
+        <input id="hideAds" type="checkbox" /></label>
+    </section>
   </main>
+
+  <footer>
+    <button class="link" id="openStats" type="button" data-i18n="stats">Stats</button>
+    <button class="link" id="openOptions" type="button" data-i18n="options">Options</button>
+    <span id="status" role="status"></span>
+  </footer>
 
   <script type="module" src="popup.js"></script>
 </body>
-
 </html>

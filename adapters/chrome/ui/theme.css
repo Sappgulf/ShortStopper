@@ -1,0 +1,144 @@
+/* A ballpark scoreboard: painted wall, number plates, foul-pole yellow. */
+@font-face { font-family: "Board"; src: url("../../../assets/fonts/board.woff2") format("woff2"); font-weight: 1 1000; }
+@font-face { font-family: "Text"; src: url("../../../assets/fonts/text.woff2") format("woff2"); font-weight: 1 1000; }
+
+:root {
+  color-scheme: light dark;
+  --wall: #1d4a37;
+  --wall-deep: #143629;
+  --chalk: #f6f8f3;
+  --chalk-dim: #b9cdc1;
+  --pole: #f6c83d;
+  --page: #e7ede6;
+  --panel: #f9fbf7;
+  --ink: #13261e;
+  --quiet: #4c6156;
+  --line: #cbd6cd;
+  --field: #ffffff;
+  --edge: #7d9185;
+  --on: #1f7a52;
+  --knob: #ffffff;
+  --link: #17573d;
+  --videos: #1f7a52;
+  --ads: #3f78a8;
+  --focus: #a87c00;
+  --bad: #a3271f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f2a20;
+    --panel: #163629;
+    --ink: #eef4ec;
+    --quiet: #a9c0b2;
+    --line: #2c5041;
+    --field: #0f2a20;
+    --edge: #6f8f7f;
+    --on: #f6c83d;
+    --knob: #14281f;
+    --link: #f6c83d;
+    --videos: #f6c83d;
+    --ads: #86b9e0;
+    --focus: #f6c83d;
+    --bad: #ffb0a6;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+/* Chrome shrinks text on extension pages unless the body sets a size. */
+body { margin: 0; font: 400 16px/1.5 "Text", system-ui, sans-serif; background: var(--page); color: var(--ink); }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: "Board", "Text", sans-serif; font-weight: 800; line-height: 1; text-wrap: balance; }
+a { color: var(--link); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.quiet { color: var(--quiet); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The wall the numbers hang on */
+.board { background: var(--wall); color: var(--chalk); }
+.board :focus-visible { outline-color: var(--pole); }
+.board .quiet { color: var(--chalk-dim); }
+.plates { display: inline-flex; gap: 3px; font: 800 34px/1 "Board", sans-serif; font-variant-numeric: tabular-nums; }
+.plates i {
+  display: grid;
+  place-items: center;
+  min-width: .74em;
+  padding: .12em .1em .06em;
+  background: linear-gradient(var(--wall-deep) calc(50% - 1px), #0b2219 0 calc(50% + 1px), var(--wall-deep) 0);
+  color: var(--chalk);
+  font-style: normal;
+  border-radius: 2px;
+}
+.plates i.sep { background: none; min-width: .25em; padding-inline: 0; }
+
+/* Switch */
+input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--edge);
+  transition: transform .15s, background .15s;
+}
+input[type="checkbox"]:checked { background: var(--on); border-color: var(--on); }
+input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--knob); }
+input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
+.board input[type="checkbox"] { border-color: var(--chalk-dim); }
+.board input[type="checkbox"]::before { background: var(--chalk-dim); }
+.board input[type="checkbox"]:checked { background: var(--pole); border-color: var(--pole); }
+.board input[type="checkbox"]:checked::before { background: var(--wall-deep); }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 40px; cursor: pointer; }
+
+button, select, textarea, input:not([type="checkbox"]) { font: inherit; color: inherit; }
+.btn, .ns-block-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled), .ns-block-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.btn:disabled, .ns-block-btn:disabled { opacity: .55; cursor: default; }
+.btn.main { background: var(--pole); border-color: var(--pole); color: #13261e; }
+.btn.main:hover { background: #ffd95e; }
+.link { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+select, textarea, input[type="time"], input[type="number"], input[type="text"] {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--field);
+}
+
+/* The focus lock's question */
+dialog.ask { width: min(420px, calc(100% - 24px)); padding: 22px; border: 0; border-top: 6px solid var(--pole); border-radius: 6px; background: var(--panel); color: var(--ink); }
+dialog.ask::backdrop { background: rgb(10 28 21 / .72); }
+dialog.ask h2 { font-size: 30px; margin-bottom: 10px; }
+.ns-lock-text { margin-bottom: 12px; }
+.ns-lock-input { width: 100%; margin-bottom: 12px; }
+dialog.ask .btn { margin-top: 10px; }
+dialog.ask .ns-block-btn { margin-right: 8px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

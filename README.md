@@ -5,11 +5,11 @@
 <h1 align="center">ShortStopper</h1>
 
 <p align="center">
-  <strong>Block short-form video feeds and ads without breaking normal browsing.</strong>
+  <strong>Keep the videos. Skip the feed.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sappgulf/ShortStopper/releases/latest">Download ZIP</a> •
+  <a href="https://short-stopper.vercel.app/download">Download ZIP</a> •
   <a href="#install">Install</a> •
   <a href="#features">Features</a> •
   <a href="#privacy">Privacy</a>
@@ -19,26 +19,22 @@
 
 ## What it does
 
-ShortStopper blocks short-form video feeds on six sites, and ads on all of them except Snapchat. The rest of each site keeps working.
+ShortStopper is a Chrome extension that blocks short video feeds. The rest of each site keeps working.
 
-**Supported platforms:**
-- YouTube Shorts
-- Instagram Reels
-- Facebook Reels
-- TikTok
-- Snapchat Spotlight
-- Pinterest Watch
+**Feeds it blocks:** YouTube Shorts, Instagram Reels, TikTok, Facebook Reels, Snapchat Spotlight and Pinterest Watch.
+
+**Video posts it can hide while you scroll:** Reddit, X, LinkedIn and Threads. These start off.
 
 ## Install
 
 ### Chrome (Recommended)
 
-1. On the [latest release](https://github.com/Sappgulf/ShortStopper/releases/latest), download **ShortStopper-chrome.zip** from Assets (not the source ZIP).
+1. Download [ShortStopper-chrome.zip](https://short-stopper.vercel.app/download).
 2. Unzip the file into a folder you can keep, such as Documents/ShortStopper.
 3. Open `chrome://extensions` in Chrome
 4. Enable **Developer mode** (toggle in top right)
 5. Click **Load unpacked**.
-6. Select the extracted folder that contains `manifest.json`. Pin ShortStopper from the extensions menu to reach its pause and site controls.
+6. Select the extracted folder that contains `manifest.json`. A page opens where you choose your sites. Pin ShortStopper from the extensions menu to reach its pause and site controls.
 
 > This is an unpacked Chrome release, not a Chrome Web Store listing. For an update, replace the files in the same unpacked folder and use **Reload** on its extension card. Then reload any site tabs that were already open.
 
@@ -53,9 +49,11 @@ bash scripts/package-chrome.sh          # GitHub and download-site ZIP
 bash scripts/package-chrome.sh --store  # Chrome Web Store ZIP
 ```
 
-To run clean-browser tests against local copies of the supported routes, use `npx playwright install chromium` and `npm run test:browser`. No login or personal browser data is needed.
+To run the browser tests, use `npx playwright install chromium` and `npm run test:browser`. They run the real extension against local copies of the sites, so no login is needed. `npm run check:live` opens the real sites, signed out.
 
-The package carries a generated, self-contained content script so Chrome does not need to load extension modules through the page. The build dependency is not part of the installed extension.
+GitHub runs all tests on every push to `main` and every pull request, and the live check once a week.
+
+The package carries a generated, self-contained content script, so Chrome does not need to load extension modules through the page.
 
 ### Safari (macOS)
 
@@ -73,34 +71,36 @@ Optional bundle ID override:
 
 ## Features
 
-### Core blocking
-- **Smart route detection** — Blocks short-form feeds while allowing normal watch pages, search results, and profiles
-- **Route-aware blocking** — Opens a Short in the regular YouTube player, redirects blocked feeds to the site's home page, and covers the page with a dialog where there is nowhere safe to go (TikTok's home page is its feed)
-- **Per-site toggles** — Enable/disable blocking for each platform individually
+### Blocking
+- **Feeds only.** Normal videos, search, profiles and messages stay open.
+- **A useful way out.** A Short opens in YouTube's regular player. Other feeds send you to the site's home page. Where that page is a feed too, as on TikTok, a block screen offers search and messages instead.
+- **Single videos.** Let the one a friend sent open, always or a few times a day. The next one is still stopped. Off by default.
+- **YouTube channels.** Allow the Shorts of channels you pick, or give a channel its own setting.
 
-### Ad blocking
-- **Its own switch** — In the popup and on the Options page, on by default
-- **Labelled ads** — Hides posts, results and banners the site itself marks as ads on YouTube, Instagram, Facebook, Pinterest and in TikTok search
-- **YouTube video ads** — Runs them at high speed, muted, behind a cover, and jumps to the ad's end when that is safe. Your video, its speed and its sound come back when the ad ends
-- **Creators' own content stays** — Merch, paid partnerships and sponsor reads are never hidden
-- **No request blocking** — No filter lists, no extra permissions and nothing downloaded. Ads a site doesn't label, or builds into the video itself, can still show
+### Your rules
+- **Pause** for 10 minutes, an hour or until tomorrow. Blocking comes back by itself.
+- **Blocking hours** on the days and times you choose.
+- **Focus lock.** Wait 30 seconds or type a sentence before you can loosen anything. It slows you down. It can't stop you from removing the extension.
 
-### YouTube extras
-- **Allowlist mode** — Block Shorts everywhere except channels you whitelist
-- **Per-channel overrides** — Fine-grained control for specific channels
+### Ads
+- **One switch, off by default.** It hides posts, results and banners that YouTube, Instagram, Facebook, Pinterest and TikTok search mark as ads.
+- **YouTube video ads** play muted at high speed behind a cover, or jump to the end when that is safe.
+- **Creators' own content stays**, such as merch, paid partnerships and sponsor reads.
+- **No request blocking**, no filter lists and nothing downloaded. Ads a site doesn't label can still show.
 
-### Stats & insights
-- **Local stats** — Short videos and ads, counted apart, each once. Hidden links and shelves are not counted
-- **Per-site totals** — No channel names, pages or videos are kept with the counts
+### Stats
+- A nine-day scoreboard, a streak without a break, week against week, and an estimate of time saved that you can adjust.
+- Each short video or feed counts once. Links and posts that are only hidden don't count.
+
+### Languages
+English, Spanish, French, German and Brazilian Portuguese. Texts are in `_locales`. Corrections from native speakers are welcome.
 
 ## How it works
 
-1. Content script monitors SPA navigation and URL changes
-2. Routes are classified using a centralized policy
-3. Short-form routes trigger a redirect or a blocking dialog
-4. CSS rules hide Shorts shelves, links, and nav entries
-
-Version 1.7.0 rebuilt the ad blocker. It has a visible switch, works only on the six sites and needs no permission of its own: ShortStopper asks Chrome for `storage` and access to those sites, nothing else.
+1. A content script notices when a site changes its address.
+2. `policy/route_policy.js` decides what kind of page it is.
+3. A feed is redirected or covered.
+4. CSS rules hide links, rows and menu entries that lead to feeds.
 
 ## Privacy
 

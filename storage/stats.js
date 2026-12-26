@@ -146,3 +146,44 @@ export function keepSiteCountsOnly(stats) {
   }
   return next;
 }
+
+/**
+ * @param {import("./settings.js").LocalState} state
+ * @param {Date} date
+ * @param {number} maxDays
+ */
+export function noteAllowed(state, date, maxDays) {
+  const { state: next } = ensureTodayState(state, date, maxDays);
+  const day = next.stats.days[todayKey(date)];
+  day.allowed = (day.allowed || 0) + 1;
+  return { state: next };
+}
+
+const daysBefore = (date, n) => todayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - n));
+
+/**
+ * Days in a row, today included, on which blocking was never paused.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ * @param {Date} [date]
+ * @param {number} [maxDays]
+ */
+export function streak(stats, date = new Date(), maxDays = 90) {
+  if (!stats?.since) return 0;
+  let days = 0;
+  while (days < maxDays) {
+    const key = daysBefore(date, days);
+    if (key < stats.since || stats.days?.[key]?.allowed) break;
+    days++;
+  }
+  return days;
+}
+
+/**
+ * Short videos stopped in the last seven days and in the seven before.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ * @param {Date} [date]
+ */
+export function weeks(stats, date = new Date()) {
+  const total = (from) => Array.from({ length: 7 }, (_, i) => stats?.days?.[daysBefore(date, from + i)]?.total || 0).reduce((a, b) => a + b, 0);
+  return { now: total(0), before: total(7) };
+}

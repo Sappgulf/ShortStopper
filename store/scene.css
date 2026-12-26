@@ -1,21 +1,23 @@
+@font-face { font-family: "Board"; src: url("../assets/fonts/board.woff2"); font-weight: 1 1000; }
+@font-face { font-family: "Text"; src: url("../assets/fonts/text.woff2"); font-weight: 1 1000; }
 * { box-sizing: border-box; margin: 0; }
-html, body { background: #000; overflow: hidden; }
-body { color: #f4f7f5; font-family: "Inter", "Inter Display", system-ui, "Segoe UI", Roboto, sans-serif; }
+html, body { background: #1d4a37; overflow: hidden; }
+body { color: #f4f7f5; font-family: "Text", system-ui, sans-serif; }
 .scene { position: relative; width: 1280px; height: 800px; overflow: hidden;
-  background: radial-gradient(760px 620px at 78% 50%, #12351b 0%, #07120a 55%, #030503 100%); }
+  background: #1d4a37; border-bottom: 14px solid #f6c83d; }
 .scene .copy { position: absolute; left: 84px; top: 50%; transform: translateY(-50%); width: 520px; }
 .scene .mark { height: 92px; display: block; margin-bottom: 34px; }
-h1 { font-size: 60px; line-height: 1.04; letter-spacing: -.035em; font-weight: 750; text-wrap: balance; }
-p { font-size: 25px; line-height: 1.42; color: #b9c9be; margin-top: 24px; max-width: 460px; text-wrap: pretty; }
-.frame { position: absolute; border: 0; background: #000; box-shadow: 0 30px 90px #000c, 0 0 0 1px #ffffff1f; border-radius: 16px; transform-origin: 0 0; }
+h1 { font: 800 104px/.88 "Board", sans-serif; text-wrap: balance; }
+p { font-size: 25px; line-height: 1.42; color: #d5e2d9; margin-top: 28px; max-width: 460px; text-wrap: pretty; }
+.frame { position: absolute; border: 0; background: #143629; box-shadow: 0 0 0 8px #143629; border-radius: 6px; transform-origin: 0 0; }
 .top .copy { left: 64px; top: 52px; transform: none; width: 1150px; }
-.top h1 { font-size: 46px; }
+.top h1 { font-size: 66px; }
 .top p { max-width: none; margin-top: 10px; font-size: 23px; }
-.tile, .marquee { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 50%, #1b6a2c 0%, #0a2a12 48%, #041007 100%); }
+.tile, .marquee { position: relative; overflow: hidden; background: #1d4a37; border-bottom: 10px solid #f6c83d; }
 .tile { width: 440px; height: 280px; }
 .tile img { position: absolute; left: 50%; top: 50%; height: 214px; transform: translate(-50%, -50%); }
-.marquee { width: 1400px; height: 560px; background: radial-gradient(circle at 26% 50%, #1b6a2c 0%, #0a2a12 40%, #041007 100%); }
+.marquee { width: 1400px; height: 560px; }
 .marquee img { position: absolute; left: 190px; top: 50%; height: 400px; transform: translateY(-50%); }
 .marquee div { position: absolute; left: 660px; top: 50%; transform: translateY(-50%); width: 660px; }
-.marquee h1 { font-size: 84px; }
+.marquee h1 { font-size: 150px; }
 .marquee p { font-size: 34px; max-width: none; color: #cfe3d4; }

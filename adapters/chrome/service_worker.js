@@ -1,14 +1,14 @@
-import { DEFAULT_LOCAL_STATE, DEFAULT_SETTINGS } from "../../storage/settings.js";
+import { DEFAULT_LOCAL_STATE } from "../../storage/settings.js";
 import {
   addRuntimeMessageListener,
+  createTab,
   getLocal,
   getRuntimeId,
-  getSync,
+  getRuntimeUrl,
   openOptionsPage,
   setBadgeBackgroundColor,
   setBadgeText,
-  setLocal,
-  setSync
+  setLocal
 } from "../../platform/chrome.js";
 import {
   getMessageType,
@@ -21,8 +21,10 @@ import {
   ensureSettingsDefaults,
   ensureTodayLocal,
   getLocalState,
+  noteAllowedLocal,
   removeRetiredData,
-  resetTodayLocal
+  resetTodayLocal,
+  useSingleLocal
 } from "./storage.js";
 import { adsInDay } from "../../storage/stats.js";
 
@@ -44,13 +46,11 @@ async function showCounts(local) {
 async function setBadge(total) {
   const text = total <= 0 ? "" : total > 999 ? "999+" : String(total);
   await setBadgeText(text);
-  await setBadgeBackgroundColor("#166534");
+  await setBadgeBackgroundColor("#1d4a37");
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
-  const currentSync = await getSync(null);
-  if (!currentSync || Object.keys(currentSync).length === 0) await setSync(DEFAULT_SETTINGS);
-  else await ensureSettingsDefaults();
+chrome.runtime.onInstalled.addListener(async (details) => {
+  await ensureSettingsDefaults();
 
   const currentLocal = await getLocal(null);
   if (!currentLocal || Object.keys(currentLocal).length === 0) await setLocal(DEFAULT_LOCAL_STATE);
@@ -58,6 +58,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   await removeRetiredData();
   const ensured = await ensureTodayLocal();
   await showCounts(ensured.state);
+  if (details?.reason === "install") await createTab({ url: getRuntimeUrl("adapters/chrome/welcome/welcome.html") });
 });
 
 // A new day starts at zero, also when the browser was closed at midnight.
@@ -89,6 +90,13 @@ async function handleMessage(msg) {
   if (type === "ns.resetToday") {
     await resetTodayLocal();
     await setBadge(0);
+    return { ok: true };
+  }
+
+  if (type === "ns.useSingle") return useSingleLocal();
+
+  if (type === "ns.noteAllowed") {
+    await noteAllowedLocal();
     return { ok: true };
   }
 

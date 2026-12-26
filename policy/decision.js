@@ -2,7 +2,7 @@ import { classifyRoute } from "./route_policy.js";
 import { parseShortFormPath } from "./shortform.js";
 
 /**
- * @typedef {{ action: "allow" | "block" | "unknown", reason: string, isFeed?: boolean, convertUrl?: string }} RoutePolicy
+ * @typedef {{ action: "allow" | "block" | "unknown", reason: string, isFeed?: boolean, convertUrl?: string, singleId?: string, hidesVideos?: boolean }} RoutePolicy
  */
 
 /**
@@ -28,7 +28,7 @@ export function resolveRoutePolicy(siteId, url, pathname) {
  */
 
 /**
- * @param {import("../storage/settings.js").Settings & { __redirectEnabled?: boolean, enabled?: boolean, whitelistMode?: boolean }} effective
+ * @param {import("../storage/settings.js").Settings & { __redirectEnabled?: boolean, enabled?: boolean }} effective
  * @param {RoutePolicy} policy
  * @param {string} siteId
  * @param {string} currentUrl

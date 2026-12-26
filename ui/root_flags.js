@@ -38,6 +38,7 @@ export function setRootFlags(effective) {
     "data-ns-hide-links": String(!!effective.hideLinks),
     "data-ns-hide-sidebar": String(!!effective.hideSidebarEntry),
     "data-ns-hide-channel-tab": String(!!effective.hideChannelShortsTab),
+    "data-ns-hide-videos": String(!!effective.__hideVideos),
     "data-ns-site": effective.__siteId || ""
   });
 }

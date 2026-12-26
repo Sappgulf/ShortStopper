@@ -98,6 +98,7 @@ if ! xcrun --find safari-web-extension-converter >/dev/null 2>&1; then
 fi
 
 INCLUDE_PATHS=(
+  _locales
   adapters
   assets
   core

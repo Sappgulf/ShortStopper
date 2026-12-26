@@ -1,46 +1,37 @@
-import { VALID_CHANNEL_MODES } from "../storage/settings.js";
+import { SITES, VALID_CHANNEL_MODES } from "../storage/settings.js";
 import { normalizeKey } from "../runtime/channel.js";
 
-const SITE_SETTING_KEYS = {
-  youtube: "blockYouTubeShorts",
-  instagram: "blockInstagramReels",
-  facebook: "blockFacebookReels",
-  tiktok: "blockTikTok",
-  snapchat: "blockSnapchatSpotlight",
-  pinterest: "blockPinterestWatch"
-};
+const SITE_SETTING_KEYS = Object.fromEntries(SITES.map((site) => [site.id, site.key]));
+/** A channel can be known by its handle and its ID at the same time. */
+const asKeys = (channel) => [].concat(channel || []).map(normalizeKey).filter(Boolean);
 
 /**
  * @param {import("../storage/settings.js").Settings} settings
- * @param {string | null} channelKey
+ * @param {string | string[] | null} channel
  */
-export function isWhitelisted(settings, channelKey) {
+export function isWhitelisted(settings, channel) {
   const list = Array.isArray(settings.channelWhitelist) ? settings.channelWhitelist : [];
-  const ck = normalizeKey(channelKey);
-  return !!ck && list.some((x) => normalizeKey(x) === ck);
+  const keys = asKeys(channel);
+  return list.some((x) => keys.includes(normalizeKey(x)));
 }
 
 /**
  * @param {import("../storage/settings.js").Settings} settings
- * @param {string | null} channelKey
+ * @param {string | string[] | null} channel
  */
-export function computeMode(settings, channelKey) {
-  const overrides = settings.channelOverrides || {};
-  const raw = channelKey ? overrides[channelKey] : null;
-
-  if (raw && VALID_CHANNEL_MODES.has(raw)) return raw;
-
-  if (settings.whitelistMode) return isWhitelisted(settings, channelKey) ? "off" : "both";
-
-  return "both";
+export function computeMode(settings, channel) {
+  const keys = asKeys(channel);
+  const found = Object.entries(settings.channelOverrides || {}).find(([key]) => keys.includes(normalizeKey(key)));
+  if (found && VALID_CHANNEL_MODES.has(found[1])) return found[1];
+  return isWhitelisted(settings, channel) ? "off" : "both";
 }
 
 /**
  * @param {import("../storage/settings.js").Settings} settings
- * @param {string | null} channelKey
+ * @param {string | string[] | null} channel
  */
-export function resolveEffectiveSettings(settings, channelKey) {
-  const mode = computeMode(settings, channelKey);
+export function resolveEffectiveSettings(settings, channel) {
+  const mode = computeMode(settings, channel);
   const enabled = !!settings.enabled && mode !== "off";
 
   const hideEnabled = enabled && (mode === "hide" || mode === "both");
@@ -53,7 +44,7 @@ export function resolveEffectiveSettings(settings, channelKey) {
     hideLinks: hideEnabled && !!settings.hideLinks,
     hideSidebarEntry: hideEnabled && !!settings.hideSidebarEntry,
     hideChannelShortsTab: hideEnabled && !!settings.hideChannelShortsTab,
-    __channelKey: channelKey || null,
+    __channelKey: [].concat(channel || [])[0] || null,
     __mode: mode,
     __redirectEnabled: redirectEnabled
   };

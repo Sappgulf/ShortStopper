@@ -5,23 +5,32 @@ import {
   MAX_DAYS,
   RETIRED_LOCAL_KEYS,
   RETIRED_SYNC_KEYS,
+  SYNC_KEYS,
   mergeDefaults,
-  sanitizeSettings
+  packSettings,
+  unpackSettings
 } from "../../storage/settings.js";
-import { bumpAds, bumpBlocked, ensureTodayState, keepSiteCountsOnly, markOldCounting, resetToday } from "../../storage/stats.js";
+import { takeSingle } from "../../policy/time_policy.js";
+import { bumpAds, bumpBlocked, ensureTodayState, keepSiteCountsOnly, markOldCounting, noteAllowed, resetToday, todayKey } from "../../storage/stats.js";
 
 export async function getSettings() {
-  const s = await getSync(DEFAULT_SETTINGS);
-  return sanitizeSettings(s);
+  return unpackSettings(await getSync(SYNC_KEYS));
+}
+
+/**
+ * Save some settings. Throws when Chrome can't store them, so a page can say so.
+ * @param {Partial<import("../../storage/settings.js").Settings>} patch
+ */
+export async function saveSettings(patch) {
+  const { set, remove } = packSettings(patch);
+  await setSync(set);
+  if (remove.length) await removeSync(remove);
 }
 
 export async function ensureSettingsDefaults() {
-  const current = await getSync(null);
-  const patch = {};
-  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
-    if (!(k in (current || {}))) patch[k] = v;
-  }
-  if (Object.keys(patch).length) await setSync(patch);
+  const current = (await getSync(null)) || {};
+  const missing = Object.entries(DEFAULT_SETTINGS).filter(([key]) => !(key in current));
+  if (missing.length) await setSync(Object.fromEntries(missing));
 }
 
 export async function getLocalState() {
@@ -69,5 +78,22 @@ export async function removeRetiredData() {
   await removeSync(RETIRED_SYNC_KEYS);
   await removeLocal(RETIRED_LOCAL_KEYS);
   const local = await getLocalState();
-  await setLocal({ stats: markOldCounting(keepSiteCountsOnly(local.stats)) });
+  const stats = markOldCounting(keepSiteCountsOnly(local.stats));
+  // Days without a break are only known from the day this began to be noted.
+  stats.since ||= todayKey();
+  await setLocal({ stats });
+}
+
+/** Note that blocking was let go of today: a pause, or "allow for 10 minutes". */
+export async function noteAllowedLocal(date = new Date()) {
+  const res = noteAllowed(await getLocalState(), date, MAX_DAYS);
+  await setLocalState(res.state);
+}
+
+/** Take one of today's single videos. Only the number is kept, not which video. */
+export async function useSingleLocal(date = new Date()) {
+  const { singleLimit } = await getSettings();
+  const res = takeSingle((await getLocal("singles"))?.singles, singleLimit, date);
+  await setLocal({ singles: res.singles });
+  return { ok: res.ok, left: res.left };
 }

@@ -1,22 +1,26 @@
-import { DEFAULT_SETTINGS } from "../../storage/settings.js";
-import { channelKeyFromDom, channelKeyFromUrl, shouldAttemptDomChannelKey } from "../../runtime/channel.js";
-import { createDebounced, hookSpaNavigation, watchUrlChanges } from "../../runtime/navigation.js";
+import { DEFAULT_SETTINGS, SYNC_KEYS } from "../../storage/settings.js";
+import { channelKeyFromDom, channelKeyFromUrl, otherChannelKey, shouldAttemptDomChannelKey } from "../../runtime/channel.js";
+import { createDebounced, hookSpaNavigation } from "../../runtime/navigation.js";
 import { createRouteCache } from "../../runtime/route_cache.js";
 import { createBlockGate, createBypassManager } from "../../runtime/session_state.js";
+import { createSingleVideos } from "../../runtime/single_video.js";
 import { debugLog } from "../../runtime/debug.js";
 import { resolveRoutePolicy, shouldBlockRoute, isSafeRedirectTarget } from "../../policy/decision.js";
 import { getSiteConfig, siteFromHost } from "../../policy/shortform.js";
 import { isSiteEnabled, resolveEffectiveSettings } from "../../policy/settings_policy.js";
+import { isWithinSchedule, nextScheduleCheck } from "../../policy/time_policy.js";
 import { hardHidePage, unhidePage } from "../../ui/page_visibility.js";
 import { clearBlockOverlay, isBlockOverlayOpen, showBlockOverlay } from "../../ui/overlay.js";
 import { setRootFlags } from "../../ui/root_flags.js";
 import {
   addRuntimeMessageListener,
   addStorageChangeListener,
+  getLocal,
   getRuntimeId,
   sendRuntimeMessage
 } from "../../platform/chrome.js";
 import { CONTENT_MESSAGE_TYPES, getMessageType } from "../../platform/messages.js";
+import { t } from "../../platform/i18n.js";
 import { getSettings } from "./storage.js";
 import { hideLabelledAds, setAdBlocking } from "../../runtime/ad_blocker.js";
 
@@ -130,24 +134,13 @@ let scheduleRouteCheck = null;
 let pendingMutations = [];
 let adsActive = false;
 let mutationFlushTimer = null;
-const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set([
-  "enabled",
-  "blockYouTubeShorts",
-  "blockInstagramReels",
-  "blockFacebookReels",
-  "blockTikTok",
-  "blockSnapchatSpotlight",
-  "blockPinterestWatch",
-  "redirectShorts",
-  "hideShelves",
-  "hideLinks",
-  "hideSidebarEntry",
-  "hideChannelShortsTab",
-  "hideAds",
-  "whitelistMode",
-  "channelWhitelist",
-  "channelOverrides"
-]);
+const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set(SYNC_KEYS);
+// How long to wait for YouTube to say whose Short this is.
+const CHANNEL_WAIT_MS = 2500;
+let pausedUntil = 0;
+let wakeTimer = 0;
+let wakeAt = Infinity;
+const singleVideos = createSingleVideos(() => sendRuntimeMessage({ type: "ns.useSingle" }));
 
 // ============================================================================
 // HELPERS
@@ -157,29 +150,36 @@ function getSiteId() {
   return siteFromHost(location.hostname);
 }
 
-function getCurrentChannelKey(siteId) {
-  if (siteId !== "youtube") return null;
+/** The current channel's names: the one to show first, then any other. */
+function getChannelKeys(siteId) {
+  if (siteId !== "youtube") return [];
   const urlKey = channelKeyFromUrl(location.href);
-  if (urlKey) return urlKey;
-  if (!shouldAttemptDomChannelKey(location.pathname)) return null;
-  return channelKeyFromDom(document);
+  if (urlKey) {
+    const other = otherChannelKey(urlKey, document);
+    // A handle is what people recognize, and what the player links to.
+    return (other?.startsWith("@") ? [other, urlKey] : [urlKey, other]).filter(Boolean);
+  }
+  if (!shouldAttemptDomChannelKey(location.pathname)) return [];
+  const key = channelKeyFromDom(document, location.pathname);
+  return key ? [key] : [];
 }
 
 function needsChannel(settings, siteId) {
-  if (siteId !== "youtube") return false;
-  return (
-    !!settings.whitelistMode ||
-    (settings.channelOverrides && Object.keys(settings.channelOverrides).length > 0)
-  );
+  return siteId === "youtube" &&
+    (settings.channelWhitelist.length > 0 || Object.keys(settings.channelOverrides).length > 0);
 }
 
-async function getChannelKeyWithOptionalWait(settings, siteId) {
-  let channelKey = getCurrentChannelKey(siteId);
-  if (!channelKey && needsChannel(settings, siteId) && shouldAttemptDomChannelKey(location.pathname)) {
-    await new Promise((r) => setTimeout(r, 120));
-    channelKey = getCurrentChannelKey(siteId);
+async function waitForChannelKeys(settings, siteId) {
+  let keys = getChannelKeys(siteId);
+  if (!needsChannel(settings, siteId) || !shouldAttemptDomChannelKey(location.pathname)) return keys;
+  // A Short is about to be blocked, so it's worth waiting to learn whose it is.
+  const url = location.href;
+  const until = Date.now() + (location.pathname.startsWith("/shorts") ? CHANNEL_WAIT_MS : 120);
+  while (!keys.length && Date.now() < until && location.href === url) {
+    await new Promise((r) => setTimeout(r, 60));
+    keys = getChannelKeys(siteId);
   }
-  return channelKey;
+  return keys;
 }
 
 function bumpBlocked(amount, siteId, isAd = false) {
@@ -299,6 +299,8 @@ function hideShortFormLinksOnce(rootEl, effective) {
   if (!links.length) return;
 
   const cardSelectors = SITE_CARD_SELECTORS[siteId] || [];
+  // A video someone sent stays in the conversation when single videos may open.
+  const inMessages = settings.singleVideos !== "off" && /^\/(direct|messages)\b/.test(location.pathname);
 
   links.forEach((a) => {
     const raw = a.getAttribute("href") || "";
@@ -315,7 +317,7 @@ function hideShortFormLinksOnce(rootEl, effective) {
     if (!targetSite || targetSite !== siteId) return;
 
     const policy = getPolicyForUrl(siteId, u.href, u.pathname);
-    if (policy.action !== "block") return;
+    if (policy.action !== "block" || (inMessages && policy.singleId)) return;
     const card = cardFor(a, cardSelectors);
     if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
   });
@@ -550,10 +552,12 @@ function setupClickInterception() {
       if (!targetSite || targetSite !== siteId) return;
 
       const policy = getPolicyForUrl(siteId, u.href, u.pathname);
-      if (policy.action !== "block") return;
+      if (policy.action !== "block" || (inMessages && policy.singleId)) return;
 
       const decision = shouldBlockRoute(effective, policy, siteId, u.href);
-      if (decision.block) {
+      // One video on its own may open. The page itself decides once it's there.
+      const mayOpen = policy.singleId && settings.singleVideos !== "off" && !singleVideos.isNext(policy.singleId);
+      if (decision.block && !mayOpen) {
         debugLog("click_intercepted", { url: u.href, reason: decision.reason });
 
         // Prevent navigation
@@ -571,7 +575,7 @@ function setupClickInterception() {
         }
 
         if (blockGate.shouldCount(u.href)) bumpBlocked(1, siteId);
-        showBlockedOverlay(siteId, u.href);
+        showBlockedOverlay(siteId, { url: u.href });
       }
     },
     true
@@ -582,29 +586,74 @@ function setupClickInterception() {
 // MAIN APPLY LOGIC
 // ============================================================================
 
-function showBlockedOverlay(siteId, interceptedUrl) {
-  const label = getSiteConfig(siteId)?.label || "Short-form";
+/** Somewhere to go that isn't a feed. */
+const INSTEAD = {
+  youtube: [["goSubscriptions", "/feed/subscriptions"], ["goPlaylists", "/feed/playlists"]],
+  instagram: [["goMessages", "/direct/inbox/"], ["goHome", "/"]],
+  facebook: [["goGroups", "/groups/feed/"], ["goFriends", "/friends"]],
+  tiktok: [["goSearch", "/search"], ["goMessages", "/messages"]],
+  snapchat: [["goHome", "/"]],
+  pinterest: [["goHome", "/"]]
+};
+
+/**
+ * @param {string} siteId
+ * @param {{ url?: string, reason?: string }} [opts] url: a link that was stopped before it opened
+ */
+function showBlockedOverlay(siteId, { url, reason } = {}) {
+  const label = getSiteConfig(siteId)?.label || "";
+  const [title, body] =
+    reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")]
+      : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])]
+        : [t("blockTitle", [label]), t(siteId === "tiktok" ? "blockBodyTikTok" : "blockBody")];
   showBlockOverlay({
-    label,
-    note: siteId === "tiktok" ? "TikTok's search and profiles still work." : undefined,
+    title,
+    body,
+    lock: settings.lock,
+    links: (INSTEAD[siteId] || []).map(([key, path]) => ({ text: t(key), href: path })),
     onBack: () => {
-      if (interceptedUrl) {
+      if (url) {
         clearBlockOverlay();
         return;
       }
-      const home = getSiteConfig(siteId)?.home || `${location.origin}/`;
+      if (reason === "next_video" && history.length > 1) {
+        history.back();
+        return;
+      }
+      const home = `${location.origin}/`;
       if (home !== location.href && isSafeRedirectTarget(siteId, home)) location.replace(home);
       else if (history.length > 1) history.back();
       else location.replace("about:blank");
     },
     onAllowOnce: () => {
+      sendRuntimeMessage({ type: "ns.noteAllowed" });
       enableBypass(siteId);
-      if (interceptedUrl) location.assign(interceptedUrl);
+      if (url) location.assign(url);
     },
     onOptions: () => {
       sendRuntimeMessage({ type: "ns.openOptions" });
     }
   });
+}
+
+/** Look again when a pause, a ten-minute allowance or the set hours end. */
+function scheduleWake(siteId) {
+  const now = Date.now();
+  const bypassLeft = bypassManager.getRemainingMs(siteId);
+  const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(settings.schedule) || 0].filter((time) => time > now);
+  clearTimeout(wakeTimer);
+  wakeAt = times.length ? Math.min(...times) : Infinity;
+  if (wakeAt < Infinity) wakeTimer = setTimeout(applyAll, wakeAt - now + 50);
+}
+
+/** Leave short videos alone here for now. Ads keep their own switch. */
+function standDown(siteId, reason) {
+  effective = { enabled: false, __siteId: siteId, __reason: reason };
+  setRootFlags(effective);
+  setObserverActive(adsActive);
+  clearBlockOverlay();
+  unhidePage();
+  debugLog("standing_down", { siteId, reason });
 }
 
 async function applyAll() {
@@ -619,31 +668,29 @@ async function applyAll() {
     return;
   }
 
+  scheduleWake(siteId);
+  const paused = pausedUntil > Date.now();
+
   // Ads have their own switch, apart from the short-form ones.
-  adsActive = !!settings.enabled && !!settings.hideAds;
+  adsActive = !paused && !!settings.enabled && !!settings.hideAds;
   setAdBlocking(adsActive, siteId, (amount) => bumpBlocked(amount, siteId, true));
   if (adsActive) hideLabelledAds([document]);
 
-  // Check bypass first
-  if (bypassManager.isActive(siteId)) {
-    effective = { enabled: false, __siteId: siteId, __bypassed: true };
-    setRootFlags(effective);
-    setObserverActive(adsActive);
-    clearBlockOverlay();
-    unhidePage();
-    debugLog("bypassed", { siteId, remaining: bypassManager.getRemainingMs(siteId) });
-    return;
-  }
+  if (paused) return standDown(siteId, "paused");
+  if (bypassManager.isActive(siteId)) return standDown(siteId, "bypass");
+  if (!isWithinSchedule(settings.schedule)) return standDown(siteId, "schedule");
 
   const policy = getPolicyForUrl(siteId, location.href, location.pathname);
-  const channelKey = await getChannelKeyWithOptionalWait(settings, siteId);
+  if (policy.action !== "block") singleVideos.leave();
+  const channelKeys = await waitForChannelKeys(settings, siteId);
   if (token !== navToken) return;
 
   const siteEnabled = isSiteEnabled(settings, siteId);
   const baseSettings = { ...settings, enabled: settings.enabled && siteEnabled };
 
-  effective = resolveEffectiveSettings(baseSettings, channelKey);
+  effective = resolveEffectiveSettings(baseSettings, channelKeys);
   effective.__siteId = siteId;
+  effective.__hideVideos = effective.enabled && !!policy.hidesVideos;
   setRootFlags(effective);
 
   renameShortFormLabelsOnce(document, effective);
@@ -657,14 +704,27 @@ async function applyAll() {
 
   const decision = shouldBlockRoute(effective, policy, siteId, location.href);
 
-  if (decision.block) {
+  let single = "";
+  if (decision.block && policy.singleId && settings.singleVideos !== "off") {
+    single = await singleVideos.check(policy.singleId, settings.singleVideos);
+    if (token !== navToken) return;
+    if (single !== "open") {
+      hardHidePage();
+      setObserverActive(false);
+      countBlockedPage(siteId);
+      showBlockedOverlay(siteId, { reason: single });
+      return;
+    }
+  }
+
+  if (decision.block && single !== "open") {
     // Determine redirect target
     let redirectUrl = decision.redirectUrl;
 
     // If no conversion URL, fall back to site home
     if (!redirectUrl) {
-      const site = getSiteConfig(siteId);
-      redirectUrl = site?.home ? new URL(site.home, location.origin).href : `${location.origin}/`;
+      // Stay on the same address: some sites have one per country.
+      redirectUrl = `${location.origin}/`;
     }
 
     // No page to send people to (TikTok's home is the feed), so block in place.
@@ -705,7 +765,7 @@ async function applyAll() {
   clearBlockOverlay();
   unhidePage();
   hideShortFormLinksOnce(document, effective);
-  setObserverActive(adsActive || !!effective.hideLinks || !!NAV_LABEL_RULES[effective.__siteId]);
+  setObserverActive(adsActive || (!!effective.hideLinks && siteId in SITE_LINK_SELECTORS) || siteId in NAV_LABEL_RULES);
 
   debugLog("allowed", { siteId, reason: decision.reason, url: location.href });
 }
@@ -760,6 +820,7 @@ function disableBypass(siteId) {
 export async function start() {
   const siteId = getSiteId();
   if (siteId) {
+    singleVideos.startPage(location.hostname);
     const policy = getPolicyForUrl(siteId, location.href, location.pathname);
     if (policy.action === "block" && !bypassManager.isActive(siteId)) {
       hardHidePage();
@@ -768,6 +829,7 @@ export async function start() {
 
   try {
     settings = await getSettings();
+    pausedUntil = Number((await getLocal("pausedUntil"))?.pausedUntil) || 0;
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
@@ -779,7 +841,10 @@ export async function start() {
   await applyAll();
 
   hookSpaNavigation(scheduleRouteCheck);
-  watchUrlChanges(scheduleRouteCheck);
+  // Timers stand still while a computer sleeps.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() >= wakeAt) applyAll();
+  });
   setupClickInterception();
 
   // YouTube loads sidebar asynchronously - schedule delayed label checks
@@ -788,6 +853,10 @@ export async function start() {
   }
 
   addStorageChangeListener(async (changes, area) => {
+    if (area === "local" && changes?.pausedUntil) {
+      pausedUntil = Number(changes.pausedUntil.newValue) || 0;
+      scheduleRouteCheck();
+    }
     if (area !== "sync") return;
     const changedKeys = Object.keys(changes || {});
     if (!changedKeys.some((key) => SETTINGS_KEYS_THAT_AFFECT_CONTENT.has(key))) return;
@@ -802,43 +871,18 @@ export async function start() {
       if (!type) return;
 
       if (type === "ns.getChannelKey") {
-        sendResponse({ ok: true, channelKey: getCurrentChannelKey(getSiteId()) || null });
+        sendResponse({ ok: true, channelKeys: getChannelKeys(getSiteId()) });
         return;
       }
 
-      if (type === "ns.getEffective") {
-        if (!effective) await applyAll();
-        sendResponse({ ok: true, effective });
-        return;
-      }
-
-      if (type === "ns.reapply") {
-        await applyAll();
-        sendResponse({ ok: true });
-        return;
-      }
-
-      if (type === "ns.enableBypass") {
-        const duration = typeof msg.duration === "number" ? msg.duration : 10 * 60 * 1000;
-        enableBypass(getSiteId(), duration);
-        sendResponse({ ok: true });
+      if (type === "ns.getState") {
+        sendResponse({ ok: true, bypassMs: bypassManager.getRemainingMs(getSiteId()) });
         return;
       }
 
       if (type === "ns.disableBypass") {
         disableBypass(getSiteId());
         sendResponse({ ok: true });
-        return;
-      }
-
-      if (type === "ns.getBypassStatus") {
-        const siteId = getSiteId();
-        sendResponse({
-          ok: true,
-          active: bypassManager.isActive(siteId),
-          remainingMs: bypassManager.getRemainingMs(siteId)
-        });
-        return;
       }
     })();
 

@@ -3,86 +3,85 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="../ui/theme.css" />
   <link rel="stylesheet" href="stats.css" />
   <title>ShortStopper: Stats</title>
 </head>
 <body>
-  <main class="wrap">
-    <header class="head">
-      <div>
-        <div class="eyebrow">ShortStopper</div>
-        <h1>Stats</h1>
-        <div class="muted small">Short videos you were stopped from opening, and ads that were blocked.</div>
+  <header class="board">
+    <div class="wrap">
+      <h1 id="headline"></h1>
+      <div class="totals">
+        <div><b id="todayVideos"></b><span data-i18n="statsStoppedToday">stopped today</span></div>
+        <div><b id="weekVideos"></b><span id="weekText"></span></div>
+        <div><b id="streak"></b><span id="streakText"></span></div>
       </div>
-      <div class="head-actions">
-        <label class="muted small" for="days">Show</label>
-        <select id="days">
-          <option value="7">Last 7 days</option>
-          <option value="14" selected>Last 14 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="90">Last 90 days</option>
-        </select>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="lineCaption">
+        <table class="line">
+          <caption id="lineCaption" data-i18n="statsLine">Short videos stopped, last nine days</caption>
+          <thead><tr id="lineHead"></tr></thead>
+          <tbody id="lineRows"></tbody>
+        </table>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section class="grid stats-grid" aria-label="Totals">
-      <div class="card stat">
-        <div class="k">Today</div>
-        <dl class="pair">
-          <div><dt>Short videos</dt><dd id="todayVideos">0</dd></div>
-          <div><dt>Ads</dt><dd id="todayAds">0</dd></div>
-        </dl>
-      </div>
-      <div class="card stat">
-        <div class="k" id="rangeName">Last 14 days</div>
-        <dl class="pair">
-          <div><dt>Short videos</dt><dd id="rangeVideos">0</dd></div>
-          <div><dt>Ads</dt><dd id="rangeAds">0</dd></div>
-        </dl>
-      </div>
+  <main class="wrap">
+    <section class="time" id="timeCard">
+      <h2 id="timeSaved"></h2>
+      <p class="quiet"><span data-i18n="statsEstimate">This is an estimate for the last 30 days. It counts this many minutes for each short video or feed you didn't get into:</span>
+        <input id="minutes" type="number" min="1" max="60" inputmode="numeric" aria-label="Minutes" data-i18n-label="statsMinutes" /></p>
     </section>
 
-    <section class="card chart-card">
-      <div class="row">
-        <h2>Per day</h2>
-        <div class="legend small" aria-hidden="true">
-          <span><i class="key videos"></i>Short videos</span>
-          <span><i class="key ads"></i>Ads</span>
+    <section>
+      <div class="head">
+        <h2 data-i18n="statsPerDay">Per day</h2>
+        <div class="legend" aria-hidden="true">
+          <span><i class="key videos"></i><span data-i18n="shortVideos">Short videos</span></span>
+          <span><i class="key ads"></i><span data-i18n="optAds">Ads</span></span>
         </div>
+        <select id="days" aria-label="Period" data-i18n-label="statsPeriod">
+          <option value="14" data-i18n="days14">Last 14 days</option>
+          <option value="30" data-i18n="days30" selected>Last 30 days</option>
+          <option value="90" data-i18n="days90">Last 90 days</option>
+        </select>
       </div>
       <div class="chart-wrap">
-        <div class="axis small" aria-hidden="true"><span id="axisTop"></span><span id="axisMid"></span><span>0</span></div>
-        <div class="chart" id="chart" role="img" aria-label="Short videos and ads blocked per day. The daily numbers are listed below."></div>
-        <div class="tip small" id="tip" hidden></div>
-        <div class="chart-empty muted" id="chartEmpty">Nothing blocked in this time yet.</div>
+        <div class="axis" aria-hidden="true"><span id="axisTop"></span><span id="axisMid"></span><span>0</span></div>
+        <div class="chart" id="chart" role="img" aria-label="Short videos and ads per day. The numbers are in the table below." data-i18n-label="statsChart"></div>
+        <div class="tip" id="tip" hidden></div>
+        <div class="chart-empty quiet" id="chartEmpty" data-i18n="statsEmpty">Nothing stopped yet. This fills in as you browse.</div>
       </div>
-      <div class="dates small" aria-hidden="true"><span id="dateFirst"></span><span id="dateLast"></span></div>
-      <p class="muted small" id="oldCountNote" hidden></p>
+      <div class="dates" aria-hidden="true"><span id="dateFirst"></span><span id="dateLast"></span></div>
+      <p class="quiet" id="oldCountNote" hidden></p>
       <details>
-        <summary>Daily numbers</summary>
+        <summary data-i18n="statsNumbers">Daily numbers</summary>
         <table>
-          <thead><tr><th>Day</th><th class="num">Short videos</th><th class="num">Ads</th></tr></thead>
+          <thead><tr><th data-i18n="statsDay">Day</th><th class="num" data-i18n="shortVideos">Short videos</th><th class="num" data-i18n="optAds">Ads</th></tr></thead>
           <tbody id="dayRows"></tbody>
         </table>
       </details>
     </section>
 
-    <section class="card">
-      <h2>By site</h2>
+    <section>
+      <h2 data-i18n="statsBySite">By site</h2>
       <table>
-        <thead><tr><th>Site</th><th class="num">Short videos</th><th class="num">Ads</th></tr></thead>
+        <thead><tr><th data-i18n="statsSite">Site</th><th class="num" data-i18n="shortVideos">Short videos</th><th class="num" data-i18n="optAds">Ads</th></tr></thead>
         <tbody id="siteRows"></tbody>
       </table>
     </section>
 
-    <details class="card">
-      <summary>How this is counted</summary>
-      <p class="muted small">A short video or feed counts once when you open it and ShortStopper stops it. Opening the same one again within a moment, or reloading its page, adds nothing. Shelves and links that are only hidden from a page are not counted.</p>
-      <p class="muted small">An ad counts once in a tab, also when the page redraws, scrolls or reloads. A YouTube video ad counts each time one plays.</p>
-      <p class="muted small">These numbers stay on this device for up to 90 days.</p>
-    </details>
+    <section>
+      <details>
+        <summary data-i18n="statsHow">How this is counted</summary>
+        <p class="quiet" data-i18n="statsHow1">A short video or feed counts once when you open it and ShortStopper stops it. Links, rows and posts that are only hidden don't count.</p>
+        <p class="quiet" data-i18n="statsHow2">An ad counts once in a tab. A YouTube video ad counts each time one plays.</p>
+        <p class="quiet" data-i18n="statsHow3">A day without a break is one on which you didn't pause, switch ShortStopper off or allow a feed for 10 minutes.</p>
+      </details>
+      <button class="btn" id="resetToday" type="button" data-i18n="statsReset">Reset today's counts</button>
+      <span id="status" role="status"></span>
+    </section>
   </main>
-
   <script type="module" src="stats.js"></script>
 </body>
 </html>

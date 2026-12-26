@@ -8,8 +8,15 @@
 </head>
 <body>
   <script type="module">
-    import { showBlockOverlay } from "../ui/overlay.js";
-    showBlockOverlay({ label: "Instagram Reels", onBack() {}, onAllowOnce() {}, onOptions() {} });
+    const texts = await (await fetch("../_locales/en/messages.json")).json();
+    window.chrome = { i18n: { getUILanguage: () => "en", getMessage: (key, values = []) => (texts[key]?.message || "").replace(/\$(\d)/g, (_, n) => [].concat(values)[n - 1] ?? "") } };
+    const { showBlockOverlay } = await import("../ui/overlay.js");
+    showBlockOverlay({
+      title: "TikTok blocked",
+      body: texts.blockBodyTikTok.message,
+      links: [{ text: "Search", href: "#" }, { text: "Messages", href: "#" }],
+      lock: "off", onBack() {}, onAllowOnce() {}, onOptions() {}
+    });
     document.activeElement?.blur();
   </script>
 </body>

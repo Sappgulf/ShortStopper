@@ -149,6 +149,18 @@
 }
 
 /* ============================================================================
+   REDDIT, X, LINKEDIN, THREADS - video posts in an ordinary feed
+   The script sets this mark on feeds only, so a post opened on its own is whole.
+   ============================================================================ */
+
+:root[data-ns-hide-videos="true"][data-ns-site="reddit"] shreddit-post[post-type="video"],
+:root[data-ns-hide-videos="true"][data-ns-site="x"] article:has(video, [data-testid="videoPlayer"]),
+:root[data-ns-hide-videos="true"][data-ns-site="linkedin"] :is([data-id^="urn:li:activity"], [data-urn^="urn:li:activity"], [data-activity-urn], .feed-shared-update-v2):has(video),
+:root[data-ns-hide-videos="true"][data-ns-site="threads"] div[data-pressable-container="true"]:has(video) {
+  display: none !important;
+}
+
+/* ============================================================================
    ADS - only parts the site itself marks as ads. Its own switch turns these on.
    ============================================================================ */
 

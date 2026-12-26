@@ -1,116 +1,330 @@
-import { chromium } from 'playwright';
-import { fileURLToPath } from 'node:url';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import assert from 'node:assert/strict';
-// Discarded browser profile; all six supported origins are fulfilled with local fixture HTML.
+// Runs the unpacked extension in a clean Chromium profile. Every supported site
+// is answered with a local page, so no login and no network is needed.
+//   node scripts/test-extension-browser.mjs [extension folder]
+// SHORTSTOPPER_CAPTURE_DIR=folder also saves pictures of each page.
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+
 const extension = process.argv[2] || fileURLToPath(new URL("../", import.meta.url));
-const profile=await mkdtemp(join(tmpdir(),'shortstop-clean-browser-'));
+const captures = process.env.SHORTSTOPPER_CAPTURE_DIR;
+const profile = await mkdtemp(join(tmpdir(), "shortstopper-test-"));
+const HOSTS = /^https:\/\/([a-z]+\.)?(youtube|instagram|facebook|tiktok|snapchat|pinterest|reddit|x|linkedin|threads)\.com\//;
+
+const shell = (body) => `<!DOCTYPE html><title>Local test page</title><main><h1>Normal site content</h1>${body}</main>`;
+function pageFor(url) {
+  const { hostname, pathname } = new URL(url);
+  if (hostname.endsWith("youtube.com")) {
+    const owner = pathname.startsWith("/shorts/friend") ? "@friend" : "@stranger";
+    const reel = pathname.startsWith("/shorts/") ? `<yt-reel-channel-bar-view-model><a href="/${owner}">${owner}</a></yt-reel-channel-bar-view-model>` : "";
+    const about = pathname.startsWith("/channel/") ? `<script type="application/json">{"metadata":{"channelMetadataRenderer":{"externalId":"UCabcdefghijklmnopqrstuv","vanityChannelUrl":"http://www.youtube.com/@Friend"}}}</script>` : "";
+    return shell(`<a class="yt-simple-endpoint" href="/@friend">A subscription in the sidebar</a>${reel}${about}<a href="/watch?v=abcdefghijk">Normal video</a><ytd-reel-shelf-renderer>Local Shorts shelf</ytd-reel-shelf-renderer>`);
+  }
+  if (hostname === "x.com") return shell('<article id="words">Words</article><article id="clip">Clip<video></video></article>');
+  if (hostname === "www.threads.com") return shell('<div data-pressable-container="true" id="words">Words</div><div data-pressable-container="true" id="clip">Clip<video></video></div>');
+  if (hostname === "www.linkedin.com") return shell('<div data-urn="urn:li:activity:1" id="words">Words</div><div data-urn="urn:li:activity:2" id="clip">Clip<video></video></div>');
+  if (hostname === "www.reddit.com") return shell('<shreddit-post post-type="text" id="words">Words</shreddit-post><shreddit-post post-type="video" id="clip">Clip</shreddit-post>');
+  return shell('<a href="/reels/" id="reels">Reels</a> <a href="/reel/ONE/" id="sent">A reel a friend sent</a>');
+}
+
 let browser;
 try {
-  browser=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
-  const worker=browser.serviceWorkers()[0] ?? await browser.waitForEvent('serviceworker',{timeout:12000});
-  const extensionOrigin = `chrome-extension://${new URL(worker.url()).host}`;
-  const errors=[];
-  browser.on('page',p=>p.on('pageerror',e=>errors.push(String(e))));
-  await browser.route(/^https:\/\/(www\.)?(youtube\.com|instagram\.com|facebook\.com|tiktok\.com|snapchat\.com|pinterest\.com)\//,route=>route.fulfill({status:200,headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'self'; style-src 'self'; script-src 'self'"},body:'<!DOCTYPE html><title>Local test fixture</title><main><h1>Normal site content</h1><a href="/watch?v=abcdefghijk">Normal video</a><ytd-reel-shelf-renderer>Local Shorts shelf</ytd-reel-shelf-renderer><a href="/reels/" id="fixture-reels">Local Reels link</a></main>'}));
-  const popup=await browser.newPage();
-  await popup.goto(extensionOrigin+'/adapters/chrome/popup/popup.html');
-  await popup.locator('#enabled:checked').waitFor({state:'attached'});
-  await popup.getByText("Blocking on 6 of 6 sites", {exact:true}).waitFor();
-  assert.equal(await popup.getByText("Allowlist mode (YouTube only)", {exact:true}).isVisible(), false);
-  await popup.getByText("Advanced blocking", {exact:true}).press("Enter");
-  assert.equal(await popup.getByText("Allowlist mode (YouTube only)", {exact:true}).isVisible(), true);
-  await popup.getByText("Advanced blocking", {exact:true}).press("Enter");
-  await popup.locator("#blockPinterestWatch").uncheck();
-  await popup.getByText("Blocking on 5 of 6 sites", {exact:true}).waitFor();
-  await popup.locator("#blockPinterestWatch").check();
-  await popup.getByText("Blocking on 6 of 6 sites", {exact:true}).waitFor();
-  if (process.env.SHORTSTOPPER_POPUP_CAPTURE) {
-    await popup.setViewportSize({width:360,height:600});
-    await popup.locator("body").screenshot({path:process.env.SHORTSTOPPER_POPUP_CAPTURE});
-  }
+  browser = await chromium.launchPersistentContext(profile, {
+    channel: "chromium",
+    headless: true,
+    deviceScaleFactor: captures ? 2 : 1,
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
+  });
+  const errors = [];
+  const watch = (page) => page.on("pageerror", (e) => errors.push(`${page.url()}: ${e}`));
+  browser.pages().forEach(watch);
+  browser.on("page", watch);
+  await browser.route(HOSTS, (route) => route.fulfill({
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
+    body: pageFor(route.request().url())
+  }));
 
-  const options=await browser.newPage();
-  await options.goto(extensionOrigin+'/adapters/chrome/options/options.html');
-  await options.locator('#enabled:checked').waitFor({state:'attached'});
-  assert.deepEqual(await worker.evaluate(()=>chrome.permissions.getAll().then(p=>p.permissions)),['storage']);
-  const p=await browser.newPage();
+  const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 12000 });
+  const own = `chrome-extension://${new URL(worker.url()).host}/adapters/chrome`;
+  const set = (values) => worker.evaluate((v) => chrome.storage.sync.set(v), values);
+  const setLocal = (values) => worker.evaluate((v) => chrome.storage.local.set(v), values);
+  const getSync = () => worker.evaluate(() => chrome.storage.sync.get(null));
+  const getLocal = () => worker.evaluate(() => chrome.storage.local.get(null));
+  const shot = async (page, name) => captures && page.screenshot({ path: join(captures, `${name}.png`), fullPage: true });
+
+  // First run
+  let welcome = browser.pages().find((p) => p.url().includes("welcome"));
+  welcome ??= await browser.waitForEvent("page", { predicate: (p) => p.url().includes("welcome"), timeout: 8000 });
+  await welcome.locator("#blockTikTok:checked").waitFor({ state: "attached" });
+  assert.equal(await welcome.locator("#hideAds").isChecked(), false, "ads start off");
+  assert.equal(await welcome.locator("#blockXVideos").isChecked(), false, "extra sites start off");
+  assert.deepEqual(await worker.evaluate(() => chrome.permissions.getAll().then((p) => p.permissions)), ["storage"]);
+  console.log("first run: page opens, extras off, storage is the only permission");
+
+  const p = await browser.newPage();
   p.setDefaultTimeout(7000);
-  p.on('console',m=>{if(m.type()==='error' && /Denying load|violate.*style-src/i.test(m.text()))errors.push(m.text());});
-  const checks=[['youtube.com','/results?search_query=music','/shorts/abcdefghijk','/watch?v=abcdefghijk'],['instagram.com','/examplesuser/','/reels/','/'],['facebook.com','/groups/example','/reel/1234','/'],['snapchat.com','/add/example','/spotlight/abc','/'],['pinterest.com','/pin/1234/','/watch/','/']];
-  for(const [host,normal,blocked,target] of checks) {
-    const origin='https://www.'+host;
-    await p.goto(origin+normal);
-    await p.locator('html[data-ns-enabled="true"]').waitFor({state:'attached'});
-    await p.getByRole('heading',{name:'Normal site content'}).waitFor();
-    assert.equal(p.url(),origin+normal,host+' redirected normal route');
-    await p.goto(origin+blocked,{waitUntil:'commit'}).catch(e=>{if(!/ERR_ABORTED/.test(e.message))throw e;});
-    await p.waitForURL(origin+target);
-    await p.getByRole('heading',{name:'Normal site content'}).waitFor();
-    console.log(host,'normal + blocked route passed');
+  p.on("console", (m) => { if (m.type() === "error" && /Denying load|violate.*style-src/i.test(m.text())) errors.push(m.text()); });
+  const content = p.getByRole("heading", { name: "Normal site content" });
+  const cover = p.locator("#ns-block-overlay");
+  const go = (url) => p.goto(url, { waitUntil: "commit" }).catch((e) => { if (!/ERR_ABORTED|interrupted/.test(e.message)) throw e; });
+  const ready = (on = true) => p.locator(`html[data-ns-enabled="${on}"]`).waitFor({ state: "attached" });
+  // The page is allowed to change its own address, which is what sites do.
+  const spa = (path) => p.evaluate((to) => history.pushState({}, "", to), path);
+
+  // Blocked pages and pages that stay
+  for (const [origin, normal, blocked, target] of [
+    ["https://www.youtube.com", "/results?search_query=music", "/shorts/abcdefghijk", "/watch?v=abcdefghijk"],
+    ["https://www.instagram.com", "/someone/", "/reels/", "/"],
+    ["https://www.facebook.com", "/groups/example", "/reel/1234", "/"],
+    ["https://www.snapchat.com", "/add/example", "/spotlight/abc", "/"],
+    ["https://www.pinterest.com", "/pin/1234/", "/watch/", "/"],
+    ["https://uk.pinterest.com", "/pin/1234/", "/watch/", "/"]
+  ]) {
+    await go(origin + normal);
+    await ready();
+    await content.waitFor();
+    assert.equal(p.url(), origin + normal);
+    await go(origin + blocked);
+    await p.waitForURL(origin + target);
+    await content.waitFor();
   }
-  // TikTok's home page is the feed, so blocked pages are covered in place.
-  await p.goto('https://www.tiktok.com/@example');
-  await p.locator('html[data-ns-enabled="true"]').waitFor({state:'attached'});
-  assert.equal(await p.getByRole('heading',{name:'Normal site content'}).isVisible(),true);
-  for(const path of ['/','/foryou','/@example/video/1234']) {
-    await p.goto('https://www.tiktok.com'+path);
-    await p.locator('#ns-block-overlay').waitFor({state:'visible'});
-    assert.equal(await p.getByRole('heading',{name:'Normal site content'}).isVisible(),false);
-    assert.equal(p.url(),'https://www.tiktok.com'+path);
+  console.log("feeds blocked, ordinary pages open, country addresses covered");
+
+  for (const path of ["/@example", "/messages", "/upload", "/legal/privacy-policy"]) {
+    await go(`https://www.tiktok.com${path}`);
+    await ready();
+    assert(await content.isVisible(), `TikTok ${path} should stay open`);
   }
-  await p.getByRole('button',{name:'Allow once (10 min)'}).click();
-  await p.getByRole('heading',{name:'Normal site content'}).waitFor();
-  console.log('tiktok.com profile open, feed and videos covered, allow once works');
-  // One site's switch must not change another site.
-  await worker.evaluate(()=>chrome.storage.sync.set({blockFacebookReels:false}));
-  await p.goto('https://www.facebook.com/reel/1234');
-  await p.locator('html[data-ns-enabled="false"]').waitFor({state:'attached'});
-  assert.equal(p.url(),'https://www.facebook.com/reel/1234');
-  await worker.evaluate(()=>chrome.storage.sync.set({blockFacebookReels:true}));
-  const kept=await worker.evaluate(()=>chrome.storage.local.get(null));
-  assert.deepEqual(Object.keys(kept).sort(),['blockedDate','blockedTotal','stats']);
-  for(const day of Object.values(kept.stats.days)) for(const key of Object.keys(day.channels)) assert.match(key,/^site:[a-z]+$/);
-  assert.ok(kept.blockedTotal>0);
-  console.log('per-site switches are separate, and only per-site counts are kept');
-  const yt='https://www.youtube.com';
-  await p.goto(yt+'/watch?v=abcdefghijk');
-  await p.locator('html[data-ns-enabled="true"]').waitFor({state:'attached'});
-  assert.equal(await p.getByText('Local Shorts shelf').isVisible(),false);
-  await options.locator('label:has(#enabled)').click();
-  await p.locator('html[data-ns-enabled="false"]').waitFor({state:'attached'});
-  assert.equal(await p.getByText('Local Shorts shelf').isVisible(),true);
-  await p.goto(yt+'/shorts/abcdefghijk');
-  await p.locator('html[data-ns-enabled="false"]').waitFor({state:'attached'});
-  assert.equal(p.url(),yt+'/shorts/abcdefghijk');
-  console.log('master toggle revealed the shelf and allowed the Shorts route');
-  await options.locator('label:has(#enabled)').click();
-  await worker.evaluate(async()=>{await chrome.storage.sync.set({hideLinks:false,hideSidebarEntry:false});});
-  await p.goto('https://www.instagram.com/example');
-  await p.locator('html[data-ns-enabled="true"]').waitFor({state:'attached'});
-  await p.locator('#fixture-reels').click();
-  const overlay=p.locator('#ns-block-overlay');
-  await overlay.waitFor({state:'visible'});
-  assert.equal(await overlay.evaluate(el=>getComputedStyle(el).position),'fixed');
-  await overlay.getByRole('button',{name:'Allow once (10 min)'}).click();
-  await p.waitForURL('https://www.instagram.com/reels/');
-  await overlay.waitFor({state:'detached'});
+  for (const path of ["/", "/foryou", "/following", "/@example/video/1234"]) {
+    await go(`https://www.tiktok.com${path}`);
+    await cover.waitFor();
+    assert.equal(await content.isVisible(), false, `TikTok ${path} should be covered`);
+  }
+  await shot(p, "blocked");
+  await cover.getByRole("button", { name: "Allow for 10 minutes" }).click();
+  await content.waitFor();
+  console.log("TikTok: feeds covered, messages and upload open, allowing works");
+
+  // A site that changes its address without loading a page
+  await go("https://www.instagram.com/someone/");
+  await ready();
+  const spaStart = Date.now();
+  await spa("/reels/");
+  await p.waitForURL("https://www.instagram.com/");
+  assert(Date.now() - spaStart < 2000, "address changes should be noticed at once");
+  console.log("address changes inside a page are noticed");
+
+  // One video, not the next
+  await set({ singleVideos: "limit", singleLimit: 1 });
+  await go("https://www.instagram.com/reel/ONE/");
+  await ready();
+  await content.waitFor();
   await p.reload();
-  await p.getByRole('heading',{name:'Normal site content'}).waitFor();
-  assert.equal(p.url(),'https://www.instagram.com/reels/');
-  console.log('strict site CSP: fully styled overlay and allow-once control passed');
-  const stats=await browser.newPage();
-  await stats.goto(extensionOrigin+'/adapters/chrome/stats/stats.html');
-  await stats.getByRole('cell',{name:'YouTube Shorts'}).waitFor();
-  if (process.env.SHORTSTOPPER_CAPTURE_DIR) {
-    const dir=process.env.SHORTSTOPPER_CAPTURE_DIR;
-    for(const [name,pg] of [['options',options],['stats',stats]]) {
-      await pg.setViewportSize({width:1280,height:800});
-      await pg.screenshot({path:join(dir,name+'.png')});
+  await ready();
+  assert(await content.isVisible(), "reloading the same video takes no second one");
+  await spa("/reel/TWO/");
+  await cover.getByRole("heading", { name: "That was the one video" }).waitFor();
+  await go("https://www.instagram.com/someone/");
+  await ready();
+  await go("https://www.instagram.com/reel/THREE/");
+  await cover.getByRole("heading", { name: "No videos left today" }).waitFor();
+  assert.equal((await getLocal()).singles.used, 1);
+  await set({ singleVideos: "off" });
+  console.log("single videos: one opens, the next is stopped, the daily limit holds");
+
+  // YouTube channels, under either of their names
+  await set({ channelWhitelist: ["@friend"] });
+  await go("https://www.youtube.com/shorts/friend00001");
+  await ready(false);
+  await content.waitFor();
+  assert.equal(p.url(), "https://www.youtube.com/shorts/friend00001");
+  await go("https://www.youtube.com/shorts/stranger001");
+  await p.waitForURL("**/watch?v=stranger001");
+  await go("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv");
+  await ready(false);
+  await set({ channelWhitelist: [] });
+  console.log("allowed channels: their Shorts open, others don't, handle and ID both match");
+
+  // Pause and hours end by themselves, on a page that is already open
+  await go("https://www.youtube.com/watch?v=abcdefghijk");
+  await ready();
+  const shelf = p.getByText("Local Shorts shelf");
+  assert.equal(await shelf.isVisible(), false);
+  await setLocal({ pausedUntil: Date.now() + 2500 });
+  await ready(false);
+  assert(await shelf.isVisible());
+  await ready(true);
+  assert.equal(await shelf.isVisible(), false);
+  const otherDay = (new Date().getDay() + 3) % 7;
+  await set({ schedule: { on: true, days: [otherDay], from: "09:00", to: "17:00" } });
+  await ready(false);
+  await set({ schedule: { on: false, days: [1], from: "09:00", to: "17:00" } });
+  await ready(true);
+  console.log("pause ends by itself, blocking hours are followed");
+
+  // Videos in ordinary feeds
+  await set({ blockXVideos: true, blockThreadsVideos: true, blockLinkedInVideos: true, blockRedditVideos: true });
+  for (const [feed, post] of [
+    ["https://x.com/home", "https://x.com/nasa/status/1"],
+    ["https://www.threads.com/", "https://www.threads.com/@nasa/post/abc"],
+    ["https://www.linkedin.com/feed/", "https://www.linkedin.com/feed/update/urn:li:activity:2/"],
+    ["https://www.reddit.com/r/videos/", "https://www.reddit.com/r/videos/comments/abc/title/"]
+  ]) {
+    await go(feed);
+    await p.locator('html[data-ns-hide-videos="true"]').waitFor({ state: "attached" });
+    assert.deepEqual([await p.locator("#words").isVisible(), await p.locator("#clip").isVisible()], [true, false], feed);
+    await go(post);
+    await p.locator('html[data-ns-hide-videos="false"]').waitFor({ state: "attached" });
+    assert(await p.locator("#clip").isVisible(), `${post} should show its video`);
+  }
+  console.log("ordinary feeds: video posts hidden, opened posts whole");
+
+  // Options
+  const options = await browser.newPage();
+  await options.setViewportSize({ width: 1180, height: 900 });
+  await options.goto(`${own}/options/options.html`);
+  await options.locator("#enabled:checked").waitFor({ state: "attached" });
+  await options.locator("#channelName").fill("https://www.youtube.com/@Some.Channel/videos");
+  await options.getByRole("button", { name: "Add channel" }).click();
+  await options.getByText("@some.channel", { exact: true }).waitFor();
+  const many = Array.from({ length: 500 }, (_, i) => `@a-rather-long-channel-name-${String(i).padStart(3, "0")}`);
+  await options.locator("#backup").fill(JSON.stringify({ channelWhitelist: many }));
+  await options.getByRole("button", { name: "Restore" }).click();
+  await options.getByText("Restored").waitFor();
+  assert.equal(await options.locator("#whitelistList li").count(), 500);
+  await options.reload();
+  await options.locator("#whitelistList li").nth(499).waitFor({ state: "attached" });
+  assert(Object.keys(await getSync()).includes("channelWhitelist_1"), "a long list is spread over several items");
+  await options.locator("#backup").fill(JSON.stringify({ channelWhitelist: ["@friend"] }));
+  await options.getByRole("button", { name: "Restore" }).click();
+  await options.waitForFunction(() => document.querySelectorAll("#whitelistList li").length === 1);
+  assert(!Object.keys(await getSync()).includes("channelWhitelist_1"), "left-over parts are removed");
+  await options.locator("#backup").fill("not a backup");
+  await options.getByRole("button", { name: "Restore" }).click();
+  await options.getByText("This isn't a ShortStopper backup", { exact: false }).waitFor();
+  console.log("options: adding a channel, 500 channels, restore and bad input");
+
+  // Focus lock
+  await options.getByLabel("Type a sentence").check();
+  await options.getByText("Saved", { exact: true }).waitFor();
+  await options.locator("#feedSites #blockTikTok").click();
+  await options.getByRole("dialog").getByRole("button", { name: "Keep blocking" }).click();
+  await options.getByText("Nothing changed").waitFor();
+  assert.equal((await getSync()).blockTikTok, true);
+  assert(await options.locator("#blockTikTok").isChecked());
+  await options.locator("#blockTikTok").click();
+  const typed = options.getByRole("dialog").getByRole("textbox");
+  await typed.fill("I choose to stop blocking for no");
+  assert(await options.getByRole("button", { name: "Go on" }).isDisabled());
+  await typed.fill("i choose to stop blocking for now.");
+  await options.getByRole("button", { name: "Go on" }).click();
+  await options.getByText("Saved", { exact: true }).waitFor();
+  assert.equal((await getSync()).blockTikTok, false);
+  await options.locator("#blockTikTok").click(); // stricter: no question
+  assert.equal(await options.getByRole("dialog").count(), 0);
+  for (let i = 0; i < 50 && !(await getSync()).blockTikTok; i++) await new Promise((r) => setTimeout(r, 40));
+  assert.equal((await getSync()).blockTikTok, true);
+  // The same hurdle on the block screen, in a fresh tab without an allowance
+  const locked = await browser.newPage();
+  await locked.goto("https://www.tiktok.com/foryou");
+  const lockedCover = locked.locator("#ns-block-overlay");
+  await lockedCover.getByRole("button", { name: "Allow for 10 minutes" }).click();
+  await lockedCover.getByRole("textbox").fill("I choose to stop blocking for now");
+  await shot(locked, "blocked-lock");
+  await lockedCover.getByRole("button", { name: "Allow for 10 minutes" }).click();
+  await locked.getByRole("heading", { name: "Normal site content" }).waitFor();
+  await locked.close();
+  await set({ lock: "off" });
+  console.log("focus lock: asks when loosening, never when tightening");
+
+  // Popup
+  const popup = await browser.newPage();
+  await popup.setViewportSize({ width: 348, height: 600 });
+  await popup.goto(`${own}/popup/popup.html`);
+  await popup.getByText("Blocking on 10 sites").waitFor();
+  await popup.locator("#blockPinterestWatch").click();
+  await popup.getByText("Blocking on 9 sites").waitFor();
+  await popup.locator("#blockPinterestWatch").click();
+  await popup.getByRole("button", { name: "1 hour" }).click();
+  await popup.getByText(/^Paused\. Back on in (1 h 0 min|59:\d\d)\.$/).waitFor();
+  await p.goto("https://www.instagram.com/reels/");
+  await ready(false);
+  assert.equal(p.url(), "https://www.instagram.com/reels/");
+  await popup.getByRole("button", { name: "Start blocking again" }).click();
+  await p.waitForURL("https://www.instagram.com/");
+  await popup.getByText("Blocking on 10 sites").waitFor();
+  assert(await popup.evaluate(() => document.documentElement.scrollHeight) <= 600, "the popup must fit Chrome's 600 pixels");
+  console.log("popup: switches, pause and resume");
+
+  // Opened over a YouTube video. A page in a tab can't be over another one, so
+  // it is told which tab is open. Everything after that is the real thing.
+  await p.goto("https://www.youtube.com/shorts/friend00001");
+  await ready(false);
+  const over = await browser.newPage();
+  await over.setViewportSize({ width: 348, height: 600 });
+  await over.addInitScript(() => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    chrome.tabs.query = async () => (await query({})).filter((tab) => tab.url?.includes("youtube.com/"));
+  });
+  await over.goto(`${own}/popup/popup.html`);
+  await over.getByText("Allow Shorts from @friend").waitFor();
+  assert(await over.locator("#here #blockYouTubeShorts").isChecked());
+  assert(await over.locator("#channelAllowed").isChecked());
+  await over.locator("#channelAllowed").click();
+  await p.waitForURL("**/watch?v=friend00001");
+  assert.deepEqual((await getSync()).channelWhitelist, []);
+  assert(await over.evaluate(() => document.documentElement.scrollHeight) <= 600, "the popup must fit with the page's own part too");
+  console.log("popup over YouTube: site and channel switches");
+
+  // Counts and what is kept
+  const kept = await getLocal();
+  assert.deepEqual(Object.keys(kept).sort(), ["blockedDate", "blockedTotal", "pausedUntil", "singles", "stats"]);
+  assert.deepEqual(Object.keys(kept.singles).sort(), ["date", "used"]);
+  assert(kept.blockedTotal > 0);
+  const today = kept.stats.days[kept.blockedDate];
+  for (const key of Object.keys(today.channels)) assert.match(key, /^site:[a-z]+$/);
+  assert(today.allowed >= 3, "breaks are noted");
+  console.log("only per-site counts are kept");
+
+  const stats = await browser.newPage();
+  await stats.setViewportSize({ width: 1180, height: 900 });
+  await stats.goto(`${own}/stats/stats.html`);
+  await stats.getByRole("rowheader", { name: "Instagram" }).waitFor();
+
+  if (captures) {
+    const names = { feed: ["youtube", "instagram", "tiktok", "facebook"], ads: ["youtube", "instagram", "facebook"] };
+    await worker.evaluate(async ({ names }) => {
+      const key = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+      const days = {};
+      for (let n = 0; n < 60; n++) {
+        const base = 6 + n * 0.25 + 5 * Math.abs(Math.sin(n * 1.7));
+        const channels = Object.fromEntries(names.feed.map((s, i) => [`site:${s}`, Math.round(base / (i + 1.6))]));
+        days[key(n)] = { total: Object.values(channels).reduce((a, b) => a + b), channels, ads: Object.fromEntries(names.ads.map((s, i) => [`site:${s}`, Math.round(base / (i + 2))])) };
+      }
+      days[key(12)].allowed = 1;
+      await chrome.storage.local.set({ blockedDate: key(0), blockedTotal: days[key(0)].total, stats: { days, since: key(59), oldCountUntil: "" } });
+      await chrome.storage.sync.set({ hideAds: true, blockLinkedInVideos: false, blockRedditVideos: false, blockThreadsVideos: false, blockXVideos: false, channelWhitelist: ["@veritasium", "@nasa"] });
+    }, { names });
+    await p.goto("https://www.youtube.com/shorts/friend00001").catch(() => {});
+    await worker.evaluate(() => chrome.storage.sync.set({ channelWhitelist: ["@friend"] }));
+    await p.goto("https://www.youtube.com/shorts/friend00001");
+    await ready(false);
+    for (const scheme of ["light", "dark"]) {
+      for (const [name, page] of [["popup", popup], ["popup-here", over], ["options", options], ["stats", stats], ["welcome", welcome]]) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.reload();
+        await page.waitForTimeout(400);
+        await shot(page, `${name}-${scheme}`);
+      }
     }
   }
-  assert.equal(errors.length,0,errors.join('\n'));
-  console.log('Fresh browser install, popup, options and all controls verified');
-} finally {await browser?.close();await rm(profile,{recursive:true,force:true});}
+  assert.deepEqual(errors, []);
+  console.log("browser test: ok");
+} finally {
+  await browser?.close();
+  await rm(profile, { recursive: true, force: true });
+}

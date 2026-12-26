@@ -3,122 +3,137 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="../ui/theme.css" />
   <link rel="stylesheet" href="options.css" />
   <title>ShortStopper: Options</title>
 </head>
 <body>
-  <main class="wrap">
-    <header class="head">
-      <div>
-        <div class="eyebrow">ShortStopper</div>
-        <h1>Options</h1>
-        <p class="intro muted">
-          Choose where ShortStopper works, how strict it is and whether it blocks ads. Allowlist mode blocks Shorts everywhere except
-          channels you add (YouTube only). A mode set for one channel wins on that channel's pages.
-        </p>
-      </div>
-      <a class="btn btn-ghost" href="#" id="openStats">Open stats</a>
-    </header>
-
-    <section class="status-strip" aria-label="Status">
-      <div class="status-card" id="statusEnabledCard">
-        <div class="status-label">Extension</div>
-        <div class="status-value" id="statusEnabled">—</div>
-      </div>
-      <div class="status-card" id="statusSitesCard">
-        <div class="status-label">Sites blocked</div>
-        <div class="status-value" id="statusSites">—</div>
-      </div>
-      <div class="status-card" id="statusAdsCard">
-        <div class="status-label">Ads</div>
-        <div class="status-value" id="statusAds">—</div>
-      </div>
-    </section>
-
-    <div class="layout">
-      <section class="panel panel-sites" aria-label="Short videos and ads">
-        <div class="rowhead">
-          <h2>Short videos</h2>
-          <div class="muted small">Pick the sites to block them on.</div>
-        </div>
-        <label class="row row-toggle"><span>YouTube Shorts</span><input id="blockYouTubeShorts" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Instagram Reels</span><input id="blockInstagramReels" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Facebook Reels</span><input id="blockFacebookReels" type="checkbox" /></label>
-        <label class="row row-toggle"><span>TikTok</span><input id="blockTikTok" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Snapchat Spotlight</span><input id="blockSnapchatSpotlight" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Pinterest Watch</span><input id="blockPinterestWatch" type="checkbox" /></label>
-
-        <div class="section-divider" role="presentation"></div>
-        <div class="section-label">Ads</div>
-        <label class="row row-toggle"><span>Block ads</span><input id="hideAds" type="checkbox" /></label>
-        <p class="helper muted small">Hides posts and banners the site marks as ads, and runs through YouTube video ads at high speed, muted. Creators' own posts, merch and paid partnerships stay. Works on every site above except Snapchat. A site may ask you to turn off ad blocking. If it does, you can switch this off here.</p>
-      </section>
-
-      <section class="panel panel-settings" aria-label="Global settings">
-        <div class="section-label">Blocking behavior</div>
-        <label class="row row-toggle"><span>ShortStopper on</span><input id="enabled" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Redirect blocked pages</span><input id="redirectShorts" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Allowlist mode (YouTube only)</span><input id="whitelistMode" type="checkbox" /></label>
-
-        <div class="section-divider" role="presentation"></div>
-        <div class="section-label">What to hide</div>
-        <label class="row row-toggle"><span>Hide short-form shelves (YouTube)</span><input id="hideShelves" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Hide short-form links</span><input id="hideLinks" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Hide short-form nav entries</span><input id="hideSidebarEntry" type="checkbox" /></label>
-        <label class="row row-toggle"><span>Hide channel Shorts tab (YouTube)</span><input id="hideChannelShortsTab" type="checkbox" /></label>
-        <p class="helper muted small">These remove shortcuts and shelves without blocking direct links. If you keep a nav entry visible, ShortStopper relabels it “Slop”.</p>
-
-        <div class="note muted" id="status" role="status" aria-live="polite"></div>
-      </section>
-
-      <section class="panel panel-allowlist" aria-label="Allowlist">
-        <div class="rowhead">
-          <h2>Allowlist</h2>
-          <button class="btn" id="clearWhitelist" type="button">Clear</button>
-        </div>
-        <div class="muted small">YouTube channels whose Shorts stay open in allowlist mode. Add one from the popup while you are on its page.</div>
-        <ul id="whitelistList" class="list"></ul>
-      </section>
-
-      <section class="panel panel-overrides" aria-label="Channel overrides">
-        <div class="rowhead">
-          <h2>Per-channel modes</h2>
-          <button class="btn" id="clearOverrides" type="button">Clear</button>
-        </div>
-        <div class="muted small">What happens to Shorts on a channel's own pages.</div>
-        <table class="table">
-          <thead><tr><th>Channel</th><th>Mode</th><th></th></tr></thead>
-          <tbody id="overrideTable"></tbody>
-        </table>
-      </section>
-
-      <section class="panel panel-backup" aria-label="Import Export">
-        <h2>Backup</h2>
-        <div class="muted small">Copy these settings to keep them, or paste saved ones here and press Restore.</div>
-        <textarea id="backup" spellcheck="false"></textarea>
-        <div class="rowactions">
-          <button class="btn" id="copy" type="button">Copy</button>
-          <button class="btn" id="restore" type="button">Restore</button>
-          <button class="btn btn-ghost" id="resetDefaults" type="button">Reset to defaults</button>
-        </div>
-        <div class="note muted" id="backupStatus" role="status" aria-live="polite"></div>
-      </section>
-
-    <section class="panel panel-safety" aria-label="Safety and Privacy">
-      <h2>Safety &amp; Privacy</h2>
-      <p class="muted small">
-        Your settings, including channels you add, are kept in Chrome's own storage. If Chrome Sync is on, Chrome
-        copies them to your other browsers. Daily totals of short videos and ads per site stay on this device for up to 90 days.
-        ShortStopper has no servers and no analytics, and it doesn't keep the pages, videos or channels you visit.
-      </p>
-      <div class="rowactions">
-        <button class="btn btn-ghost" id="runSafetyCheck" type="button">Show what it can access</button>
-      </div>
-      <pre class="safety-report muted small" id="safetyReport" role="status" aria-live="polite"></pre>
-    </section>
+  <header class="board">
+    <div class="wrap top">
+      <h1>ShortStopper</h1>
+      <label class="row power"><span id="powerText"></span><input id="enabled" type="checkbox" aria-label="ShortStopper on" data-i18n-label="mainSwitch" /></label>
+      <button class="link" id="openStats" type="button" data-i18n="stats">Stats</button>
     </div>
-  </main>
+  </header>
 
+  <div class="wrap layout">
+    <nav aria-label="Sections" data-i18n-label="optSections">
+      <a href="#sites" data-i18n="popSites">Sites</a>
+      <a href="#singles" data-i18n="optSingles">Single videos</a>
+      <a href="#hours" data-i18n="optHours">Blocking hours</a>
+      <a href="#focus" data-i18n="optLock">Focus lock</a>
+      <a href="#ads" data-i18n="optAds">Ads</a>
+      <a href="#channels" data-i18n="optChannels">YouTube channels</a>
+      <a href="#hide" data-i18n="optHide">What to hide</a>
+      <a href="#backup-section" data-i18n="optBackup">Backup</a>
+      <a href="#privacy" data-i18n="optPrivacy">Privacy</a>
+    </nav>
+
+    <main>
+      <section id="sites">
+        <h2 data-i18n="popSites">Sites</h2>
+        <div class="cols">
+          <div>
+            <h3 data-i18n="optFeeds">Short video feeds</h3>
+            <p class="quiet" data-i18n="optFeedsHelp">Blocks the feed. Search, profiles and messages stay open.</p>
+            <div id="feedSites"></div>
+          </div>
+          <div>
+            <h3 data-i18n="optPosts">Videos in ordinary feeds</h3>
+            <p class="quiet" data-i18n="optPostsHelp">Hides posts with a video while you scroll. Opening one post still shows it.</p>
+            <div id="postSites"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="singles">
+        <h2 data-i18n="optSingles">Single videos</h2>
+        <p class="quiet" data-i18n="optSinglesHelp">A friend sends you a Reel or a TikTok. You can let that one video open and still stop at the next. YouTube Shorts always open in the regular player.</p>
+        <fieldset>
+          <legend class="sr" data-i18n="optSingles">Single videos</legend>
+          <label class="pick"><input type="radio" name="singleVideos" value="off" /><span data-i18n="singlesOff">Block them too</span></label>
+          <label class="pick"><input type="radio" name="singleVideos" value="limit" /><span data-i18n="singlesLimit">Allow a few a day</span></label>
+          <label class="pick"><input type="radio" name="singleVideos" value="any" /><span data-i18n="singlesAny">Allow every single video</span></label>
+        </fieldset>
+        <label class="field" id="limitField"><span data-i18n="singlesPerDay">Videos a day</span><input id="singleLimit" type="number" min="1" max="20" inputmode="numeric" /></label>
+      </section>
+
+      <section id="hours">
+        <h2 data-i18n="optHours">Blocking hours</h2>
+        <label class="row"><span data-i18n="hoursOn">Only block at set hours</span><input id="scheduleOn" type="checkbox" /></label>
+        <div id="hoursDetail">
+          <fieldset class="days" id="days"><legend class="sr" data-i18n="hoursDays">Days</legend></fieldset>
+          <div class="times">
+            <label class="field"><span data-i18n="hoursFrom">From</span><input id="scheduleFrom" type="time" required /></label>
+            <label class="field"><span data-i18n="hoursTo">To</span><input id="scheduleTo" type="time" required /></label>
+          </div>
+          <p class="quiet" id="hoursNote"></p>
+        </div>
+      </section>
+
+      <section id="focus">
+        <h2 data-i18n="optLock">Focus lock</h2>
+        <p class="quiet" data-i18n="optLockHelp">Adds a step before you can pause, allow a feed or switch blocking off. It slows you down. It can't stop you from removing the extension.</p>
+        <fieldset>
+          <legend class="sr" data-i18n="optLock">Focus lock</legend>
+          <label class="pick"><input type="radio" name="lock" value="off" /><span data-i18n="lockOff">No lock</span></label>
+          <label class="pick"><input type="radio" name="lock" value="wait" /><span data-i18n="lockWaitName">Wait 30 seconds</span></label>
+          <label class="pick"><input type="radio" name="lock" value="phrase" /><span data-i18n="lockPhraseName">Type a sentence</span></label>
+        </fieldset>
+      </section>
+
+      <section id="ads">
+        <h2 data-i18n="optAds">Ads</h2>
+        <label class="row"><span data-i18n="blockAds">Block ads</span>
+          <input id="hideAds" type="checkbox" /></label>
+        <p class="quiet" data-i18n="optAdsHelp">Hides posts and banners that YouTube, Instagram, Facebook, Pinterest and TikTok search mark as ads, and plays YouTube video ads muted at high speed. Creators' own posts and paid partnerships stay. YouTube may ask you to turn this off.</p>
+      </section>
+
+      <section id="channels">
+        <h2 data-i18n="optChannels">YouTube channels</h2>
+        <h3 data-i18n="optAllowed">Channels whose Shorts stay open</h3>
+        <form id="addChannel" class="add">
+          <label class="sr" for="channelName" data-i18n="channelName">Channel handle or address</label>
+          <input id="channelName" type="text" placeholder="@channel" autocomplete="off" spellcheck="false" maxlength="200" />
+          <button class="btn" type="submit" data-i18n="channelAdd">Add channel</button>
+        </form>
+        <ul id="whitelistList" class="list"></ul>
+        <div id="overrides">
+          <h3 data-i18n="optModes">Channels with their own setting</h3>
+          <ul id="overrideList" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="hide">
+        <h2 data-i18n="optHide">What to hide</h2>
+        <label class="row"><span data-i18n="redirectPages">Block the pages themselves</span><input id="redirectShorts" type="checkbox" /></label>
+        <label class="row"><span data-i18n="hideLinks">Hide links to short videos</span><input id="hideLinks" type="checkbox" /></label>
+        <label class="row"><span data-i18n="hideShelves">Hide rows of short videos</span><input id="hideShelves" type="checkbox" /></label>
+        <label class="row"><span data-i18n="hideMenu">Hide Shorts, Reels and Spotlight in menus</span><input id="hideSidebarEntry" type="checkbox" /></label>
+        <label class="row"><span data-i18n="hideTab">Hide the Shorts tab on YouTube channels</span><input id="hideChannelShortsTab" type="checkbox" /></label>
+        <p class="quiet" data-i18n="slopNote">A menu entry you keep is renamed “Slop”.</p>
+      </section>
+
+      <section id="backup-section">
+        <h2 data-i18n="optBackup">Backup</h2>
+        <label class="quiet" for="backup" data-i18n="backupHelp">Copy this text to keep your settings. To bring them back, paste it here and choose Restore.</label>
+        <textarea id="backup" spellcheck="false" rows="7"></textarea>
+        <div class="actions">
+          <button class="btn" id="copy" type="button" data-i18n="backupCopy">Copy</button>
+          <button class="btn" id="restore" type="button" data-i18n="backupRestore">Restore</button>
+          <button class="btn" id="resetDefaults" type="button" data-i18n="backupReset">Reset all settings</button>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <h2 data-i18n="optPrivacy">Privacy</h2>
+        <p data-i18n="privacyText">Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in Chrome, which copies them to your other browsers if Chrome Sync is on. Daily counts stay on this device for up to 90 days, without the pages, videos or channels you visited.</p>
+        <button class="link" id="runSafetyCheck" type="button" data-i18n="privacyShow">Show what it can access</button>
+        <pre id="safetyReport" role="status"></pre>
+      </section>
+    </main>
+  </div>
+  <div id="status" class="toast" role="status"></div>
   <script type="module" src="options.js"></script>
 </body>
 </html>

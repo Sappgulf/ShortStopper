@@ -1,299 +1,180 @@
-import {
-  createTab,
-  getRuntimeUrl,
-  getSync,
-  permissionsGetAll,
-  setSync
-} from "../../../platform/chrome.js";
-import { DEFAULT_SETTINGS, sanitizeSettings } from "../../../storage/settings.js";
+import { addStorageChangeListener, createTab, getRuntimeUrl, permissionsGetAll } from "../../../platform/chrome.js";
+import { localizePage, t } from "../../../platform/i18n.js";
+import { channelKeyFromUrl, normalizeKey } from "../../../runtime/channel.js";
+import { DEFAULT_SETTINGS, SITES, TOGGLE_KEYS, sanitizeSettings } from "../../../storage/settings.js";
+import { getSettings } from "../storage.js";
+import { $, change, report, siteRow, sitesOf } from "../ui/shared.js";
 
-const TOGGLE_IDS = [
-  "enabled",
-  "blockYouTubeShorts",
-  "blockInstagramReels",
-  "blockFacebookReels",
-  "blockTikTok",
-  "blockSnapchatSpotlight",
-  "blockPinterestWatch",
-  "whitelistMode",
-  "redirectShorts",
-  "hideShelves",
-  "hideLinks",
-  "hideSidebarEntry",
-  "hideChannelShortsTab",
-  "hideAds"
-];
+let settings;
 
-const SITE_IDS = TOGGLE_IDS.filter((id) => id.startsWith("block"));
-
-function $(id) { return document.getElementById(id); }
-function flash(id, msg) { $(id).textContent = msg; setTimeout(() => ($(id).textContent = ""), 1400); }
-
-function renderWhitelist(list) {
-  const ul = $("whitelistList");
-  ul.textContent = "";
-  if (!list.length) {
-    const li = document.createElement("li");
-    const span = document.createElement("span");
-    span.className = "muted";
-    span.textContent = "Empty";
-    li.appendChild(span);
-    ul.appendChild(li);
-    return;
-  }
-  for (const key of list) {
-    const li = document.createElement("li");
-    const label = document.createElement("span");
-    label.textContent = key;
-    const btn = document.createElement("button");
-    btn.className = "btn";
-    btn.type = "button";
-    btn.dataset.remove = key;
-    btn.textContent = "Remove";
-    li.append(label, btn);
-    ul.appendChild(li);
-  }
+function smallButton(text, about, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn";
+  button.textContent = text;
+  button.setAttribute("aria-label", `${text}: ${about}`);
+  button.addEventListener("click", onClick);
+  return button;
 }
 
-function renderOverrides(map) {
-  const tbody = $("overrideTable");
-  tbody.textContent = "";
-  const entries = Object.entries(map || {}).sort((a, b) => a[0].localeCompare(b[0]));
-  if (!entries.length) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.className = "muted";
-    td.colSpan = 3;
-    td.textContent = "No overrides yet.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-    return;
-  }
-  for (const [key, mode] of entries) {
-    const tr = document.createElement("tr");
-    const tdKey = document.createElement("td");
-    tdKey.textContent = key;
+function item(text, ...controls) {
+  const li = document.createElement("li");
+  const span = document.createElement("span");
+  span.textContent = text;
+  li.append(span, ...controls);
+  return li;
+}
 
-    const tdMode = document.createElement("td");
+function drawChannels() {
+  const allowed = settings.channelWhitelist.map((key) => item(key, smallButton(t("channelRemove"), key, () =>
+    save({ channelWhitelist: settings.channelWhitelist.filter((other) => other !== key) }))));
+  if (!allowed.length) {
+    const empty = item(t("channelsEmpty"));
+    empty.className = "quiet";
+    allowed.push(empty);
+  }
+  $("whitelistList").replaceChildren(...allowed);
+
+  const entries = Object.entries(settings.channelOverrides).sort(([a], [b]) => a.localeCompare(b));
+  $("overrides").hidden = !entries.length;
+  $("overrideList").replaceChildren(...entries.map(([key, mode]) => {
     const select = document.createElement("select");
-    select.dataset.modeKey = key;
-    for (const value of ["both", "hide", "redirect", "off"]) {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = value;
-      select.appendChild(opt);
+    select.setAttribute("aria-label", key);
+    for (const [value, name] of [["both", "modeBoth"], ["hide", "modeHide"], ["redirect", "modeRedirect"], ["off", "modeOff"]]) {
+      select.add(new Option(t(name), value, false, value === mode));
     }
-    select.value = mode || "both";
-    tdMode.appendChild(select);
-
-    const tdActions = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = "btn";
-    btn.type = "button";
-    btn.dataset.delOv = key;
-    btn.textContent = "Delete";
-    tdActions.appendChild(btn);
-
-    tr.append(tdKey, tdMode, tdActions);
-    tbody.appendChild(tr);
-  }
+    select.addEventListener("change", () => save({ channelOverrides: { ...settings.channelOverrides, [key]: select.value } }));
+    return item(key, select, smallButton(t("channelRemove"), key, () => {
+      const { [key]: _, ...rest } = settings.channelOverrides;
+      save({ channelOverrides: rest });
+    }));
+  }));
 }
 
-function setBackupText(settings) {
+function draw() {
+  for (const key of TOGGLE_KEYS) $(key).checked = settings[key];
+  $("powerText").textContent = t(settings.enabled ? "powerOn" : "powerOff");
+  for (const name of ["singleVideos", "lock"]) {
+    for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = input.value === settings[name];
+  }
+  $("limitField").hidden = settings.singleVideos !== "limit";
+  $("singleLimit").value = settings.singleLimit;
+
+  const { on, days, from, to } = settings.schedule;
+  $("scheduleOn").checked = on;
+  $("hoursDetail").hidden = !on;
+  $("scheduleFrom").value = from;
+  $("scheduleTo").value = to;
+  for (const input of $("days").querySelectorAll("input")) input.checked = days.includes(Number(input.value));
+  $("hoursNote").textContent = t(!days.length ? "hoursNoDays" : from === to ? "hoursAllDay" : from > to ? "hoursOvernight" : "hoursNormal");
+
+  drawChannels();
   $("backup").value = JSON.stringify(settings, null, 2);
 }
 
-function formatList(values) {
-  if (!values || !values.length) return "(none)";
-  return values.join(", ");
+async function save(patch, done = "saved") {
+  const result = await change(settings, patch);
+  report(result === "saved" ? done : result);
+  draw();
+  return result === "saved";
 }
 
-async function runSafetyCheck() {
-  const reportEl = $("safetyReport");
-  if (!reportEl) return;
-
-  let perms = [];
-  let origins = [];
-  try {
-    const all = await permissionsGetAll();
-    perms = all?.permissions || [];
-    origins = all?.origins || [];
-  } catch {}
-
-  const lines = [
-    `Chrome permissions: ${formatList(perms)}`,
-    `Sites it can work on: ${formatList(origins)}`,
-    "Data sent anywhere: none"
-  ];
-
-  reportEl.textContent = lines.join("\n");
+/** "@name", a channel's address, or a bare name. */
+function readChannel(text) {
+  const value = text.trim();
+  if (/youtube\.com\//i.test(value)) return channelKeyFromUrl(value.startsWith("http") ? value : `https://${value}`);
+  if (/^UC[\w-]{22}$/.test(value)) return value;
+  return /^@?[^\s/@]{3,30}$/.test(value) ? `@${value.replace(/^@/, "").toLowerCase()}` : null;
 }
 
-let currentSettings = null;
-
-function updateStatusStrip(settings) {
-  const enabled = !!settings?.enabled;
-  const sites = SITE_IDS.filter((id) => settings?.[id]).length;
-  $("statusEnabled").textContent = enabled ? "On" : "Off";
-  $("statusEnabledCard").dataset.state = enabled ? "on" : "off";
-  $("statusSites").textContent = `${sites} of ${SITE_IDS.length}`;
-  $("statusSitesCard").dataset.state = enabled && sites ? "on" : "off";
-  const ads = enabled && !!settings?.hideAds;
-  $("statusAds").textContent = ads ? "Blocked" : "Shown";
-  $("statusAdsCard").dataset.state = ads ? "on" : "off";
+function drawDays() {
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = String(day);
+    const span = document.createElement("span");
+    span.textContent = new Date(2024, 0, 7 + day).toLocaleDateString([], { weekday: "short" });
+    label.append(input, span);
+    $("days").append(label);
+  }
 }
 
-async function openStats() {
-  await createTab({ url: getRuntimeUrl("adapters/chrome/stats/stats.html") });
+function saveSchedule() {
+  const from = $("scheduleFrom").value || settings.schedule.from;
+  const to = $("scheduleTo").value || settings.schedule.to;
+  const days = [...$("days").querySelectorAll("input:checked")].map((input) => Number(input.value)).sort();
+  save({ schedule: { on: $("scheduleOn").checked, days, from, to } });
 }
 
 (async function init() {
-  const s = await getSync(DEFAULT_SETTINGS);
-  const settings = sanitizeSettings(s);
-  currentSettings = settings;
+  localizePage();
+  document.title = `ShortStopper: ${t("options")}`;
+  $("feedSites").append(...sitesOf("feed").map((site) => siteRow(site)));
+  $("postSites").append(...sitesOf("posts").map((site) => siteRow(site, site.name)));
+  drawDays();
+  settings = await getSettings();
+  draw();
 
-  for (const id of TOGGLE_IDS) $(id).checked = !!settings[id];
-  renderWhitelist(settings.channelWhitelist || []);
-  renderOverrides(settings.channelOverrides || {});
-  setBackupText(settings);
-  updateStatusStrip(settings);
-
-  for (const id of TOGGLE_IDS) {
-    $(id).addEventListener("change", async () => {
-      await setSync({ [id]: $(id).checked });
-      currentSettings = { ...currentSettings, [id]: $(id).checked };
-      flash("status", "Saved");
-      setBackupText(currentSettings);
-      updateStatusStrip(currentSettings);
-    });
+  for (const key of TOGGLE_KEYS) $(key).addEventListener("change", () => save({ [key]: $(key).checked }));
+  for (const name of ["singleVideos", "lock"]) {
+    for (const input of document.querySelectorAll(`input[name="${name}"]`)) {
+      input.addEventListener("change", () => save({ [name]: input.value }));
+    }
+  }
+  $("singleLimit").addEventListener("change", () => {
+    save({ singleLimit: sanitizeSettings({ singleLimit: $("singleLimit").valueAsNumber }).singleLimit });
+  });
+  $("scheduleOn").addEventListener("change", saveSchedule);
+  $("days").addEventListener("change", saveSchedule);
+  // Not on every keystroke: a half-typed time would be saved.
+  for (const id of ["scheduleFrom", "scheduleTo"]) {
+    $(id).addEventListener("blur", () => { if ($(id).value !== settings.schedule[id === "scheduleTo" ? "to" : "from"]) saveSchedule(); });
   }
 
-  $("whitelistList").addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-remove]");
-    if (!btn) return;
-    const key = btn.getAttribute("data-remove");
-
-    const s2 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    const list = s2.channelWhitelist.slice();
-    const next = list.filter((x) => x !== key);
-    await setSync({ channelWhitelist: next });
-
-    renderWhitelist(next);
-    const s3 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    setBackupText(s3);
-    currentSettings = s3;
-    updateStatusStrip(currentSettings);
-    flash("status", "Removed");
-  });
-
-  $("overrideTable").addEventListener("change", async (e) => {
-    const sel = e.target.closest("select[data-mode-key]");
-    if (!sel) return;
-    const key = sel.getAttribute("data-mode-key");
-    const mode = sel.value;
-
-    const s2 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    const ov = { ...(s2.channelOverrides || {}) };
-    ov[key] = mode;
-    await setSync({ channelOverrides: ov });
-
-    const s3 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    setBackupText(s3);
-    flash("status", "Saved");
-  });
-
-  $("overrideTable").addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-del-ov]");
-    if (!btn) return;
-    const key = btn.getAttribute("data-del-ov");
-
-    const s2 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    const ov = { ...(s2.channelOverrides || {}) };
-    delete ov[key];
-    await setSync({ channelOverrides: ov });
-
-    renderOverrides(ov);
-    const s3 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    setBackupText(s3);
-    currentSettings = s3;
-    updateStatusStrip(currentSettings);
-    flash("status", "Deleted");
-  });
-
-  $("clearWhitelist").addEventListener("click", async () => {
-    await setSync({ channelWhitelist: [] });
-    renderWhitelist([]);
-    const s3 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    setBackupText(s3);
-    currentSettings = s3;
-    updateStatusStrip(currentSettings);
-    flash("status", "Cleared");
-  });
-
-  $("clearOverrides").addEventListener("click", async () => {
-    await setSync({ channelOverrides: {} });
-    renderOverrides({});
-    const s3 = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    setBackupText(s3);
-    currentSettings = s3;
-    updateStatusStrip(currentSettings);
-    flash("status", "Cleared");
+  $("addChannel").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = readChannel($("channelName").value);
+    if (!key) return report(t("channelInvalid"));
+    if (settings.channelWhitelist.some((other) => normalizeKey(other) === normalizeKey(key))) return report(t("channelThere"));
+    if (settings.channelWhitelist.length >= 500) return report(t("channelsFull"));
+    if (await save({ channelWhitelist: [...settings.channelWhitelist, key] })) $("channelName").value = "";
   });
 
   $("copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText($("backup").value);
-      flash("backupStatus", "Copied");
+      report(t("copied"));
     } catch {
-      flash("backupStatus", "Copy failed (browser blocked clipboard).");
+      report(t("copyFailed"));
     }
   });
-
   $("restore").addEventListener("click", async () => {
-    let obj = null;
-    try { obj = JSON.parse($("backup").value); }
-    catch { flash("backupStatus", "Invalid JSON"); return; }
-    if (!obj || typeof obj !== "object" || Array.isArray(obj)) { flash("backupStatus", "Invalid settings"); return; }
-
-    const next = {};
-    for (const k of Object.keys(DEFAULT_SETTINGS)) {
-      if (k in obj) next[k] = obj[k];
-    }
-
-    await setSync(next);
-
-    const merged = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    for (const id of TOGGLE_IDS) $(id).checked = !!merged[id];
-    renderWhitelist(merged.channelWhitelist || []);
-    renderOverrides(merged.channelOverrides || {});
-    setBackupText(merged);
-    currentSettings = merged;
-    updateStatusStrip(merged);
-    flash("backupStatus", "Restored");
+    let saved = null;
+    try { saved = JSON.parse($("backup").value); } catch {}
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return report(t("backupInvalid"));
+    // Settings the text doesn't mention stay as they are.
+    await save(sanitizeSettings({ ...settings, ...saved }), t("restored"));
   });
-
   $("resetDefaults").addEventListener("click", async () => {
-    const ok = confirm("Reset all settings to defaults?");
-    if (!ok) return;
-
-    await setSync(DEFAULT_SETTINGS);
-    const merged = sanitizeSettings(await getSync(DEFAULT_SETTINGS));
-    for (const id of TOGGLE_IDS) $(id).checked = !!merged[id];
-    renderWhitelist(merged.channelWhitelist || []);
-    renderOverrides(merged.channelOverrides || {});
-    setBackupText(merged);
-    currentSettings = merged;
-    updateStatusStrip(merged);
-    flash("backupStatus", "Reset to defaults");
-    flash("status", "Reset");
+    if (confirm(t("resetAsk"))) await save(structuredClone(DEFAULT_SETTINGS), t("resetDone"));
   });
 
-  $("openStats").addEventListener("click", (e) => {
-    e.preventDefault();
-    openStats();
+  $("openStats").addEventListener("click", () => createTab({ url: getRuntimeUrl("adapters/chrome/stats/stats.html") }));
+  $("runSafetyCheck").addEventListener("click", async () => {
+    const all = await permissionsGetAll().catch(() => null);
+    $("safetyReport").textContent = [
+      `${t("accessPermissions")}: ${(all?.permissions || []).join(", ")}`,
+      `${t("accessSites")}: ${(all?.origins || []).join(", ")}`
+    ].join("\n");
   });
 
-  $("runSafetyCheck")?.addEventListener("click", () => {
-    runSafetyCheck();
+  // The popup or another browser may change a setting while this page is open.
+  addStorageChangeListener(async (_changes, area) => {
+    if (area !== "sync" || document.querySelector("dialog[open]")) return;
+    const next = await getSettings();
+    if (JSON.stringify(next) === JSON.stringify(settings)) return;
+    settings = next;
+    if (document.activeElement !== $("backup")) draw();
   });
-})();
+})().catch(() => report(t("loadFailed")));

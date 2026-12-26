@@ -7,7 +7,6 @@ function flash(msg) { $("status").textContent = msg; setTimeout(() => ($("status
 function refresh() {
   const settings = getSettings();
   $("enabled").checked = !!settings.enabled;
-  $("whitelistMode").checked = !!settings.whitelistMode;
   $("redirectShorts").checked = !!settings.redirectShorts;
 
   const state = getLocalState();
@@ -27,7 +26,6 @@ if (!localStorage.getItem("ns_settings")) {
 }
 
 bindToggle("enabled");
-bindToggle("whitelistMode");
 bindToggle("redirectShorts");
 
 $("resetToday").addEventListener("click", () => {

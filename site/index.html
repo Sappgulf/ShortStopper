@@ -3,78 +3,122 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ShortStopper is a desktop Chrome extension that blocks short-form feeds and leaves ordinary browsing alone.">
-  <meta name="theme-color" content="#101411">
+  <title>ShortStopper: block Shorts, Reels and TikTok feeds in Chrome</title>
+  <meta name="description" content="A free Chrome extension that blocks short video feeds and leaves regular videos, search and messages alone. No account, no tracking.">
+  <meta name="theme-color" content="#1d4a37">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://short-stopper.vercel.app/">
   <meta property="og:title" content="ShortStopper">
-  <meta property="og:description" content="Keep the videos. Skip the short-form feed.">
-  <meta property="og:image" content="https://austinmadeit.com/og/shortstopper.jpg">
+  <meta property="og:description" content="Keep the videos. Skip the feed.">
+  <meta property="og:image" content="https://short-stopper.vercel.app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://short-stopper.vercel.app/">
   <link rel="icon" href="/assets/icon48.png" sizes="48x48">
+  <link rel="preload" href="/assets/fonts/board.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/app.js"></script>
-  <title>ShortStopper · Block short-form feeds</title>
 </head>
 <body>
   <a class="skip" href="#top">Skip to content</a>
-  <header class="site-head wrap">
-    <a href="#top" class="brand"><img src="/assets/icon48.png" alt="" width="28" height="28">ShortStopper</a>
-    <nav aria-label="Main"><a href="#missions">Install</a><a href="#troubleshoot">Help</a><a href="https://github.com/Sappgulf/ShortStopper">Source</a></nav>
-  </header>
-  <main class="wrap" id="top">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <p class="label">Desktop Chrome extension</p>
-        <h1 id="hero-title">Keep the videos.<br>Skip the feed.</h1>
-        <p class="lede">Block short-form feeds without giving up normal videos, search, and profiles. Pick the sites you want to block.</p>
-        <div class="hero-actions"><a href="/download" class="primary">Download for Chrome</a><a href="#missions" class="text-link">See install steps</a></div>
-        <p class="download-note">Version 1.5.1 · ZIP · Requires “Load unpacked”</p>
-      </div>
-      <figure class="hero-shot">
-        <img src="/assets/shortstopper-popup.webp" width="360" height="558" alt="ShortStopper’s toolbar with a main switch and individual controls for six sites.">
-        <figcaption>The ShortStopper toolbar in Chromium</figcaption>
-      </figure>
-    </section>
+  <div class="wall">
+    <header class="wrap site-head">
+      <a href="#top" class="brand"><img src="/assets/icon128.png" alt="" width="36" height="36">ShortStopper</a>
+      <nav aria-label="Main"><a href="#missions">Install</a><a href="#troubleshoot">Help</a><a href="https://github.com/Sappgulf/ShortStopper">Source code</a></nav>
+    </header>
 
-    <section class="band release" id="tactics" aria-labelledby="release-title">
-      <div><p class="label">Release notes</p><h2 id="release-title">What changed in 1.5.1</h2></div>
-      <div><p>The toolbar now puts the main switch and all six site controls up front. Advanced settings stay available, and the popup no longer loads a remote font.</p>
-      <p class="muted">I tested the packaged extension in a clean Chromium profile against fixtures for YouTube, Instagram, Facebook, TikTok, Snapchat, and Pinterest.</p></div>
-    </section>
+    <main id="top">
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title"><span>Keep the videos.</span> <span>Skip the feed.</span></h1>
+          <p class="lede">ShortStopper blocks Shorts, Reels, TikTok and other endless video feeds in Chrome. Regular videos, search and messages stay right where they are.</p>
+          <a href="/download" class="button">Download for Chrome</a>
+          <p class="note">Free. Version 2.0.0 is a direct download for desktop Chrome, so you <a href="#missions">load it by hand</a>.</p>
+        </div>
+        <picture class="popup">
+          <source srcset="/assets/popup-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="/assets/popup-light.png" width="348" height="466" alt="ShortStopper's toolbar panel over a YouTube page: today's counts, a switch for this site and channel, three pause lengths and an ads switch, with the other sites folded away.">
+        </picture>
+      </section>
 
-    <section class="band" id="missions" aria-labelledby="install-title">
-      <p class="label">Manual install</p>
-      <h2 id="install-title">Install on desktop Chrome</h2>
-      <p class="section-lede">This ZIP is a direct download, not a Chrome Web Store listing. You’ll need to load it once in Developer mode.</p>
-      <ol class="steps">
-        <li><h3>Download and unzip</h3><p>Extract the ZIP into a folder you plan to keep.</p><div class="step-ui"><a href="/download">Download ZIP</a></div></li>
-        <li><h3>Open Extensions</h3><p>Paste this address into Chrome’s address bar, then turn on Developer mode.</p><div class="step-ui"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions" hidden>Copy</button></div></li>
-        <li><h3>Load the folder</h3><p>Choose <strong>Load unpacked</strong>. Select the folder containing <code>manifest.json</code>.</p><div class="step-ui"><span>Load unpacked</span></div></li>
-      </ol>
-      <p class="copy-status" data-copy-status role="status"></p>
-      <div class="setup-check">
-        <div><h3>Check that it loaded</h3><p>Make sure the ShortStopper card appears and is enabled. Open the puzzle menu in Chrome, pin ShortStopper, and check that short-form blocking and your site switch are on. Reload any tabs you already had open.</p></div>
-        <ul class="install-links">
-          <li><a href="#troubleshoot">Get help installing</a></li>
-          <li><a href="/checksums/ShortStopper-1.5.1-SHA256.txt" download>Download ZIP checksum</a></li>
-        </ul>
-      </div>
-    </section>
+      <section class="wrap score" aria-labelledby="score-title">
+        <h2 id="score-title">What gets stopped, and what stays</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="score-title">
+          <table>
+            <thead><tr><th scope="col">Site</th><th scope="col">Stopped</th><th scope="col">Stays open</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">YouTube</th><td>Shorts feed, rows and tabs</td><td>Videos, search, subscriptions</td></tr>
+              <tr><th scope="row">Instagram</th><td>Reels</td><td>Posts, stories, messages</td></tr>
+              <tr><th scope="row">TikTok</th><td>For You, Following, Explore</td><td>Search, profiles, messages</td></tr>
+              <tr><th scope="row">Facebook</th><td>Reels</td><td>Groups, events, Marketplace</td></tr>
+              <tr><th scope="row">Snapchat</th><td>Spotlight</td><td>Chat, profiles</td></tr>
+              <tr><th scope="row">Pinterest</th><td>Watch</td><td>Pins, boards, search</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Switch each site on or off by itself. You can also hide video posts while you scroll Reddit, X, LinkedIn and Threads. Those four start off.</p>
+      </section>
+    </main>
+  </div>
 
-    <section class="band faq" id="troubleshoot" aria-labelledby="help-title">
-      <h2 id="help-title">Having trouble installing?</h2>
-      <details><summary>Chrome says the manifest is missing</summary><p>Extract the ZIP first. In the folder picker, choose the folder that directly contains <code>manifest.json</code>, not the ZIP or its parent folder.</p></details>
-      <details><summary>I don’t see “Load unpacked”</summary><p>Use desktop Chrome and check that Developer mode is on. On a managed work or school browser, your administrator may have disabled it. Don’t change managed settings to get around that restriction.</p></details>
-      <details><summary>It’s installed, but I still see short videos</summary><p>Open the toolbar and check both the main switch and the switch for that site. Reload the affected tab. If it still happens, report the site, Chrome version, and what you expected. Leave out private URLs and account details.</p></details>
-      <p class="help-next"><a href="https://github.com/Sappgulf/ShortStopper/issues">See known issues or report a problem</a></p>
-    </section>
+  <section class="wrap check" aria-labelledby="check-title" hidden>
+    <div>
+      <h2 id="check-title">Check a link</h2>
+      <p>Paste any address to see the call. It's made here in the page by the extension's own rules, and the address isn't sent anywhere.</p>
+    </div>
+    <div>
+      <form data-check>
+        <label class="sr" for="link">Web address</label>
+        <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="youtube.com/shorts/dQw4w9WgXcQ">
+        <button class="button" type="submit">Make the call</button>
+      </form>
+      <div class="result" role="status"><strong data-call="stopped">Stopped</strong><span data-why>The Short opens in YouTube's regular player, with no next one to swipe to.</span></div>
+      <p class="examples">Or try <button type="button" data-example>tiktok.com/foryou</button> <button type="button" data-example>tiktok.com/messages</button> <button type="button" data-example>instagram.com/reel/C1a2b3</button> <button type="button" data-example>youtube.com/feed/subscriptions</button></p>
+    </div>
+  </section>
 
-    <section class="band faq" id="intelligence" aria-labelledby="faq-title">
-      <h2 id="faq-title">Good to know</h2>
-      <details><summary>What happens to regular videos?</summary><p>When redirecting is enabled, YouTube Shorts open in the regular video player. Other short-form feeds can be blocked without disabling the entire site.</p></details>
-      <details><summary>How do I update?</summary><p>Replace the files in your existing extension folder, choose <strong>Reload</strong> on the ShortStopper card in Chrome, then refresh any open site tabs.</p></details>
-      <details><summary>What does it store?</summary><p>No ShortStopper account or analytics. Chrome stores your preferences and local counters; if you enable Chrome Sync, settings can sync through Chrome. See the <a href="https://github.com/Sappgulf/ShortStopper/blob/main/PRIVACY.md">privacy notes</a>.</p></details>
-    </section>
-  </main>
-  <footer class="wrap site-foot"><span>ShortStopper by <a href="https://austinmadeit.com/">Austin</a></span><a href="https://github.com/Sappgulf/ShortStopper/releases/tag/v1.5.1">Release on GitHub</a></footer>
+  <section class="wrap own" aria-labelledby="own-title">
+    <h2 id="own-title">You set the rules</h2>
+    <dl>
+      <div><dt>Take a break</dt><dd>Pause for 10 minutes, an hour or until tomorrow. Blocking comes back by itself.</dd></div>
+      <div><dt>Open the one a friend sent</dt><dd>Let single videos through, or only a few a day. The next one in line is still stopped.</dd></div>
+      <div><dt>Block at set hours</dt><dd>Pick your days and times, such as weekdays from nine to five.</dd></div>
+      <div><dt>Keep favorite channels</dt><dd>Allow the Shorts of any YouTube channel from the toolbar.</dd></div>
+      <div><dt>Make it harder to give in</dt><dd>With the focus lock you wait 30 seconds or type a sentence before you can loosen anything.</dd></div>
+      <div><dt>Hide ads as well</dt><dd>One switch for ads on YouTube, Instagram, Facebook, Pinterest and in TikTok search. It starts off.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap picture" aria-labelledby="stats-title">
+    <div>
+      <h2 id="stats-title">See what you skipped</h2>
+      <p>A nine-day scoreboard, your streak without a break and an estimate of the time you got back. The numbers stay on your computer. They don't include which pages, videos or channels you visited.</p>
+    </div>
+    <img src="/assets/stats.png" width="1180" height="650" loading="lazy" alt="The Stats page with sample numbers: a scoreboard with a row for each site, a column for each of nine days and a total.">
+  </section>
+
+  <section class="wrap install" id="missions" aria-labelledby="install-title">
+    <h2 id="install-title">Install it in desktop Chrome</h2>
+    <ol>
+      <li><h3>Download and unzip</h3><p>Put the folder somewhere you'll keep it. Chrome runs ShortStopper from there.</p><a class="button" href="/download">Download for Chrome</a></li>
+      <li><h3>Open the extensions page</h3><p>Paste this address into Chrome and turn on <strong>Developer mode</strong>, top right.</p><p class="copy"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions" hidden>Copy</button></p><p data-copy-status role="status"></p></li>
+      <li><h3>Load the folder</h3><p>Choose <strong>Load unpacked</strong> and pick the folder that has <code>manifest.json</code> in it. A page opens where you choose your sites.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap help" id="troubleshoot" aria-labelledby="help-title">
+    <h2 id="help-title">Help</h2>
+    <div>
+      <details><summary>Chrome says the manifest is missing</summary><p>Unzip the download first. Then pick the folder that directly holds <code>manifest.json</code>, not the ZIP or the folder above it.</p></details>
+      <details><summary>I don't see “Load unpacked”</summary><p>Check that Developer mode is on. A work or school may have turned it off on the computers it manages. In that case ShortStopper can't be installed there.</p></details>
+      <details><summary>I still see short videos</summary><p>Open ShortStopper from the toolbar. Check that it isn't paused and that the site is switched on, then reload the tab. If it keeps happening, <a href="https://github.com/Sappgulf/ShortStopper/issues">report it</a> with the name of the site. Leave out private addresses.</p></details>
+      <details><summary>How do I update?</summary><p>Replace the files in your ShortStopper folder with the new ones. Choose <strong>Reload</strong> on its card at <code>chrome://extensions</code>, then reload the tabs you had open. Your settings stay.</p></details>
+      <details><summary>What does it store?</summary><p>Your settings and daily counts, in Chrome's own storage. There is no account and no tracking. If Chrome Sync is on, Chrome copies your settings to your other browsers. The <a href="https://github.com/Sappgulf/ShortStopper/blob/main/PRIVACY.md">privacy policy</a> lists everything.</p></details>
+      <details><summary>Which languages does it speak?</summary><p>English, Spanish, French, German and Brazilian Portuguese. It follows Chrome's language.</p></details>
+    </div>
+  </section>
+
+  <footer class="wall">
+    <div class="wrap"><span>ShortStopper by <a href="https://austinmadeit.com/">Austin</a></span><a href="/checksums/ShortStopper-2.0.0-SHA256.txt">Download checksum</a></div>
+  </footer>
 </body>
 </html>

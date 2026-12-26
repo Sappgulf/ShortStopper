@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { SITES, TOGGLE_KEYS } from "../storage/settings.js";
 
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
 
@@ -83,6 +84,7 @@ function createChromeMock() {
   const chrome = {
     runtime: {
       id: "ext-test",
+      getURL: (file) => `chrome-extension://ext-test/${file}`,
       onMessage: runtimeOnMessage,
       onInstalled: runtimeOnInstalled,
       openOptionsPage: async () => {
@@ -196,46 +198,16 @@ function extractJsIdRefs(js) {
   return ids;
 }
 
-function extractArrayLiterals(js, varName) {
-  const match = js.match(new RegExp(`const\\s+${varName}\\s*=\\s*\\[(.*?)\\];`, "s"));
-  if (!match) return [];
-  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-}
-
 async function testUiDomContracts() {
-  const checks = [
-    {
-      name: "popup",
-      htmlPath: path.join(ROOT, "adapters/chrome/popup/popup.html"),
-      jsPath: path.join(ROOT, "adapters/chrome/popup/popup.js"),
-      extraArrayVars: ["TOGGLE_IDS"]
-    },
-    {
-      name: "options",
-      htmlPath: path.join(ROOT, "adapters/chrome/options/options.html"),
-      jsPath: path.join(ROOT, "adapters/chrome/options/options.js"),
-      extraArrayVars: ["TOGGLE_IDS"]
-    },
-    {
-      name: "stats",
-      htmlPath: path.join(ROOT, "adapters/chrome/stats/stats.html"),
-      jsPath: path.join(ROOT, "adapters/chrome/stats/stats.js"),
-      extraArrayVars: []
-    }
-  ];
-
-  for (const check of checks) {
-    const [html, js] = await Promise.all([
-      readFile(check.htmlPath, "utf8"),
-      readFile(check.jsPath, "utf8")
-    ]);
-    const htmlIds = extractIdsFromHtml(html);
-    const refs = extractJsIdRefs(js);
-    for (const varName of check.extraArrayVars) {
-      for (const id of extractArrayLiterals(js, varName)) refs.add(id);
-    }
-    const missing = [...refs].filter((id) => !htmlIds.has(id));
-    assert.deepEqual(missing, [], `${check.name} UI is missing IDs referenced by JS: ${missing.join(", ")}`);
+  // Each site's switch is made by the page itself, one per site.
+  const made = SITES.map((site) => site.key);
+  for (const page of ["popup", "options", "stats", "welcome"]) {
+    const [html, js] = await Promise.all(["html", "js"].map((type) =>
+      readFile(path.join(ROOT, `adapters/chrome/${page}/${page}.${type}`), "utf8")));
+    const ids = extractIdsFromHtml(html);
+    const wanted = new Set([...extractJsIdRefs(js), ...(page === "options" ? TOGGLE_KEYS : [])]);
+    const missing = [...wanted].filter((id) => !ids.has(id) && !made.includes(id));
+    assert.deepEqual(missing, [], `${page} UI is missing IDs referenced by JS`);
   }
 }
 
@@ -252,7 +224,8 @@ async function testServiceWorkerIntegration() {
   await importServiceWorkerWithMock(mock);
 
   assert.equal(mock.events.runtimeOnInstalled.listeners.length > 0, true, "onInstalled listener should be registered");
-  await mock.events.runtimeOnInstalled.emit();
+  await mock.events.runtimeOnInstalled.emit({ reason: "update" });
+  assert.equal(mock.state.openedTabs.length, 0, "an update opens nothing");
 
   assert.equal(mock.state.syncStore.enabled, true, "defaults should be initialized in sync storage");
   assert.equal(mock.state.localStore.blockedTotal, 0, "defaults should be initialized in local storage");
@@ -264,7 +237,7 @@ async function testServiceWorkerIntegration() {
     { total: 3, channels: { "site:tiktok": 1 } },
     "old channel names should go while the totals stay"
   );
-  assert.equal(mock.state.badgeColor, "#166534", "badge color should be set");
+  assert.equal(mock.state.badgeColor, "#1d4a37", "badge color should be set");
 
   const sender = { id: mock.chrome.runtime.id };
   const bumpRes = await mock.invokeRuntimeMessage({ type: "ns.bumpBlocked", amount: 2, sourceKey: "site:youtube" }, sender);
@@ -323,6 +296,17 @@ async function testServiceWorkerIntegration() {
   const afterReset = (await mock.invokeRuntimeMessage({ type: "ns.getStats" }, sender)).stats.days;
   assert.equal(afterReset[yesterday].total, 5);
   assert.deepEqual([afterReset[day].total, afterReset[day].channels, afterReset[day].ads], [0, {}, undefined]);
+
+  // Single videos run out, and a break is noted for the streak.
+  const single = () => mock.invokeRuntimeMessage({ type: "ns.useSingle" }, sender);
+  mock.state.syncStore.singleVideos = "limit";
+  mock.state.syncStore.singleLimit = 2;
+  assert.deepEqual([(await single()).ok, (await single()).ok, (await single()).ok], [true, true, false]);
+  await mock.invokeRuntimeMessage({ type: "ns.noteAllowed" }, sender);
+  assert.equal(mock.state.localStore.stats.days[day].allowed, 1);
+
+  await mock.events.runtimeOnInstalled.emit({ reason: "install" });
+  assert.match(mock.state.openedTabs[0]?.url || "", /welcome\.html$/, "a new install opens the first-run page");
 
   assert.equal(
     await Promise.race([

@@ -12,59 +12,79 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  color-scheme: dark;
-  background: radial-gradient(700px 520px at 50% 42%, #12351b 0%, #0a1a0e 48%, #050a06 100%);
-  color: #f1f7f3;
-}
-
-#ns-block-overlay #ns-block-card {
-  box-sizing: border-box;
-  width: min(500px, 100%);
-  border: 1px solid #2c4434;
-  background: #0f1812;
-  border-radius: 18px;
-  padding: clamp(20px, 5vw, 30px);
+  overflow: auto;
+  color-scheme: light;
+  background: #0f2a20;
+  color: #13261e;
   font: 400 16px/1.5 system-ui, sans-serif;
   letter-spacing: normal;
   text-align: left;
-  box-shadow: 0 24px 70px #0009;
 }
 
-/* ShortStopper's own mark: a cut line in its green. */
-#ns-block-overlay #ns-block-card::before {
-  content: "";
-  display: block;
-  width: 44px;
-  height: 6px;
-  margin-bottom: 18px;
-  border-radius: 3px;
-  background: linear-gradient(115deg, #4ade80 0 58%, #0f1812 58% 66%, #4ade80 66%);
+#ns-block-overlay * { box-sizing: border-box; }
+#ns-block-overlay [hidden] { display: none; }
+
+#ns-block-overlay #ns-block-card {
+  width: min(520px, 100%);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f6f8f3;
+}
+
+#ns-block-overlay #ns-block-board {
+  padding: 34px 32px 26px;
+  background: #1d4a37;
+  border-bottom: 6px solid #f6c83d;
 }
 
 #ns-block-overlay #ns-block-title {
-  margin: 0 0 6px;
-  color: #fff;
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 700;
+  margin: 0;
+  color: #f6f8f3;
+  font: 800 clamp(36px, 8vw, 50px)/.95 "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-stretch: condensed;
+  text-wrap: balance;
 }
 
-#ns-block-overlay #ns-block-body { margin: 0 0 22px; color: #bccbc1; }
-#ns-block-overlay #ns-block-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+#ns-block-overlay #ns-block-main { padding: 24px 32px 30px; }
+#ns-block-overlay #ns-block-body { margin: 0; color: #3b5146; max-width: 46ch; }
+#ns-block-overlay #ns-block-links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
+#ns-block-overlay #ns-block-links a { padding: 8px 0; color: #17573d; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+#ns-block-overlay #ns-block-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+#ns-block-overlay #ns-block-lock:not(:empty) { margin-top: 20px; padding-top: 18px; border-top: 1px solid #cfd9d1; }
+#ns-block-overlay .ns-lock-text { margin: 0 0 12px; color: #13261e; }
+
+#ns-block-overlay .ns-lock-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #7d9185;
+  border-radius: 5px;
+  background: #fff;
+  color: #13261e;
+  font: 400 16px/1.4 system-ui, sans-serif;
+}
 
 #ns-block-overlay .ns-block-btn {
   min-height: 44px;
   margin: 0;
-  border: 1px solid #40594a;
+  border: 1px solid #7d9185;
   background: transparent;
-  color: #f1f7f3;
-  border-radius: 999px;
+  color: #13261e;
+  border-radius: 5px;
   padding: 8px 16px;
   cursor: pointer;
-  font: 500 15px/1.4 system-ui, sans-serif;
+  font: 600 15px/1.4 system-ui, sans-serif;
 }
 
-#ns-block-overlay .ns-block-btn:hover { background: #1b2a20; }
-#ns-block-overlay .ns-block-main { border-color: #4ade80; background: #4ade80; color: #06170b; font-weight: 650; }
-#ns-block-overlay .ns-block-main:hover { background: #6ee79a; }
-#ns-block-overlay .ns-block-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#ns-block-overlay .ns-block-btn:hover { background: #e3eae2; }
+#ns-block-overlay .ns-block-btn:disabled { opacity: .55; cursor: default; }
+#ns-block-overlay .ns-block-primary { border-color: #1d4a37; background: #1d4a37; color: #fff; }
+#ns-block-overlay .ns-block-primary:hover { background: #17573d; }
+#ns-block-overlay :focus-visible { outline: 3px solid #b88a00; outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  #ns-block-overlay #ns-block-board { padding: 24px 20px 18px; }
+  #ns-block-overlay #ns-block-main { padding: 18px 20px 22px; }
+}

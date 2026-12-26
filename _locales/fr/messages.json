@@ -1,0 +1,518 @@
+{
+  "extName": {
+    "message": "ShortStopper : bloquer les vidéos courtes"
+  },
+  "extDescription": {
+    "message": "Bloque Shorts, Reels, TikTok et autres vidéos courtes. Vidéos normales et recherche restent. Peut aussi masquer les pubs."
+  },
+  "langCode": {
+    "message": "fr"
+  },
+  "hoursMinutes": {
+    "message": "$1 h $2 min"
+  },
+  "videoPosts": {
+    "message": "Publications vidéo sur $1"
+  },
+  "saved": {
+    "message": "Enregistré"
+  },
+  "saveFailed": {
+    "message": "Chrome n'a pas pu enregistrer. Réessayez dans une minute."
+  },
+  "loadFailed": {
+    "message": "Impossible de charger vos réglages. Fermez puis rouvrez."
+  },
+  "lockPhrase": {
+    "message": "Je choisis de ne plus bloquer pour le moment"
+  },
+  "lockType": {
+    "message": "Tapez ceci pour continuer : $1"
+  },
+  "lockWait": {
+    "message": "Prenez un instant. Vous pourrez continuer dans $1 secondes."
+  },
+  "lockReady": {
+    "message": "Toujours envie de continuer ?"
+  },
+  "lockTitle": {
+    "message": "Le verrou de concentration est actif"
+  },
+  "lockCancel": {
+    "message": "Continuer à bloquer"
+  },
+  "lockContinue": {
+    "message": "Continuer"
+  },
+  "lockKept": {
+    "message": "Rien n'a changé"
+  },
+  "blockTitle": {
+    "message": "$1 : bloqué"
+  },
+  "blockBody": {
+    "message": "Le reste du site fonctionne toujours."
+  },
+  "blockBodyTikTok": {
+    "message": "La recherche, les messages et les profils TikTok fonctionnent toujours."
+  },
+  "blockNextTitle": {
+    "message": "C'était la seule vidéo"
+  },
+  "blockNextBody": {
+    "message": "Vous pouvez ouvrir une vidéo seule. Passer à la suivante, c'est de nouveau le fil."
+  },
+  "blockLimitTitle": {
+    "message": "Plus de vidéos aujourd'hui"
+  },
+  "blockLimitBody": {
+    "message": "Votre limite est de $1 par jour. Elle repart à zéro demain."
+  },
+  "blockInstead": {
+    "message": "Aller ailleurs"
+  },
+  "blockBack": {
+    "message": "Retour"
+  },
+  "blockAllow": {
+    "message": "Autoriser 10 minutes"
+  },
+  "blockSettings": {
+    "message": "Options"
+  },
+  "goSubscriptions": {
+    "message": "Vos abonnements"
+  },
+  "goPlaylists": {
+    "message": "Vos playlists"
+  },
+  "goMessages": {
+    "message": "Messages"
+  },
+  "goHome": {
+    "message": "Page d'accueil"
+  },
+  "goGroups": {
+    "message": "Vos groupes"
+  },
+  "goFriends": {
+    "message": "Amis"
+  },
+  "goSearch": {
+    "message": "Recherche"
+  },
+  "stateOff": {
+    "message": "Désactivé. Rien n'est bloqué."
+  },
+  "statePaused": {
+    "message": "En pause. Reprise dans $1."
+  },
+  "stateLater": {
+    "message": "Hors de vos horaires. Reprise : $1."
+  },
+  "stateAdsOnly": {
+    "message": "Seules les pubs sont bloquées"
+  },
+  "stateNothing": {
+    "message": "Activé, mais aucun site choisi"
+  },
+  "stateOnOne": {
+    "message": "Blocage sur 1 site"
+  },
+  "stateOn": {
+    "message": "Blocage sur $1 sites"
+  },
+  "popVideosToday": {
+    "message": "vidéos courtes stoppées aujourd'hui"
+  },
+  "popAdsToday": {
+    "message": "pubs"
+  },
+  "popHere": {
+    "message": "Sur cette page"
+  },
+  "popChannel": {
+    "message": "Autoriser les Shorts de $1"
+  },
+  "popTabAllowed": {
+    "message": "Autorisé dans cet onglet encore $1."
+  },
+  "popBlockAgain": {
+    "message": "Bloquer à nouveau"
+  },
+  "popPause": {
+    "message": "Pause"
+  },
+  "pause10": {
+    "message": "10 minutes"
+  },
+  "pause60": {
+    "message": "1 heure"
+  },
+  "pauseTomorrow": {
+    "message": "Jusqu'à demain"
+  },
+  "popResume": {
+    "message": "Reprendre le blocage"
+  },
+  "popSites": {
+    "message": "Sites"
+  },
+  "popBlockSite": {
+    "message": "Bloquer : $1"
+  },
+  "popOtherSites": {
+    "message": "Autres sites"
+  },
+  "blockAds": {
+    "message": "Bloquer les pubs"
+  },
+  "stats": {
+    "message": "Statistiques"
+  },
+  "options": {
+    "message": "Options"
+  },
+  "mainSwitch": {
+    "message": "ShortStopper activé"
+  },
+  "powerOn": {
+    "message": "Blocage activé"
+  },
+  "powerOff": {
+    "message": "Blocage désactivé"
+  },
+  "optSections": {
+    "message": "Sections"
+  },
+  "optSingles": {
+    "message": "Vidéos seules"
+  },
+  "optHours": {
+    "message": "Heures de blocage"
+  },
+  "optLock": {
+    "message": "Verrou de concentration"
+  },
+  "optAds": {
+    "message": "Pubs"
+  },
+  "optChannels": {
+    "message": "Chaînes YouTube"
+  },
+  "optHide": {
+    "message": "Éléments à masquer"
+  },
+  "optBackup": {
+    "message": "Sauvegarde"
+  },
+  "optPrivacy": {
+    "message": "Confidentialité"
+  },
+  "optFeeds": {
+    "message": "Fils de vidéos courtes"
+  },
+  "optFeedsHelp": {
+    "message": "Bloque le fil. Recherche, profils et messages restent ouverts."
+  },
+  "optPosts": {
+    "message": "Vidéos dans les fils ordinaires"
+  },
+  "optPostsHelp": {
+    "message": "Masque les publications avec vidéo pendant le défilement. En ouvrir une l'affiche toujours."
+  },
+  "optSinglesHelp": {
+    "message": "Un ami vous envoie un Reel ou un TikTok. Vous pouvez laisser cette vidéo s'ouvrir et bloquer la suivante. Les Shorts YouTube s'ouvrent toujours dans le lecteur normal."
+  },
+  "singlesOff": {
+    "message": "Les bloquer aussi"
+  },
+  "singlesLimit": {
+    "message": "En autoriser quelques-unes par jour"
+  },
+  "singlesAny": {
+    "message": "Autoriser toutes les vidéos seules"
+  },
+  "singlesPerDay": {
+    "message": "Vidéos par jour"
+  },
+  "hoursOn": {
+    "message": "Bloquer seulement à certaines heures"
+  },
+  "hoursDays": {
+    "message": "Jours"
+  },
+  "hoursFrom": {
+    "message": "De"
+  },
+  "hoursTo": {
+    "message": "À"
+  },
+  "hoursNormal": {
+    "message": "Les fils sont ouverts en dehors de ces heures. Les pubs ont leur propre réglage."
+  },
+  "hoursOvernight": {
+    "message": "Ces heures dépassent minuit, jusqu'au lendemain matin."
+  },
+  "hoursAllDay": {
+    "message": "Les deux heures sont identiques : le blocage dure toute la journée."
+  },
+  "hoursNoDays": {
+    "message": "Choisissez au moins un jour. Sans cela, rien n'est bloqué."
+  },
+  "optLockHelp": {
+    "message": "Ajoute une étape avant de mettre en pause, d'autoriser un fil ou de désactiver le blocage. Cela vous ralentit, sans vous empêcher de supprimer l'extension."
+  },
+  "lockOff": {
+    "message": "Aucun verrou"
+  },
+  "lockWaitName": {
+    "message": "Attendre 30 secondes"
+  },
+  "lockPhraseName": {
+    "message": "Taper une phrase"
+  },
+  "optAdsHelp": {
+    "message": "Masque les publications et bannières que YouTube, Instagram, Facebook, Pinterest et la recherche TikTok signalent comme pubs, et passe les pubs vidéo YouTube sans son en accéléré. Les publications et partenariats des créateurs restent. YouTube peut vous demander de désactiver ceci."
+  },
+  "optAllowed": {
+    "message": "Chaînes dont les Shorts restent ouverts"
+  },
+  "channelName": {
+    "message": "Identifiant ou adresse de la chaîne"
+  },
+  "channelAdd": {
+    "message": "Ajouter la chaîne"
+  },
+  "channelRemove": {
+    "message": "Retirer"
+  },
+  "channelsEmpty": {
+    "message": "Aucune chaîne pour l'instant. Ajoutez-en une ici, ou via le bouton de la barre d'outils sur sa page."
+  },
+  "channelInvalid": {
+    "message": "Saisissez un identifiant comme @chaine, ou l'adresse de la chaîne."
+  },
+  "channelThere": {
+    "message": "Cette chaîne est déjà dans la liste."
+  },
+  "channelsFull": {
+    "message": "La liste est pleine avec 500 chaînes. Retirez-en une d'abord."
+  },
+  "optModes": {
+    "message": "Chaînes avec leur propre réglage"
+  },
+  "modeBoth": {
+    "message": "Masquer et bloquer"
+  },
+  "modeHide": {
+    "message": "Masquer les liens seulement"
+  },
+  "modeRedirect": {
+    "message": "Bloquer les pages seulement"
+  },
+  "modeOff": {
+    "message": "Autoriser"
+  },
+  "redirectPages": {
+    "message": "Bloquer les pages elles-mêmes"
+  },
+  "hideLinks": {
+    "message": "Masquer les liens vers les vidéos courtes"
+  },
+  "hideShelves": {
+    "message": "Masquer les rangées de vidéos courtes"
+  },
+  "hideMenu": {
+    "message": "Masquer Shorts, Reels et Spotlight dans les menus"
+  },
+  "hideTab": {
+    "message": "Masquer l'onglet Shorts des chaînes YouTube"
+  },
+  "slopNote": {
+    "message": "Une entrée de menu conservée est renommée « Slop »."
+  },
+  "backupHelp": {
+    "message": "Copiez ce texte pour garder vos réglages. Pour les retrouver, collez-le ici et choisissez Restaurer."
+  },
+  "backupCopy": {
+    "message": "Copier"
+  },
+  "backupRestore": {
+    "message": "Restaurer"
+  },
+  "backupReset": {
+    "message": "Tout réinitialiser"
+  },
+  "backupInvalid": {
+    "message": "Ce n'est pas une sauvegarde ShortStopper. Collez tout le texte copié."
+  },
+  "copied": {
+    "message": "Copié"
+  },
+  "copyFailed": {
+    "message": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
+  },
+  "restored": {
+    "message": "Restauré"
+  },
+  "resetAsk": {
+    "message": "Réinitialiser tous les réglages ? Vos chaînes seront aussi retirées."
+  },
+  "resetDone": {
+    "message": "Réglages réinitialisés"
+  },
+  "privacyText": {
+    "message": "Rien ne quitte votre navigateur. Pas de compte, pas de serveur, pas de suivi. Vos réglages sont gardés dans Chrome, qui les copie sur vos autres navigateurs si la synchronisation est active. Les totaux quotidiens restent sur cet appareil jusqu'à 90 jours, sans les pages, vidéos ou chaînes consultées."
+  },
+  "privacyShow": {
+    "message": "Voir à quoi elle a accès"
+  },
+  "accessPermissions": {
+    "message": "Autorisations Chrome"
+  },
+  "accessSites": {
+    "message": "Sites"
+  },
+  "statsHeadline": {
+    "message": "Vous avez stoppé le défilement"
+  },
+  "statsHeadlineEmpty": {
+    "message": "Rien à stopper pour l'instant"
+  },
+  "statsStoppedToday": {
+    "message": "stoppées aujourd'hui"
+  },
+  "statsWeek": {
+    "message": "stoppées ces 7 derniers jours"
+  },
+  "statsWeekSame": {
+    "message": "en 7 jours, comme la semaine précédente"
+  },
+  "statsWeekMore": {
+    "message": "en 7 jours, $1 % de plus que la semaine précédente"
+  },
+  "statsWeekFewer": {
+    "message": "en 7 jours, $1 % de moins que la semaine précédente"
+  },
+  "statsStreak": {
+    "message": "jours d'affilée sans pause"
+  },
+  "statsStreakOne": {
+    "message": "jour d'affilée sans pause"
+  },
+  "statsLine": {
+    "message": "Vidéos courtes stoppées, neuf derniers jours"
+  },
+  "statsTotal": {
+    "message": "Total"
+  },
+  "statsSavedMinutes": {
+    "message": "Environ $1 minutes de gagnées"
+  },
+  "statsSavedHours": {
+    "message": "Environ $1 heures de gagnées"
+  },
+  "statsEstimate": {
+    "message": "C'est une estimation pour les 30 derniers jours. Elle compte ce nombre de minutes pour chaque vidéo courte ou fil évité :"
+  },
+  "statsMinutes": {
+    "message": "Minutes"
+  },
+  "statsPerDay": {
+    "message": "Par jour"
+  },
+  "shortVideos": {
+    "message": "Vidéos courtes"
+  },
+  "statsPeriod": {
+    "message": "Période"
+  },
+  "days14": {
+    "message": "14 derniers jours"
+  },
+  "days30": {
+    "message": "30 derniers jours"
+  },
+  "days90": {
+    "message": "90 derniers jours"
+  },
+  "statsChart": {
+    "message": "Vidéos courtes et pubs par jour. Les chiffres sont dans le tableau ci-dessous."
+  },
+  "statsEmpty": {
+    "message": "Rien de stoppé pour l'instant. Cela se remplira au fil de votre navigation."
+  },
+  "statsNumbers": {
+    "message": "Chiffres quotidiens"
+  },
+  "statsDay": {
+    "message": "Jour"
+  },
+  "statsBySite": {
+    "message": "Par site"
+  },
+  "statsSite": {
+    "message": "Site"
+  },
+  "statsOther": {
+    "message": "Autre"
+  },
+  "statsHow": {
+    "message": "Comment c'est compté"
+  },
+  "statsHow1": {
+    "message": "Une vidéo courte ou un fil compte une fois quand vous l'ouvrez et que ShortStopper l'arrête. Les liens, rangées et publications seulement masqués ne comptent pas."
+  },
+  "statsHow2": {
+    "message": "Une pub compte une fois par onglet. Une pub vidéo YouTube compte à chaque lecture."
+  },
+  "statsHow3": {
+    "message": "Un jour sans pause est un jour où vous n'avez ni mis en pause, ni désactivé ShortStopper, ni autorisé un fil 10 minutes."
+  },
+  "statsReset": {
+    "message": "Remettre à zéro les totaux du jour"
+  },
+  "statsResetDone": {
+    "message": "Les totaux du jour sont remis à zéro"
+  },
+  "statsOldCounts": {
+    "message": "Jusqu'au $1, chaque lien masqué était compté à chaque chargement : ces jours paraissent plus élevés qu'ils ne l'étaient."
+  },
+  "today": {
+    "message": "Aujourd'hui"
+  },
+  "welPage": {
+    "message": "Premiers pas"
+  },
+  "welTitle": {
+    "message": "Gardez les vidéos. Évitez le fil."
+  },
+  "welIntro": {
+    "message": "ShortStopper est actif. Les fils de vidéos courtes sont bloqués, et le reste de ces sites fonctionne comme avant."
+  },
+  "welSites": {
+    "message": "Quels sites doit-il couvrir ?"
+  },
+  "welSingles": {
+    "message": "Et si un ami vous en envoie une ?"
+  },
+  "welSinglesText": {
+    "message": "Ouvrir cette vidéo, puis bloquer la suivante"
+  },
+  "welAds": {
+    "message": "Y masquer aussi les pubs ?"
+  },
+  "welAdsText": {
+    "message": "Désactivé sauf si vous le souhaitez. YouTube demande parfois de désactiver le blocage des pubs."
+  },
+  "welTry": {
+    "message": "Essayez : ouvrez YouTube Shorts"
+  },
+  "welOptions": {
+    "message": "Voir toutes les options"
+  },
+  "welPin": {
+    "message": "Pour accéder vite à la pause, ouvrez le menu en forme de pièce de puzzle de Chrome et épinglez ShortStopper."
+  }
+}

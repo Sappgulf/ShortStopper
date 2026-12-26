@@ -1,7 +1,12 @@
 # ShortStopper site
 
-Static product page deployed from this directory by the root Vercel configuration.
+Static product page. The root Vercel configuration deploys this directory.
 
-Preview with `python3 -m http.server --directory site 8080`. Vercel redirects `/download` to `/bin/shortstopper.zip`; in a plain local server, open the ZIP path directly. The install guide and release notes do not depend on JavaScript. The only script copies Chrome’s extensions address when the clipboard API is available.
+- `index.html` and `styles.css` are written by hand.
+- `app.js` is generated from `site-src/checker.js` by `npm run build`. It holds the extension's own route rules, so the link check on the page and the extension always agree.
+- `bin/shortstopper.zip` is made by `bash scripts/package-chrome.sh`, which also writes the checksum file.
+- The pictures show the extension's real pages with sample numbers. `store/scene.html` draws them.
 
-When publishing a new release, update the version and release links in `index.html` and `manifest.json`, and use the root packaging script to refresh the ZIP.
+Preview with `python3 -m http.server --directory site 8080`. Vercel sends `/download` to the ZIP; a plain local server doesn't.
+
+For a new release, update the version in `index.html` (twice) and `manifest.json`, then run the packaging script.

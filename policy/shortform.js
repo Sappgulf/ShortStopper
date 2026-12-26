@@ -1,3 +1,4 @@
+import { SITES } from "../storage/settings.js";
 import { parseShortsPath } from "./shorts.js";
 
 /**
@@ -69,8 +70,7 @@ function parseTikTokPath(pathname) {
     return { isShortForm: false, id: null, kind: "" };
   }
 
-  // Default: treat as short-form (TikTok is primarily short-form)
-  return { isShortForm: true, id: null, kind: "default" };
+  return { isShortForm: false, id: null, kind: "" };
 }
 
 function parseSnapchatPath(pathname) {
@@ -92,44 +92,12 @@ function parsePinterestPath(pathname) {
 }
 
 /** @type {Record<string, SiteConfig>} */
-export const SHORTFORM_SITES = {
-  youtube: {
-    id: "youtube",
-    label: "YouTube Shorts",
-    home: "https://www.youtube.com/",
-    domains: ["youtube.com"]
-  },
-  instagram: {
-    id: "instagram",
-    label: "Instagram Reels",
-    home: "https://www.instagram.com/",
-    domains: ["instagram.com"]
-  },
-  facebook: {
-    id: "facebook",
-    label: "Facebook Reels",
-    home: "https://www.facebook.com/",
-    domains: ["facebook.com"]
-  },
-  tiktok: {
-    id: "tiktok",
-    label: "TikTok",
-    home: "https://www.tiktok.com/",
-    domains: ["tiktok.com"]
-  },
-  snapchat: {
-    id: "snapchat",
-    label: "Snapchat Spotlight",
-    home: "https://www.snapchat.com/",
-    domains: ["snapchat.com"]
-  },
-  pinterest: {
-    id: "pinterest",
-    label: "Pinterest Watch",
-    home: "https://www.pinterest.com/",
-    domains: ["pinterest.com"]
-  }
-};
+const DOMAINS = { x: ["x.com"], threads: ["threads.com", "threads.net"] };
+
+export const SHORTFORM_SITES = Object.fromEntries(SITES.map((site) => [site.id, {
+  ...site,
+  domains: DOMAINS[site.id] || [`${site.id}.com`]
+}]));
 
 export function siteFromHost(host) {
   const h = String(host || "").toLowerCase();

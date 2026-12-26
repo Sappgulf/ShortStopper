@@ -13,7 +13,8 @@ Thanks for your interest in improving ShortStopper!
 
 1. Test your changes by loading the extension unpacked in Chrome
 2. Verify existing functionality still works
-3. Run `node scripts/test-policy.mjs` if you modified route logic
+3. Run `npm run build`, `npm test` and `npm run test:browser`
+4. Put new text in every file under `_locales`. `npm test` checks that they match
 
 ## Pull requests
 

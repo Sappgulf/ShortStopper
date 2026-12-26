@@ -1,19 +1,18 @@
 /**
+ * @typedef {{ on: boolean, days: number[], from: string, to: string }} Schedule
  * @typedef {Object} Settings
  * @property {boolean} enabled
- * @property {boolean} blockYouTubeShorts
- * @property {boolean} blockInstagramReels
- * @property {boolean} blockFacebookReels
- * @property {boolean} blockTikTok
- * @property {boolean} blockSnapchatSpotlight
- * @property {boolean} blockPinterestWatch
  * @property {boolean} redirectShorts
  * @property {boolean} hideShelves
  * @property {boolean} hideLinks
  * @property {boolean} hideSidebarEntry
  * @property {boolean} hideChannelShortsTab
  * @property {boolean} hideAds
- * @property {boolean} whitelistMode
+ * @property {"off" | "limit" | "any"} singleVideos one video opened on its own, not the feed
+ * @property {number} singleLimit how many of those a day when singleVideos is "limit"
+ * @property {Schedule} schedule
+ * @property {"off" | "wait" | "phrase"} lock a hurdle before blocking can be weakened
+ * @property {number} minutesPerStop used only for the time estimate on the Stats page
  * @property {string[]} channelWhitelist
  * @property {Record<string, "hide" | "redirect" | "both" | "off">} channelOverrides
  */
@@ -22,21 +21,35 @@
  * @typedef {Object} LocalState
  * @property {string} blockedDate
  * @property {number} blockedTotal
- * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number> }>, oldCountUntil?: string }} stats
+ * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number>, allowed?: number }>, oldCountUntil?: string, since?: string }} stats
  */
 
+/**
+ * Every site, in the order the pages list them. "feed" sites have short-video
+ * pages to block. "posts" sites mix videos into an ordinary feed, where they
+ * can be hidden. Those start off.
+ */
+export const SITES = [
+  { id: "youtube", key: "blockYouTubeShorts", kind: "feed", name: "YouTube", label: "YouTube Shorts" },
+  { id: "instagram", key: "blockInstagramReels", kind: "feed", name: "Instagram", label: "Instagram Reels" },
+  { id: "tiktok", key: "blockTikTok", kind: "feed", name: "TikTok", label: "TikTok" },
+  { id: "facebook", key: "blockFacebookReels", kind: "feed", name: "Facebook", label: "Facebook Reels" },
+  { id: "snapchat", key: "blockSnapchatSpotlight", kind: "feed", name: "Snapchat", label: "Snapchat Spotlight" },
+  { id: "pinterest", key: "blockPinterestWatch", kind: "feed", name: "Pinterest", label: "Pinterest Watch" },
+  { id: "reddit", key: "blockRedditVideos", kind: "posts", name: "Reddit", label: "Reddit" },
+  { id: "x", key: "blockXVideos", kind: "posts", name: "X", label: "X" },
+  { id: "linkedin", key: "blockLinkedInVideos", kind: "posts", name: "LinkedIn", label: "LinkedIn" },
+  { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads" }
+];
+
 export const MAX_DAYS = 90;
+export const MAX_CHANNELS = 500;
+const MAX_KEY_LENGTH = 60;
 
 /** @type {Settings} */
 export const DEFAULT_SETTINGS = {
   enabled: true,
-
-  blockYouTubeShorts: true,
-  blockInstagramReels: true,
-  blockFacebookReels: true,
-  blockTikTok: true,
-  blockSnapchatSpotlight: true,
-  blockPinterestWatch: true,
+  ...Object.fromEntries(SITES.map((site) => [site.key, site.kind === "feed"])),
 
   redirectShorts: true,
   hideShelves: true,
@@ -44,22 +57,30 @@ export const DEFAULT_SETTINGS = {
   hideSidebarEntry: true,
   hideChannelShortsTab: true,
 
-  hideAds: true,
+  hideAds: false,
 
-  whitelistMode: false,
+  singleVideos: "off",
+  singleLimit: 5,
+  schedule: { on: false, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" },
+  lock: "off",
+  minutesPerStop: 5,
+
   channelWhitelist: [],
   channelOverrides: {}
 };
+
+export const TOGGLE_KEYS = Object.keys(DEFAULT_SETTINGS).filter((key) => typeof DEFAULT_SETTINGS[key] === "boolean");
 
 /** @type {LocalState} */
 export const DEFAULT_LOCAL_STATE = {
   blockedDate: "", // YYYY-MM-DD
   blockedTotal: 0, // today's total
-  stats: { days: {} } // { days: { "YYYY-MM-DD": { total, channels: { key: n }, ads: { key: n } } } }
+  stats: { days: {} } // { days: { "YYYY-MM-DD": { total, channels: { key: n }, ads: { key: n }, allowed: n } } }
 };
 
-// Written by versions before 1.6.0. Removed on install and update.
-export const RETIRED_SYNC_KEYS = ["strictRedirect", "adBlockEnabled", "adblockInsights"];
+// Written by older versions. Removed on install and update. Since 2.0.0 the
+// allowlist always applies, so its separate switch is gone too.
+export const RETIRED_SYNC_KEYS = ["strictRedirect", "adBlockEnabled", "adblockInsights", "whitelistMode"];
 export const RETIRED_LOCAL_KEYS = ["adblockHistory"];
 
 export const VALID_CHANNEL_MODES = new Set(["hide", "redirect", "both", "off"]);
@@ -74,41 +95,105 @@ export function mergeDefaults(defaults, value) {
   return { ...defaults, ...(value || {}) };
 }
 
+const oneOf = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+const whole = (value, min, max, fallback) =>
+  Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
+const clock = (value, fallback) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback);
+const isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= MAX_KEY_LENGTH;
+
+function sanitizeSchedule(raw) {
+  const base = DEFAULT_SETTINGS.schedule;
+  const value = raw && typeof raw === "object" ? raw : base;
+  const days = Array.isArray(value.days) ? value.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : base.days;
+  return {
+    on: value.on === true,
+    days: [...new Set(days)].sort(),
+    from: clock(value.from, base.from),
+    to: clock(value.to, base.to)
+  };
+}
+
 /**
  * @param {Partial<Settings> | null | undefined} raw
  * @returns {Settings}
  */
 export function sanitizeSettings(raw) {
   const merged = mergeDefaults(DEFAULT_SETTINGS, raw);
-  const whitelist = Array.isArray(merged.channelWhitelist)
-    ? merged.channelWhitelist.filter((x) => typeof x === "string").slice(0, 500)
-    : [];
-
   const overrides = {};
   if (merged.channelOverrides && typeof merged.channelOverrides === "object") {
-    for (const [key, value] of Object.entries(merged.channelOverrides)) {
-      if (typeof key !== "string") continue;
-      if (!VALID_CHANNEL_MODES.has(value)) continue;
-      overrides[key] = value;
+    for (const [key, value] of Object.entries(merged.channelOverrides).slice(0, MAX_CHANNELS)) {
+      if (isKey(key) && VALID_CHANNEL_MODES.has(value)) overrides[key] = value;
     }
   }
-
   return {
-    enabled: !!merged.enabled,
-    blockYouTubeShorts: !!merged.blockYouTubeShorts,
-    blockInstagramReels: !!merged.blockInstagramReels,
-    blockFacebookReels: !!merged.blockFacebookReels,
-    blockTikTok: !!merged.blockTikTok,
-    blockSnapchatSpotlight: !!merged.blockSnapchatSpotlight,
-    blockPinterestWatch: !!merged.blockPinterestWatch,
-    redirectShorts: !!merged.redirectShorts,
-    hideShelves: !!merged.hideShelves,
-    hideLinks: !!merged.hideLinks,
-    hideSidebarEntry: !!merged.hideSidebarEntry,
-    hideChannelShortsTab: !!merged.hideChannelShortsTab,
-    hideAds: !!merged.hideAds,
-    whitelistMode: !!merged.whitelistMode,
-    channelWhitelist: whitelist,
+    ...Object.fromEntries(TOGGLE_KEYS.map((key) => [key, !!merged[key]])),
+    singleVideos: oneOf(merged.singleVideos, ["off", "limit", "any"], "off"),
+    singleLimit: whole(merged.singleLimit, 1, 20, DEFAULT_SETTINGS.singleLimit),
+    schedule: sanitizeSchedule(merged.schedule),
+    lock: oneOf(merged.lock, ["off", "wait", "phrase"], "off"),
+    minutesPerStop: whole(merged.minutesPerStop, 1, 60, DEFAULT_SETTINGS.minutesPerStop),
+    channelWhitelist: Array.isArray(merged.channelWhitelist)
+      ? [...new Set(merged.channelWhitelist.filter(isKey))].slice(0, MAX_CHANNELS)
+      : [],
     channelOverrides: overrides
   };
+}
+
+// Chrome Sync takes at most 8,192 bytes per item, which a long channel list
+// passes. Lists are therefore spread over several items: name, name_1, name_2…
+const PARTS = 6;
+const PART_BYTES = 7000;
+const LISTS = ["channelWhitelist", "channelOverrides"];
+const partName = (name, n) => (n ? `${name}_${n}` : name);
+const bytes = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+
+/** Every sync key the settings can be stored under. */
+export const SYNC_KEYS = [
+  ...Object.keys(DEFAULT_SETTINGS),
+  ...LISTS.flatMap((name) => Array.from({ length: PARTS - 1 }, (_, i) => partName(name, i + 1)))
+];
+
+/**
+ * @param {Partial<Settings>} patch
+ * @returns {{ set: Record<string, unknown>, remove: string[] }}
+ */
+export function packSettings(patch) {
+  const set = { ...patch };
+  const remove = [];
+  for (const name of LISTS) {
+    if (!(name in patch)) continue;
+    const isArray = Array.isArray(patch[name]);
+    const parts = [[]];
+    let size = 2;
+    for (const entry of isArray ? patch[name] : Object.entries(patch[name])) {
+      const cost = bytes(entry) + 1;
+      if (size + cost > PART_BYTES) {
+        parts.push([]);
+        size = 2;
+      }
+      parts.at(-1).push(entry);
+      size += cost;
+    }
+    if (parts.length > PARTS) throw new Error("Too many channels");
+    for (let n = 0; n < PARTS; n++) {
+      if (n < parts.length) set[partName(name, n)] = isArray ? parts[n] : Object.fromEntries(parts[n]);
+      else remove.push(partName(name, n));
+    }
+  }
+  return { set, remove };
+}
+
+/**
+ * @param {Record<string, any>} stored
+ * @returns {Settings}
+ */
+export function unpackSettings(stored) {
+  const whole = { ...stored };
+  for (const name of LISTS) {
+    const parts = Array.from({ length: PARTS }, (_, n) => stored?.[partName(name, n)]).filter(Boolean);
+    whole[name] = name === "channelWhitelist"
+      ? parts.filter(Array.isArray).flat()
+      : Object.assign({}, ...parts.filter((part) => typeof part === "object"));
+  }
+  return sanitizeSettings(whole);
 }

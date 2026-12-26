@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "ShortStopper: Short Video & Ad Blocker",
+  "name": "__MSG_extName__",
   "short_name": "ShortStopper",
-  "version": "1.8.0",
-  "description": "Keep the videos, skip the feed and the ads. Blocks short-form video feeds and ads on popular sites. Search and profiles stay open.",
+  "version": "2.0.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://austinmadeit.com/projects/shortstopper",
   "minimum_chrome_version": "121",
   "action": {
@@ -34,9 +35,12 @@
     "https://www.snapchat.com/*",
     "https://m.snapchat.com/*",
     "https://snapchat.com/*",
-    "https://www.pinterest.com/*",
-    "https://m.pinterest.com/*",
-    "https://pinterest.com/*"
+    "https://pinterest.com/*",
+    "https://*.pinterest.com/*",
+    "https://www.reddit.com/*",
+    "https://x.com/*",
+    "https://www.linkedin.com/*",
+    "https://www.threads.com/*"
   ],
   "background": {
     "service_worker": "adapters/chrome/service_worker.js",
@@ -63,9 +67,12 @@
         "https://www.snapchat.com/*",
         "https://m.snapchat.com/*",
         "https://snapchat.com/*",
-        "https://www.pinterest.com/*",
-        "https://m.pinterest.com/*",
-        "https://pinterest.com/*"
+        "https://pinterest.com/*",
+        "https://*.pinterest.com/*",
+        "https://www.reddit.com/*",
+        "https://x.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.threads.com/*"
       ],
       "run_at": "document_start",
       "css": [

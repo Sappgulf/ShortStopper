@@ -1,96 +1,89 @@
+import { t } from "../platform/i18n.js";
+import { askLock } from "./lock.js";
+
 const OVERLAY_ID = "ns-block-overlay";
-const TITLE_ID = "ns-block-title";
-const BODY_ID = "ns-block-body";
-const ACTIONS_ID = "ns-block-actions";
-const BACK_ID = "ns-block-back";
-const ALLOW_ID = "ns-block-allow";
-const OPTIONS_ID = "ns-block-options";
-
-function ensureOverlayElements() {
-  let overlay = document.getElementById(OVERLAY_ID);
-  if (!overlay) {
-    overlay = document.createElement("dialog");
-    overlay.id = OVERLAY_ID;
-    document.documentElement.appendChild(overlay);
-  }
-
-  let title = overlay.querySelector(`#${TITLE_ID}`);
-  let body = overlay.querySelector(`#${BODY_ID}`);
-  let back = overlay.querySelector(`#${BACK_ID}`);
-  let allow = overlay.querySelector(`#${ALLOW_ID}`);
-  let options = overlay.querySelector(`#${OPTIONS_ID}`);
-
-  if (!title || !body || !back || !allow || !options) {
-    overlay.textContent = "";
-
-    const card = document.createElement("div");
-    card.id = "ns-block-card";
-    overlay.setAttribute("aria-labelledby", TITLE_ID);
-    overlay.setAttribute("aria-describedby", BODY_ID);
-
-    title = document.createElement("div");
-    title.id = TITLE_ID;
-
-    body = document.createElement("div");
-    body.id = BODY_ID;
-
-    const actions = document.createElement("div");
-    actions.id = ACTIONS_ID;
-
-    back = document.createElement("button");
-    back.id = BACK_ID;
-    back.className = "ns-block-btn ns-block-main";
-    back.type = "button";
-    back.textContent = "Go back";
-
-    allow = document.createElement("button");
-    allow.id = ALLOW_ID;
-    allow.className = "ns-block-btn";
-    allow.type = "button";
-    allow.textContent = "Allow once (10 min)";
-
-    options = document.createElement("button");
-    options.id = OPTIONS_ID;
-    options.className = "ns-block-btn";
-    options.type = "button";
-    options.textContent = "Open settings";
-
-    actions.appendChild(back);
-    actions.appendChild(allow);
-    actions.appendChild(options);
-
-    card.appendChild(title);
-    card.appendChild(body);
-    card.appendChild(actions);
-    overlay.appendChild(card);
-  }
-
-  return { overlay, title, body, back, allow, options };
-}
+let stopLock = () => {};
 
 export function isBlockOverlayOpen() {
   return !!document.getElementById(OVERLAY_ID);
 }
 
 export function clearBlockOverlay() {
-  const overlay = document.getElementById(OVERLAY_ID);
-  if (overlay) overlay.remove();
+  stopLock();
+  document.getElementById(OVERLAY_ID)?.remove();
+}
+
+function el(tag, id, text = "") {
+  const node = document.createElement(tag);
+  if (id) node.id = id;
+  node.textContent = text;
+  return node;
+}
+
+function button(id, text, onClick, className = "ns-block-btn") {
+  const node = el("button", id, text);
+  node.type = "button";
+  node.className = className;
+  node.addEventListener("click", onClick);
+  return node;
 }
 
 /**
- * @param {{ label: string, note?: string, onBack: () => void, onAllowOnce: () => void, onOptions: () => void }} opts
+ * @param {{
+ *   title: string, body: string, links?: Array<{ text: string, href: string }>,
+ *   lock?: "off" | "wait" | "phrase",
+ *   onBack: () => void, onAllowOnce: () => void, onOptions: () => void
+ * }} opts
  */
-export function showBlockOverlay({ label, note, onBack, onAllowOnce, onOptions }) {
-  const { overlay, title, body, back, allow, options } = ensureOverlayElements();
-  title.textContent = `${label} ${label.endsWith("s") ? "are" : "is"} blocked`;
-  body.textContent = `${note || "The rest of the site still works."} You can change this anytime in settings.`;
+export function showBlockOverlay({ title, body, links = [], lock = "off", onBack, onAllowOnce, onOptions }) {
+  const open = document.getElementById(OVERLAY_ID);
+  // A site can change its address many times under the cover. Leave a cover that
+  // says the same alone, so a running wait or half a typed sentence survives.
+  if (open?.dataset.title === title + body) return;
+  clearBlockOverlay();
 
-  back.onclick = onBack;
-  allow.onclick = onAllowOnce;
-  options.onclick = onOptions;
-  overlay.oncancel = (event) => {
+  const overlay = document.createElement("dialog");
+  overlay.id = OVERLAY_ID;
+  overlay.dataset.title = title + body;
+  overlay.setAttribute("aria-labelledby", "ns-block-title");
+  overlay.setAttribute("aria-describedby", "ns-block-body");
+
+  const card = el("div", "ns-block-card");
+  const board = el("div", "ns-block-board");
+  board.append(el("h2", "ns-block-title", title));
+  const main = el("div", "ns-block-main");
+  main.append(el("p", "ns-block-body", body));
+
+  if (links.length) {
+    const list = el("nav", "ns-block-links");
+    list.setAttribute("aria-label", t("blockInstead"));
+    for (const link of links) {
+      const a = el("a", "", link.text);
+      a.href = link.href;
+      list.append(a);
+    }
+    main.append(list);
+  }
+
+  const actions = el("div", "ns-block-actions");
+  const step = el("div", "ns-block-lock");
+  const allow = button("ns-block-allow", t("blockAllow"), () => {
+    if (lock === "off") return onAllowOnce();
+    allow.hidden = true;
+    stopLock = askLock(step, lock, { button: t("blockAllow"), onDone: onAllowOnce });
+  });
+  actions.append(
+    button("ns-block-back", t("blockBack"), onBack, "ns-block-btn ns-block-primary"),
+    allow,
+    button("ns-block-options", t("blockSettings"), onOptions)
+  );
+  main.append(actions, step);
+  card.append(board, main);
+  overlay.append(card);
+  overlay.addEventListener("cancel", (event) => {
     event.preventDefault();
     onBack();
-  };
-  if (!overlay.open) overlay.showModal();
+  });
+  document.documentElement.append(overlay);
+  overlay.showModal();
 }

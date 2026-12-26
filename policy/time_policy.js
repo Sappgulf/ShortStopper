@@ -1,0 +1,71 @@
+import { todayKey } from "../storage/stats.js";
+
+const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+
+/**
+ * Is blocking on at this moment? Without a schedule it always is. Hours that
+ * end before they start run past midnight and belong to the day they start on.
+ * @param {import("../storage/settings.js").Schedule} schedule
+ * @param {Date} [now]
+ */
+export function isWithinSchedule(schedule, now = new Date()) {
+  if (!schedule?.on) return true;
+  const from = minutes(schedule.from);
+  const to = minutes(schedule.to);
+  const at = now.getHours() * 60 + now.getMinutes();
+  const today = schedule.days.includes(now.getDay());
+  const yesterday = schedule.days.includes((now.getDay() + 6) % 7);
+  if (from === to) return today;
+  if (from < to) return today && at >= from && at < to;
+  return (today && at >= from) || (yesterday && at < to);
+}
+
+/**
+ * The next moment at which the schedule could switch, or null without one.
+ * @param {import("../storage/settings.js").Schedule} schedule
+ * @param {Date} [now]
+ */
+export function nextScheduleCheck(schedule, now = new Date()) {
+  if (!schedule?.on) return null;
+  const times = [];
+  for (const add of [0, 1]) {
+    for (const at of [0, minutes(schedule.from), minutes(schedule.to)]) {
+      times.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, 0, at).getTime());
+    }
+  }
+  return Math.min(...times.filter((time) => time > now.getTime()));
+}
+
+/** When blocking comes back by itself, looking a week ahead. */
+export function nextScheduleStart(schedule, now = new Date()) {
+  let at = now;
+  for (let i = 0; i < 24; i++) {
+    const next = nextScheduleCheck(schedule, at);
+    if (!next) return null;
+    at = new Date(next);
+    if (isWithinSchedule(schedule, at)) return next;
+  }
+  return null;
+}
+
+/**
+ * @param {"10min" | "1hour" | "tomorrow"} length
+ * @param {Date} [now]
+ */
+export function pauseEnd(length, now = new Date()) {
+  if (length === "tomorrow") return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  return now.getTime() + (length === "1hour" ? 60 : 10) * 60_000;
+}
+
+/**
+ * Take one of today's single videos, if any are left.
+ * @param {{ date?: string, used?: number } | undefined} singles
+ * @param {number} limit
+ * @param {Date} [now]
+ */
+export function takeSingle(singles, limit, now = new Date()) {
+  const date = todayKey(now);
+  const used = singles?.date === date ? singles.used || 0 : 0;
+  if (used >= limit) return { ok: false, left: 0, singles: { date, used } };
+  return { ok: true, left: limit - used - 1, singles: { date, used: used + 1 } };
+}

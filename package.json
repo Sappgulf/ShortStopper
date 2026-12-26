@@ -5,8 +5,9 @@
   "scripts": {
     "build": "node scripts/build-content.mjs",
     "check:build": "node scripts/build-content.mjs --check",
-    "test": "node scripts/test-policy.mjs && node scripts/test_fixes.mjs && node scripts/accuracy-check.mjs && node scripts/store-check.mjs && node scripts/privacy-check.mjs && node scripts/test-integration-smoke.mjs",
+    "test": "node scripts/test-policy.mjs && node scripts/test_fixes.mjs && node scripts/test-rules.mjs && node scripts/locale-check.mjs && node scripts/accuracy-check.mjs && node scripts/store-check.mjs && node scripts/privacy-check.mjs && node scripts/test-integration-smoke.mjs",
     "test:browser": "node scripts/test-extension-browser.mjs",
+    "check:live": "node scripts/live-check.mjs",
     "package:store": "bash scripts/package-chrome.sh --store"
   },
   "devDependencies": {

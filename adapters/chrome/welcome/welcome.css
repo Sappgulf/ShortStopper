@@ -1,0 +1,14 @@
+.wrap { width: min(780px, 100% - 40px); margin-inline: auto; }
+header.board { padding: 52px 0 40px; border-bottom: 6px solid var(--pole); }
+h1 { font-size: clamp(52px, 10vw, 92px); line-height: .92; }
+header p { margin-top: 18px; max-width: 52ch; font-size: 18px; }
+main { padding: 36px 0 70px; }
+section { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
+section.end { border: 0; }
+h2 { font-size: 34px; margin-bottom: 10px; }
+h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; }
+section > .row { max-width: 460px; }
+.end .btn { display: inline-flex; align-items: center; min-height: 46px; padding-inline: 20px; margin: 0 8px 8px 0; font-size: 16px; }
+.end p { margin-top: 10px; }
+@media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }

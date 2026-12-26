@@ -191,6 +191,8 @@ function classifyFacebook(pathname) {
   return { action: "allow", reason: "non_reels" };
 }
 
+const TIKTOK_FEEDS = new Set(["foryou", "fyp", "following", "friends", "explore", "discover", "trending", "tag", "music", "channel", "live", "topics", "place", "effect", "sticker", "t", "v"]);
+
 /**
  * @param {string} pathname
  * @returns {RoutePolicy}
@@ -207,7 +209,7 @@ function classifyTikTok(pathname) {
   }
 
   // Individual video pages - these are short-form by nature
-  if (parts[0]?.startsWith("@") && parts[1] === "video") {
+  if (parts[0]?.startsWith("@") && (parts[1] === "video" || parts[1] === "photo")) {
     return { action: "block", reason: "video", isFeed: false };
   }
 
@@ -224,8 +226,12 @@ function classifyTikTok(pathname) {
   // Profiles stay available. Opening a video from one is blocked.
   if (parts[0]?.startsWith("@") && !parts[1]) return { action: "allow", reason: "profile" };
 
-  // Default: block (TikTok is primarily short-form video)
-  return { action: "block", reason: "default_block", isFeed: true };
+  // A creator's live stream, and pages that hold no feed: messages, upload,
+  // TikTok Studio, help and legal pages.
+  if (parts[0]?.startsWith("@") && parts[1] === "live") return { action: "allow", reason: "live_stream" };
+  if (!parts[0]?.startsWith("@") && !TIKTOK_FEEDS.has(parts[0])) return { action: "allow", reason: "not_a_feed" };
+
+  return { action: "block", reason: "feed", isFeed: true };
 }
 
 /**
@@ -271,12 +277,38 @@ function classifyPinterest(pathname) {
   return { action: "allow", reason: "non_watch" };
 }
 
+/** The one video a short-form address points at, or null for a feed. */
+function singleIdFor(siteId, pathname) {
+  const parts = splitPath(pathname);
+  const named = parts[0]?.startsWith("@") || (siteId === "instagram" && parts[1] === "reel");
+  const [kind, id] = named ? [parts[1], parts[2]] : parts;
+  const kinds = { instagram: ["reel"], facebook: ["reel"], tiktok: ["video", "photo"], snapchat: ["spotlight"] };
+  return id && kinds[siteId]?.includes(kind) ? id : null;
+}
+
+/** A post opened on its own. Videos are only hidden from feeds, not from here. */
+function isPostPage(siteId, pathname) {
+  const parts = splitPath(pathname);
+  if (siteId === "reddit") return parts.includes("comments");
+  if (siteId === "x") return parts[1] === "status" || parts[0] === "messages" || (parts[0] === "i" && parts[1] !== "lists" && parts[1] !== "communities");
+  if (siteId === "linkedin") return parts[0] === "posts" || (parts[0] === "feed" && parts[1] === "update") || ["messaging", "learning", "video", "events"].includes(parts[0]);
+  if (siteId === "threads") return parts[1] === "post" || parts[0] === "t";
+  return false;
+}
+
 /**
  * @param {string} siteId
  * @param {string} url
  * @returns {RoutePolicy}
  */
 export function classifyRoute(siteId, url) {
+  const policy = classify(siteId, url);
+  if (policy.action !== "block") return policy;
+  const singleId = singleIdFor(siteId, new URL(url).pathname);
+  return singleId ? { ...policy, singleId, isFeed: false } : policy;
+}
+
+function classify(siteId, url) {
   let pathname = "/";
   try {
     pathname = new URL(url).pathname || "/";
@@ -297,6 +329,13 @@ export function classifyRoute(siteId, url) {
       return classifySnapchat(pathname);
     case "pinterest":
       return classifyPinterest(pathname);
+    case "reddit":
+    case "x":
+    case "linkedin":
+    case "threads":
+      return isPostPage(siteId, pathname)
+        ? { action: "allow", reason: "post" }
+        : { action: "allow", reason: "mixed_feed", hidesVideos: true };
     default:
       return { action: "unknown", reason: "no_policy" };
   }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="../ui/theme.css" />
+  <link rel="stylesheet" href="welcome.css" />
+  <title>ShortStopper: Get started</title>
+</head>
+<body>
+  <header class="board">
+    <div class="wrap">
+      <h1 data-i18n="welTitle">Keep the videos. Skip the feed.</h1>
+      <p data-i18n="welIntro">ShortStopper is on. Short video feeds are blocked, and everything else on these sites works as before.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section>
+      <h2 data-i18n="welSites">Which sites should it cover?</h2>
+      <div class="cols">
+        <div><h3 data-i18n="optFeeds">Short video feeds</h3><div id="feedSites"></div></div>
+        <div><h3 data-i18n="optPosts">Videos in ordinary feeds</h3><div id="postSites"></div></div>
+      </div>
+    </section>
+    <section>
+      <h2 data-i18n="welSingles">What if a friend sends you one?</h2>
+      <label class="row"><span data-i18n="welSinglesText">Open that single video, then stop at the next</span><input id="allowSingle" type="checkbox" /></label>
+    </section>
+    <section>
+      <h2 data-i18n="welAds">Hide ads there too?</h2>
+      <label class="row"><span data-i18n="blockAds">Block ads</span>
+        <input id="hideAds" type="checkbox" /></label>
+      <p class="quiet" data-i18n="welAdsText">Off unless you want it. YouTube sometimes asks people to turn ad blocking off.</p>
+    </section>
+    <section class="end">
+      <a class="btn main" href="https://www.youtube.com/shorts" target="_blank" rel="noreferrer" data-i18n="welTry">Try it: open YouTube Shorts</a>
+      <button class="btn" id="openOptions" type="button" data-i18n="welOptions">See all options</button>
+      <p class="quiet" data-i18n="welPin">To reach the pause button quickly, open Chrome's puzzle-piece menu and pin ShortStopper.</p>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="welcome.js"></script>
+</body>
+</html>

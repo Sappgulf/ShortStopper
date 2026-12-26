@@ -1,53 +1,29 @@
 /**
+ * Report every address change on the page, also the ones a site makes without
+ * loading a new page. Chrome's Navigation API announces those, so nothing has
+ * to run while the page is idle. Browsers without it get a slow check instead.
  * @param {() => void} onNav
  */
 export function hookSpaNavigation(onNav) {
-  const _push = history.pushState;
-  const _replace = history.replaceState;
-
-  history.pushState = function (...args) {
-    _push.apply(this, args);
-    onNav();
-  };
-  history.replaceState = function (...args) {
-    _replace.apply(this, args);
-    onNav();
-  };
-
   window.addEventListener("popstate", onNav);
-  
-  // YouTube-specific navigation events
-  window.addEventListener("yt-navigate-start", onNav, true);
+  window.addEventListener("hashchange", onNav, true);
+
+  // YouTube finishes loading a page's data after its address has changed.
   window.addEventListener("yt-navigate-finish", onNav, true);
   window.addEventListener("yt-page-data-updated", onNav, true);
-  window.addEventListener("yt-navigate", onNav, true);
-  window.addEventListener("yt-action", (e) => {
-    // Catch navigation actions
-    const detail = e.detail;
-    if (detail?.actionName === "yt-navigate-action" || 
-        detail?.actionName === "yt-history-load") {
-      onNav();
-    }
-  }, true);
-  
-  // Instagram/Facebook SPA events
-  window.addEventListener("locationchange", onNav, true);
-  
-  // Generic hashchange
-  window.addEventListener("hashchange", onNav, true);
-}
 
-/**
- * @param {() => void} onNav
- * @param {number} intervalMs
- */
-export function watchUrlChanges(onNav, intervalMs = 120) {
+  // @ts-ignore Not in every TypeScript DOM library yet
+  const navigation = window.navigation;
+  if (navigation?.addEventListener) {
+    navigation.addEventListener("currententrychange", onNav);
+    return;
+  }
   let last = location.href;
   setInterval(() => {
-    if (location.href === last) return;
+    if (document.hidden || location.href === last) return;
     last = location.href;
     onNav();
-  }, intervalMs);
+  }, 400);
 }
 
 /**

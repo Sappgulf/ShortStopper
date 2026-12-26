@@ -6,8 +6,9 @@ import { access, readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 
 assert.equal(manifest.manifest_version, 3, "The store only takes Manifest V3");
-assert(manifest.name.length <= 75, "name must be 75 characters or fewer");
-assert(manifest.description.length <= 132, "description must be 132 characters or fewer");
+// The name and summary live in _locales. locale-check.mjs holds them to the store's lengths.
+assert.deepEqual([manifest.name, manifest.description, manifest.default_locale], ["__MSG_extName__", "__MSG_extDescription__", "en"]);
+const en = JSON.parse(await readFile("_locales/en/messages.json", "utf8"));
 assert.match(manifest.version, /^\d+(\.\d+){1,3}$/, "version must be plain numbers");
 
 assert.deepEqual(manifest.permissions, ["storage"], "storage is the only API permission this extension uses");
@@ -17,17 +18,18 @@ for (const key of ["optional_permissions", "optional_host_permissions", "declara
 
 const hosts = [...manifest.host_permissions].sort();
 assert.deepEqual([...manifest.content_scripts[0].matches].sort(), hosts, "host access must match the content script exactly");
-for (const host of hosts) assert.match(host, /^https:\/\/((www|m)\.)?[a-z]+\.com\/\*$/, `${host} is wider than one named site`);
+// Pinterest gives each country its own subdomain. Nothing else may use a wildcard.
+for (const host of hosts) assert.match(host, /^https:\/\/((www|m)\.)?[a-z]+\.com\/\*$|^https:\/\/\*\.pinterest\.com\/\*$/, `${host} is wider than one named site`);
 
 assert.equal(manifest.content_security_policy.extension_pages.includes("http"), false, "extension pages must not load remote code");
 // Ad blocking has to be stated and switchable, not a hidden extra.
-assert.match(manifest.description, /\bads\b/, "the summary must name ad blocking");
-for (const page of ["popup", "options"]) {
+assert.match(en.extDescription.message, /\bads\b/, "the summary must name ad blocking");
+for (const page of ["popup", "options", "welcome"]) {
   assert.match(await readFile(`adapters/chrome/${page}/${page}.html`, "utf8"), /Block ads<\/span>\s*<input id="hideAds"/, `${page} must show the ad switch`);
 }
-for (const page of ["popup", "options", "stats"]) {
+for (const page of ["popup", "options", "stats", "welcome"]) {
   const html = await readFile(`adapters/chrome/${page}/${page}.html`, "utf8");
-  assert(!/(src|href)="(https?:)?\/\//.test(html), `${page} must not load anything from the web`);
+  assert(!/<(script|link|img|iframe)[^>]*(src|href)="(https?:)?\/\//.test(html), `${page} must not load anything from the web`);
   assert(!/<script(?![^>]*\bsrc=)/.test(html), `${page} must not hold inline scripts`);
 }
 const content = await readFile("adapters/chrome/generated/content.js", "utf8");

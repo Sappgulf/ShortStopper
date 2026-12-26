@@ -19,26 +19,27 @@ cd "$ROOT"
 
 FILES=(
   manifest.json
+  _locales
   adapters/chrome/service_worker.js
   adapters/chrome/storage.js
   adapters/chrome/generated/content.js
   adapters/chrome/no_shorts.css
   adapters/chrome/block-overlay.css
-  adapters/chrome/popup/popup.html
-  adapters/chrome/popup/popup.css
-  adapters/chrome/popup/popup.js
-  adapters/chrome/options/options.html
-  adapters/chrome/options/options.css
-  adapters/chrome/options/options.js
-  adapters/chrome/stats/stats.html
-  adapters/chrome/stats/stats.css
-  adapters/chrome/stats/stats.js
-  platform/chrome.js
-  platform/messages.js
+  adapters/chrome/ui
+  adapters/chrome/popup
+  adapters/chrome/options
+  adapters/chrome/stats
+  adapters/chrome/welcome
+  platform
+  policy/lock_policy.js
+  policy/settings_policy.js
   policy/shortform.js
   policy/shorts.js
-  storage/settings.js
-  storage/stats.js
+  policy/time_policy.js
+  runtime/channel.js
+  storage
+  ui/lock.js
+  assets/fonts
   assets/icon16.png
   assets/icon32.png
   assets/icon48.png
@@ -46,11 +47,13 @@ FILES=(
 )
 
 # -X leaves out machine-specific file details, so the same files give the same list.
-zip -q -X "$OUT_ZIP" "${FILES[@]}"
+zip -q -X -r "$OUT_ZIP" "${FILES[@]}" -x "*.DS_Store"
 echo "Created: $OUT_ZIP"
 
 if [[ $STORE == 0 ]]; then
   mkdir -p "$ROOT/site/bin"
   cp "$OUT_ZIP" "$ROOT/site/bin/shortstopper.zip"
+  rm -f "$ROOT"/site/checksums/*.txt
+  (cd "$OUT_DIR" && shasum -a 256 ShortStopper-chrome.zip) > "$ROOT/site/checksums/ShortStopper-$VERSION-SHA256.txt"
   echo "Copied to: $ROOT/site/bin/shortstopper.zip"
 fi

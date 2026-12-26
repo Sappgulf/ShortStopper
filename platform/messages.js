@@ -1,6 +1,6 @@
 /**
- * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats"} ServiceWorkerMessageType
- * @typedef {"ns.getChannelKey" | "ns.getEffective" | "ns.reapply" | "ns.enableBypass" | "ns.disableBypass" | "ns.getBypassStatus"} ContentMessageType
+ * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.useSingle" | "ns.noteAllowed"} ServiceWorkerMessageType
+ * @typedef {"ns.getChannelKey" | "ns.getState" | "ns.disableBypass"} ContentMessageType
  */
 
 export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
@@ -8,17 +8,12 @@ export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
   "ns.getTotals",
   "ns.resetToday",
   "ns.openOptions",
-  "ns.getStats"
+  "ns.getStats",
+  "ns.useSingle",
+  "ns.noteAllowed"
 ]);
 
-export const CONTENT_MESSAGE_TYPES = new Set([
-  "ns.getChannelKey",
-  "ns.getEffective",
-  "ns.reapply",
-  "ns.enableBypass",
-  "ns.disableBypass",
-  "ns.getBypassStatus"
-]);
+export const CONTENT_MESSAGE_TYPES = new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass"]);
 
 /**
  * Validate message structure - security check
@@ -58,19 +53,4 @@ export function parseBumpBlockedPayload(msg) {
     ? msg.sourceKey
     : null;
   return { amount, sourceKey, isAd: msg.isAd === true };
-}
-
-/**
- * @param {unknown} msg
- */
-export function parseBypassPayload(msg) {
-  if (!msg || typeof msg !== "object") {
-    return { duration: 10 * 60 * 1000 };
-  }
-  
-  let duration = Number.isFinite(msg.duration) ? Math.floor(msg.duration) : 10 * 60 * 1000;
-  // Clamp to 1 minute - 1 hour
-  duration = Math.max(60_000, Math.min(3_600_000, duration));
-  
-  return { duration };
 }

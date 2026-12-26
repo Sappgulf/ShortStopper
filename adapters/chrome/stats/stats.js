@@ -1,19 +1,15 @@
 import { sendRuntimeMessage } from "../../../platform/chrome.js";
-import { adsInDay, todayKey } from "../../../storage/stats.js";
+import { localizePage, t } from "../../../platform/i18n.js";
+import { SITES, sanitizeSettings } from "../../../storage/settings.js";
+import { adsInDay, streak, todayKey, weeks } from "../../../storage/stats.js";
+import { getSettings } from "../storage.js";
+import { $, change, drawNumber, report } from "../ui/shared.js";
 
-const SITE_NAMES = {
-  "site:youtube": "YouTube",
-  "site:instagram": "Instagram",
-  "site:facebook": "Facebook",
-  "site:tiktok": "TikTok",
-  "site:snapchat": "Snapchat",
-  "site:pinterest": "Pinterest",
-  "site:other": "Other"
-};
-
-const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const INNINGS = 9;
+const nameOf = (key) => SITES.find((site) => `site:${site.id}` === key)?.name || t("statsOther");
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const number = (value) => value.toLocaleString();
+let settings;
 
 function lastDays(count) {
   const today = new Date();
@@ -21,21 +17,67 @@ function lastDays(count) {
     todayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - i))));
 }
 
-function dayName(key, long = false) {
+const LONG = { weekday: "short", month: "short", day: "numeric" };
+const SHORT = { month: "short", day: "numeric" };
+function dayName(key, style) {
   const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day)
-    .toLocaleDateString([], long ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric" });
+  return new Date(year, month - 1, day).toLocaleDateString([], style);
 }
 
-function row(cells) {
+function cell(text, className = "", tag = "td") {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function row(...cells) {
   const tr = document.createElement("tr");
-  cells.forEach((text, i) => {
-    const cell = document.createElement("td");
-    if (i) cell.className = "num";
-    cell.textContent = text;
-    tr.append(cell);
-  });
+  tr.append(...cells);
   return tr;
+}
+
+const plainRow = (name, ...numbers) => row(cell(name), ...numbers.map((n) => cell(n, "num")));
+
+function drawBoard(stats, today) {
+  drawNumber($("todayVideos"), today);
+  const { now, before } = weeks(stats);
+  drawNumber($("weekVideos"), now);
+  const change = before ? Math.round(((now - before) / before) * 100) : 0;
+  $("weekText").textContent = !before ? t("statsWeek")
+    : change === 0 ? t("statsWeekSame")
+      : t(change > 0 ? "statsWeekMore" : "statsWeekFewer", [Math.abs(change)]);
+  const days = streak(stats);
+  drawNumber($("streak"), days);
+  $("streakText").textContent = t(days === 1 ? "statsStreakOne" : "statsStreak");
+  $("headline").textContent = t(today || now ? "statsHeadline" : "statsHeadlineEmpty");
+
+  const keys = lastDays(INNINGS);
+  $("lineHead").replaceChildren(
+    cell("", "", "td"),
+    ...keys.map((key) => {
+      const th = cell(dayName(key, { weekday: "short" }), "", "th");
+      th.scope = "col";
+      return th;
+    }),
+    cell(t("statsTotal"), "", "th")
+  );
+  $("lineHead").firstChild.style.background = "none";
+  const rows = SITES.filter((site) => site.kind === "feed").map((site) => {
+    const counts = keys.map((key) => stats.days?.[key]?.channels?.[`site:${site.id}`] || 0);
+    const head = cell(site.name, "", "th");
+    head.scope = "row";
+    return row(head, ...counts.map((n) => cell(number(n), n ? "" : "none")), cell(number(sum(counts)), "sum"));
+  });
+  $("lineRows").replaceChildren(...rows);
+}
+
+function drawTime(stats) {
+  const stopped = sum(lastDays(30).map((key) => stats.days?.[key]?.total || 0));
+  $("timeCard").hidden = !stopped;
+  $("minutes").value = settings.minutesPerStop;
+  const minutes = stopped * settings.minutesPerStop;
+  $("timeSaved").textContent = minutes < 120 ? t("statsSavedMinutes", [number(minutes)]) : t("statsSavedHours", [number(Math.round(minutes / 60))]);
 }
 
 /** A round top value whose half is a whole number. */
@@ -51,8 +93,8 @@ function drawChart(list) {
   const top = axisTop(Math.max(...list.map((d) => d.videos + d.ads)));
   $("axisTop").textContent = number(top);
   $("axisMid").textContent = number(top / 2);
-  $("dateFirst").textContent = dayName(list[0].key);
-  $("dateLast").textContent = "Today";
+  $("dateFirst").textContent = dayName(list[0].key, SHORT);
+  $("dateLast").textContent = t("today");
   chart.dataset.dense = String(list.length > 30);
 
   chart.replaceChildren(...list.map((d) => {
@@ -66,7 +108,7 @@ function drawChart(list) {
       column.append(bar);
     }
     column.addEventListener("pointerenter", () => {
-      tip.replaceChildren(...[dayName(d.key, true), `Short videos: ${number(d.videos)}`, `Ads: ${number(d.ads)}`].map((text) => {
+      tip.replaceChildren(...[dayName(d.key, LONG), `${t("shortVideos")}: ${number(d.videos)}`, `${t("optAds")}: ${number(d.ads)}`].map((text) => {
         const line = document.createElement("div");
         line.textContent = text;
         return line;
@@ -90,17 +132,17 @@ function drawSites(days) {
   }
   const rows = Object.entries(sites)
     .sort(([, a], [, b]) => b.videos + b.ads - a.videos - a.ads)
-    .map(([key, site]) => row([SITE_NAMES[key] || "Other", number(site.videos), number(site.ads)]));
+    .map(([key, site]) => plainRow(nameOf(key), number(site.videos), number(site.ads)));
   if (!rows.length) {
-    const empty = row(["Nothing blocked in this time yet."]);
-    /** @type {HTMLTableCellElement} */ (empty.firstChild).colSpan = 3;
-    empty.className = "muted";
-    rows.push(empty);
+    const empty = cell(t("statsEmpty"), "quiet");
+    /** @type {HTMLTableCellElement} */ (empty).colSpan = 3;
+    rows.push(row(empty));
   }
   $("siteRows").replaceChildren(...rows);
 }
 
-async function refresh(count) {
+async function refresh() {
+  const count = Number($("days").value);
   // Asking for today's totals first also starts a new day at zero.
   const totals = await sendRuntimeMessage({ type: "ns.getTotals" });
   const stats = (await sendRuntimeMessage({ type: "ns.getStats" }))?.stats || { days: {} };
@@ -109,22 +151,31 @@ async function refresh(count) {
     return { key, videos: day?.total || 0, ads: adsInDay(day) };
   });
 
-  $("todayVideos").textContent = number(totals?.blockedTotal || 0);
-  $("todayAds").textContent = number(totals?.adsTotal || 0);
-  $("rangeName").textContent = `Last ${count} days`;
-  $("rangeVideos").textContent = number(sum(list.map((d) => d.videos)));
-  $("rangeAds").textContent = number(sum(list.map((d) => d.ads)));
-
+  drawBoard(stats, totals?.blockedTotal || 0);
+  drawTime(stats);
   drawChart(list);
   $("chartEmpty").hidden = list.some((d) => d.videos + d.ads > 0);
-  $("dayRows").replaceChildren(...[...list].reverse().map((d) => row([dayName(d.key, true), number(d.videos), number(d.ads)])));
+  $("dayRows").replaceChildren(...[...list].reverse().map((d) => plainRow(dayName(d.key, LONG), number(d.videos), number(d.ads))));
   drawSites(list.map((d) => stats.days?.[d.key]));
 
   const old = stats.oldCountUntil;
   $("oldCountNote").hidden = !old || old < list[0].key;
-  if (old) $("oldCountNote").textContent = `Until ${dayName(old)}, every hidden link was counted on each page load, so those days look higher than they were.`;
+  if (old) $("oldCountNote").textContent = t("statsOldCounts", [dayName(old, SHORT)]);
 }
 
-const range = /** @type {HTMLSelectElement} */ ($("days"));
-range.addEventListener("change", () => refresh(Number(range.value)));
-refresh(14);
+(async function init() {
+  localizePage();
+  document.title = `ShortStopper: ${t("stats")}`;
+  settings = await getSettings();
+  $("days").addEventListener("change", refresh);
+  $("minutes").addEventListener("change", async () => {
+    report(await change(settings, { minutesPerStop: sanitizeSettings({ minutesPerStop: $("minutes").valueAsNumber }).minutesPerStop }));
+    await refresh();
+  });
+  $("resetToday").addEventListener("click", async () => {
+    await sendRuntimeMessage({ type: "ns.resetToday" });
+    await refresh();
+    report(t("statsResetDone"));
+  });
+  await refresh();
+})();
