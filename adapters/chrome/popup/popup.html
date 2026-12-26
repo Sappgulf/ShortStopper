@@ -18,6 +18,7 @@
       <div id="adsCount" hidden><b id="adsToday"></b><span data-i18n="popAdsToday">ads</span></div>
     </div>
     <p id="state" role="status"></p>
+    <button class="link" id="openRecap" type="button" data-i18n="popRecap" hidden>Last week's score is in</button>
   </header>
 
   <main>
@@ -28,7 +29,12 @@
         <span id="channelText"></span>
         <input id="channelAllowed" type="checkbox" />
       </label>
+      <div class="minutes" id="minutesRow" hidden>
+        <span id="minutesText"></span>
+        <button class="btn" id="openFeed" type="button" data-i18n="popOpenFeed">Open the feed</button>
+      </div>
       <p class="tabnote" id="tabNote" hidden><span id="tabNoteText"></span> <button class="link" id="blockAgain" type="button" data-i18n="popBlockAgain">Block again</button></p>
+      <button class="link slipped" id="report" type="button" data-i18n="popReport">Something slipped through?</button>
     </section>
 
     <section id="pause" aria-labelledby="pauseTitle">

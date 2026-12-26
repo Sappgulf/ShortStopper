@@ -46,6 +46,14 @@
   display: none !important;
 }
 
+/* Phones: the same rows on m.youtube.com */
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytm-reel-shelf-renderer,
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytm-shorts-lockup-view-model,
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytm-rich-section-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])),
+:root[data-ns-enabled="true"][data-ns-hide-shelves="true"] ytm-item-section-renderer:has(a[href^="/shorts/"]):not(:has(a[href^="/watch"])) {
+  display: none !important;
+}
+
 /* Hide Shorts links in navigation */
 :root[data-ns-enabled="true"][data-ns-hide-links="true"] a[href="/shorts"],
 :root[data-ns-enabled="true"][data-ns-hide-links="true"] a[href^="/shorts?"],
@@ -149,14 +157,16 @@
 }
 
 /* ============================================================================
-   REDDIT, X, LINKEDIN, THREADS - video posts in an ordinary feed
+   REDDIT, X, LINKEDIN, THREADS, TUMBLR, TWITCH - video posts in an ordinary feed
    The script sets this mark on feeds only, so a post opened on its own is whole.
    ============================================================================ */
 
 :root[data-ns-hide-videos="true"][data-ns-site="reddit"] shreddit-post[post-type="video"],
 :root[data-ns-hide-videos="true"][data-ns-site="x"] article:has(video, [data-testid="videoPlayer"]),
 :root[data-ns-hide-videos="true"][data-ns-site="linkedin"] :is([data-id^="urn:li:activity"], [data-urn^="urn:li:activity"], [data-activity-urn], .feed-shared-update-v2):has(video),
-:root[data-ns-hide-videos="true"][data-ns-site="threads"] div[data-pressable-container="true"]:has(video) {
+:root[data-ns-hide-videos="true"][data-ns-site="threads"] div[data-pressable-container="true"]:has(video),
+:root[data-ns-hide-videos="true"][data-ns-site="tumblr"] article:has(video),
+:root[data-ns-hide-videos="true"][data-ns-site="twitch"] article:has(a[href*="/clip/"]) {
   display: none !important;
 }
 

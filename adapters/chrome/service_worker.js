@@ -2,12 +2,14 @@ import { DEFAULT_LOCAL_STATE, SITES } from "../../storage/settings.js";
 import {
   addAccessChangeListener,
   addRuntimeMessageListener,
+  addCommandListener,
   addStorageChangeListener,
   createTab,
   getLocal,
   getRuntimeId,
   getRuntimeUrl,
   openOptionsPage,
+  openPopup,
   setBadgeBackgroundColor,
   setBadgeText,
   setLocal
@@ -15,6 +17,8 @@ import {
 import {
   getMessageType,
   parseBumpBlockedPayload,
+  parseNoteAllowed,
+  parseUsedMs,
   SERVICE_WORKER_MESSAGE_TYPES
 } from "../../platform/messages.js";
 import {
@@ -23,13 +27,16 @@ import {
   ensureSettingsDefaults,
   ensureTodayLocal,
   getLocalState,
+  getSettings,
   noteAllowedLocal,
   removeRetiredData,
   resetTodayLocal,
+  useMinutesLocal,
   useSingleLocal
 } from "./storage.js";
 import { matchOptionalSites } from "./optional_sites.js";
 import { adsInDay } from "../../storage/stats.js";
+import { pauseEnd } from "../../policy/time_policy.js";
 
 /** Today's two counts. Ads are never part of the short-video total. */
 function todayCounts(local) {
@@ -40,9 +47,10 @@ function todayCounts(local) {
   };
 }
 
-/** The badge shows everything stopped today: short videos and ads together. */
+/** The badge shows everything stopped today: short videos and ads together. During a pause, two bars. */
 async function showCounts(local) {
   const { blockedTotal, adsTotal } = todayCounts(local);
+  if ((await getLocal("pausedUntil"))?.pausedUntil > Date.now()) return setBadgeText("II");
   await setBadge(blockedTotal + adsTotal);
 }
 
@@ -57,6 +65,7 @@ let matching = Promise.resolve();
 const updateSites = () => (matching = matching.then(matchOptionalSites).catch(() => {}));
 addAccessChangeListener(updateSites);
 addStorageChangeListener((changes, area) => {
+  if (area === "local" && changes.pausedUntil) ensureTodayLocal().then(({ state }) => showCounts(state));
   if (area === "sync" && SITES.some((site) => site.origin && site.key in changes)) updateSites();
 });
 
@@ -117,9 +126,12 @@ async function handleMessage(msg) {
   if (type === "ns.useSingle") return useSingleLocal();
 
   if (type === "ns.noteAllowed") {
-    await noteAllowedLocal();
+    const { reason, planned } = parseNoteAllowed(msg);
+    await noteAllowedLocal(reason, planned);
     return { ok: true };
   }
+
+  if (type === "ns.useMinutes") return useMinutesLocal(parseUsedMs(msg));
 
   if (type === "ns.getFonts") return Promise.all(["board", "text"].map(readFont));
 
@@ -133,6 +145,19 @@ async function handleMessage(msg) {
 
 // Handle one message at a time, so two tabs can't overwrite each other's counts.
 let queue = Promise.resolve();
+
+/** The keyboard shortcut. Pausing with a question or the focus lock on needs the popup. */
+async function togglePause() {
+  const settings = await getSettings();
+  if (!settings.enabled) return;
+  if ((await getLocal("pausedUntil"))?.pausedUntil > Date.now()) return setLocal({ pausedUntil: 0 });
+  if (settings.lock !== "off" || settings.askReason) return openPopup();
+  await setLocal({ pausedUntil: pauseEnd("10min") });
+  await noteAllowedLocal();
+}
+addCommandListener((command) => {
+  if (command === "toggle-pause") queue = queue.then(togglePause).catch(() => {});
+});
 
 addRuntimeMessageListener((msg, sender, sendResponse) => {
   if (!sender?.id || sender.id !== getRuntimeId()) return false;

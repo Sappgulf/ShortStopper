@@ -1,0 +1,31 @@
+ShortStopper nimmt endlose Kurzvideo-Feeds aus den Seiten, die du ohnehin nutzt, und lässt den Rest in Ruhe. Suche, Profile, Nachrichten und lange Videos funktionieren wie vorher.
+
+WAS ES STOPPT
+• YouTube Shorts, die stattdessen im normalen Player öffnen
+• Reels auf Instagram und Facebook
+• „Für dich“, „Folge ich“ und „Entdecken“ auf TikTok
+• Snapchat Spotlight und Pinterest Watch
+
+Jede Seite hat ihren eigenen Schalter.
+
+DU BESTIMMST DIE REGELN
+• Pausiere 10 Minuten, eine Stunde oder bis morgen. Danach geht es von selbst weiter.
+• Lass das eine Video durch, das dir jemand geschickt hat, und stoppe trotzdem beim nächsten.
+• Oder gönn dir ein paar Minuten am Tag. Die Uhr läuft nur, während du schaust, danach ist bis morgen zu.
+• Wähle Tage und Uhrzeiten, für alles oder für eine einzelne Seite.
+• Erlaube deine liebsten YouTube-Kanäle.
+• Mit der Fokussperre wartest du 30 Sekunden oder tippst einen Satz, bevor du etwas lockern kannst. Das bremst dich, kann dich aber nicht daran hindern, die Erweiterung zu entfernen.
+• Lass dich vor dem Öffnen nach dem Grund fragen, und schreib deine eigene Nachricht auf den Sperrbildschirm.
+• Pausiere mit einem Tastenkürzel.
+
+EXTRAS, AUS BIS DU SIE EINSCHALTEST
+• Blende Beiträge mit Video auf Reddit, X, LinkedIn, Threads oder Tumblr aus und Clips auf Twitch. Chrome fragt vorher nach Zugriff auf jede Seite.
+• Blende Werbung auf den unterstützten Seiten aus, außer auf Snapchat. Das betrifft Werbung, die eine Seite selbst kennzeichnet. Videowerbung läuft stumm und sehr schnell. Eigene Beiträge und bezahlte Partnerschaften bleiben.
+
+SIEH, WIE ES LÄUFT
+Eine Anzeigetafel über neun Tage, der Rückblick auf die letzte Woche, Wimpel für 7, 30 und 100 Tage ohne Pause und eine Schätzung der gewonnenen Zeit. Speichere die Tafel als Bild, wenn du sie zeigen willst.
+
+PRIVAT
+Kein Konto, kein Tracking, und nichts wird verschickt. Einstellungen und Tageszahlen bleiben im Speicher von Chrome. Rutscht etwas durch, öffnet ein Knopf eine Meldung auf GitHub, die du selbst liest und abschickst.
+
+ShortStopper ist ein unabhängiges Projekt. Es wird von den Seiten, auf denen es läuft, weder gemacht noch unterstützt.

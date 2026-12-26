@@ -1,11 +1,14 @@
-import { addStorageChangeListener, createTab, getRuntimeUrl, permissionsGetAll } from "../../../platform/chrome.js";
+import { addStorageChangeListener, createTab, getRuntimeUrl, getShortcuts, openShortcutSettings, permissionsGetAll } from "../../../platform/chrome.js";
 import { localizePage, t } from "../../../platform/i18n.js";
 import { channelKeyFromUrl, normalizeKey } from "../../../runtime/channel.js";
-import { DEFAULT_SETTINGS, SITES, TOGGLE_KEYS, sanitizeSettings } from "../../../storage/settings.js";
+import { DEFAULT_SETTINGS, SITES, TOGGLE_KEYS, cleanLink, sanitizeSettings } from "../../../storage/settings.js";
 import { getSettings } from "../storage.js";
-import { $, change, report, siteOn, siteRow, sitesOf, watchAccess } from "../ui/shared.js";
+import { $, change, openReport, report, siteOn, siteRow, sitesOf, watchAccess } from "../ui/shared.js";
 
 let settings;
+let mainHours;
+const siteHours = {};
+const MINUTES = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 
 function smallButton(text, about, onClick) {
   const button = document.createElement("button");
@@ -61,13 +64,15 @@ function draw() {
   $("limitField").hidden = settings.singleVideos !== "limit";
   $("singleLimit").value = settings.singleLimit;
 
-  const { on, days, from, to } = settings.schedule;
-  $("scheduleOn").checked = on;
-  $("hoursDetail").hidden = !on;
-  $("scheduleFrom").value = from;
-  $("scheduleTo").value = to;
-  for (const input of $("days").querySelectorAll("input")) input.checked = days.includes(Number(input.value));
-  $("hoursNote").textContent = t(!days.length ? "hoursNoDays" : from === to ? "hoursAllDay" : from > to ? "hoursOvernight" : "hoursNormal");
+  $("scheduleOn").checked = settings.schedule.on;
+  $("hoursDetail").hidden = !settings.schedule.on;
+  mainHours.draw(settings.schedule);
+  drawSiteHours();
+
+  const choices = [...new Set([...MINUTES, settings.dailyMinutes])].sort((a, b) => a - b);
+  $("dailyMinutes").replaceChildren(...choices.map((n) => new Option(n ? t("minutesCount", [n]) : t("minutesNone"), String(n), false, n === settings.dailyMinutes)));
+  // A save that comes back late mustn't wipe what is being typed.
+  for (const id of ["blockMessage", "blockLink"]) if (document.activeElement !== $(id)) $(id).value = settings[id];
 
   drawChannels();
   $("backup").value = JSON.stringify(settings, null, 2);
@@ -88,7 +93,16 @@ function readChannel(text) {
   return /^@?[^\s/@]{3,30}$/.test(value) ? `@${value.replace(/^@/, "").toLowerCase()}` : null;
 }
 
-function drawDays() {
+/** Day buttons and two times. `onChange` gets what they say. */
+function hoursEditor(onChange, ids = {}) {
+  const box = document.createElement("div");
+  const days = document.createElement("fieldset");
+  days.className = "days";
+  if (ids.days) days.id = ids.days;
+  const legend = document.createElement("legend");
+  legend.className = "sr";
+  legend.textContent = t("hoursDays");
+  days.append(legend);
   for (const day of [1, 2, 3, 4, 5, 6, 0]) {
     const label = document.createElement("label");
     const input = document.createElement("input");
@@ -97,15 +111,93 @@ function drawDays() {
     const span = document.createElement("span");
     span.textContent = new Date(2024, 0, 7 + day).toLocaleDateString([], { weekday: "short" });
     label.append(input, span);
-    $("days").append(label);
+    days.append(label);
+  }
+  const times = document.createElement("div");
+  times.className = "times";
+  const [from, to] = [["hoursFrom", ids.from], ["hoursTo", ids.to]].map(([name, id]) => {
+    const label = document.createElement("label");
+    label.className = "field";
+    const span = document.createElement("span");
+    span.textContent = t(name);
+    const input = document.createElement("input");
+    input.type = "time";
+    input.required = true;
+    if (id) input.id = id;
+    label.append(span, input);
+    times.append(label);
+    return input;
+  });
+  const note = document.createElement("p");
+  note.className = "quiet";
+  box.append(days, times, note);
+
+  let shown;
+  const read = () => ({
+    days: [...days.querySelectorAll("input:checked")].map((/** @type {HTMLInputElement} */ input) => Number(input.value)).sort(),
+    from: from.value || shown.from,
+    to: to.value || shown.to
+  });
+  days.addEventListener("change", () => onChange(read()));
+  // Not on every keystroke: a half-typed time would be saved.
+  from.addEventListener("blur", () => { if (from.value !== shown.from) onChange(read()); });
+  to.addEventListener("blur", () => { if (to.value !== shown.to) onChange(read()); });
+  return {
+    box,
+    read,
+    draw(schedule) {
+      shown = schedule;
+      for (const input of days.querySelectorAll("input")) input.checked = schedule.days.includes(Number(input.value));
+      from.value = schedule.from;
+      to.value = schedule.to;
+      note.textContent = t(!schedule.days.length ? "hoursNoDays" : schedule.from === schedule.to ? "hoursAllDay" : schedule.from > schedule.to ? "hoursOvernight" : "hoursNormal");
+    }
+  };
+}
+
+const saveSchedule = () => save({ schedule: { on: $("scheduleOn").checked, ...mainHours.read() } });
+
+/** One line for each site: the hours above, always, or hours of its own. */
+function makeSiteHours() {
+  const setHours = (site, schedule) => {
+    const { [site.id]: _, ...rest } = settings.siteSchedules;
+    return save({ siteSchedules: schedule ? { ...rest, [site.id]: schedule } : rest });
+  };
+  $("siteHoursList").append(...SITES.map((site) => {
+    const select = document.createElement("select");
+    select.id = `hours-${site.id}`;
+    select.setAttribute("aria-label", site.name);
+    for (const [value, name] of [["same", "hoursSame"], ["always", "hoursAlways"], ["own", "hoursOwn"]]) select.add(new Option(t(name), value));
+    const editor = hoursEditor((hours) => setHours(site, { on: true, ...hours }));
+    editor.box.className = "own";
+    select.addEventListener("change", () => {
+      const start = settings.siteSchedules[site.id] || settings.schedule;
+      setHours(site, select.value === "same" ? null : { ...start, on: select.value === "own" });
+    });
+    siteHours[site.id] = { select, editor };
+    return item(site.name, select, editor.box);
+  }));
+}
+
+function drawSiteHours() {
+  for (const site of SITES) {
+    const own = settings.siteSchedules[site.id];
+    const { select, editor } = siteHours[site.id];
+    select.value = !own ? "same" : own.on ? "own" : "always";
+    editor.box.hidden = !own?.on;
+    editor.draw(own || settings.schedule);
   }
 }
 
-function saveSchedule() {
-  const from = $("scheduleFrom").value || settings.schedule.from;
-  const to = $("scheduleTo").value || settings.schedule.to;
-  const days = [...$("days").querySelectorAll("input:checked")].map((input) => Number(input.value)).sort();
-  save({ schedule: { on: $("scheduleOn").checked, days, from, to } });
+async function drawKeys() {
+  const names = { "_execute_action": t("keysPopup"), "toggle-pause": t("shortcutPause") };
+  const keys = (await getShortcuts()).filter((command) => names[command.name]);
+  $("keys").hidden = !keys.length;
+  $("keyList").replaceChildren(...keys.map((command) => {
+    const key = document.createElement("kbd");
+    key.textContent = command.shortcut || t("keysNone");
+    return item(names[command.name], key);
+  }));
 }
 
 (async function init() {
@@ -113,10 +205,14 @@ function saveSchedule() {
   document.title = `ShortStopper: ${t("options")}`;
   $("feedSites").append(...sitesOf("feed").map((site) => siteRow(site)));
   $("postSites").append(...sitesOf("posts").map((site) => siteRow(site, site.name)));
-  drawDays();
+  mainHours = hoursEditor(saveSchedule, { days: "days", from: "scheduleFrom", to: "scheduleTo" });
+  $("mainHours").append(mainHours.box);
+  makeSiteHours();
+  void drawKeys();
   settings = await getSettings();
   await watchAccess(draw);
   draw();
+  $("siteHours").open = Object.keys(settings.siteSchedules).length > 0;
 
   for (const key of TOGGLE_KEYS) $(key).addEventListener("change", () => save({ [key]: $(key).checked }));
   for (const name of ["singleVideos", "lock"]) {
@@ -128,11 +224,17 @@ function saveSchedule() {
     save({ singleLimit: sanitizeSettings({ singleLimit: $("singleLimit").valueAsNumber }).singleLimit });
   });
   $("scheduleOn").addEventListener("change", saveSchedule);
-  $("days").addEventListener("change", saveSchedule);
-  // Not on every keystroke: a half-typed time would be saved.
-  for (const id of ["scheduleFrom", "scheduleTo"]) {
-    $(id).addEventListener("blur", () => { if ($(id).value !== settings.schedule[id === "scheduleTo" ? "to" : "from"]) saveSchedule(); });
-  }
+  $("dailyMinutes").addEventListener("change", () => save({ dailyMinutes: Number($("dailyMinutes").value) }));
+  $("blockMessage").addEventListener("change", () => save({ blockMessage: sanitizeSettings({ blockMessage: $("blockMessage").value }).blockMessage }));
+  $("blockLink").addEventListener("change", () => {
+    const typed = $("blockLink").value.trim();
+    const link = cleanLink(!typed || /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+    if (typed && !link) return report(t("linkInvalid"));
+    save({ blockLink: link });
+  });
+  $("changeKeys").addEventListener("click", () => openShortcutSettings());
+  window.addEventListener("focus", drawKeys);
+  $("report").addEventListener("click", () => openReport());
 
   $("addChannel").addEventListener("submit", async (event) => {
     event.preventDefault();

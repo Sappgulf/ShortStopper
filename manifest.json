@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "ShortStopper",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "homepage_url": "https://short-stopper.vercel.app/",
@@ -16,6 +16,19 @@
     }
   },
   "options_page": "adapters/chrome/options/options.html",
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      }
+    },
+    "toggle-pause": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "__MSG_shortcutPause__"
+    }
+  },
   "permissions": [
     "storage",
     "scripting"
@@ -33,7 +46,9 @@
     "https://www.reddit.com/*",
     "https://x.com/*",
     "https://www.linkedin.com/*",
-    "https://www.threads.com/*"
+    "https://www.threads.com/*",
+    "https://www.tumblr.com/*",
+    "https://www.twitch.tv/*"
   ],
   "background": {
     "service_worker": "adapters/chrome/service_worker.js",

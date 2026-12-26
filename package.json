@@ -9,7 +9,8 @@
     "test:browser": "node scripts/test-extension-browser.mjs",
     "pictures": "node scripts/store-pictures.mjs",
     "check:live": "node scripts/live-check.mjs",
-    "package:store": "bash scripts/package-chrome.sh --store"
+    "package:store": "bash scripts/package-chrome.sh --store",
+    "package:browsers": "node scripts/package-browsers.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

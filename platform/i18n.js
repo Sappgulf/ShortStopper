@@ -19,6 +19,10 @@ export function localizePage(root = document) {
     const text = t(el.dataset.i18nLabel);
     if (text !== el.dataset.i18nLabel) el.setAttribute("aria-label", text);
   }
+  for (const el of root.querySelectorAll("[data-i18n-placeholder]")) {
+    const text = t(el.dataset.i18nPlaceholder);
+    if (text !== el.dataset.i18nPlaceholder) el.setAttribute("placeholder", text);
+  }
 }
 
 /** "9:41", or "2 h 5 min" for longer waits. */

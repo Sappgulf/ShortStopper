@@ -18,7 +18,7 @@
     "message": "Saved"
   },
   "saveFailed": {
-    "message": "Chrome couldn't save this. Try again in a minute."
+    "message": "Your browser couldn't save this. Try again in a minute."
   },
   "loadFailed": {
     "message": "Couldn't load your settings. Close this and open it again."
@@ -219,13 +219,13 @@
     "message": "Videos in ordinary feeds"
   },
   "optPostsHelp": {
-    "message": "Hides posts with a video while you scroll. Opening one post still shows it. Chrome asks for access when you switch one on."
+    "message": "Hides posts with a video while you scroll. Opening one post still shows it. Your browser asks for access when you switch one on."
   },
   "accessAsk": {
-    "message": "Chrome asks for access when you switch one on."
+    "message": "Your browser asks for access when you switch one on."
   },
   "accessDenied": {
-    "message": "Without Chrome's permission, that site stays off."
+    "message": "Without your browser's permission, that site stays off."
   },
   "optSinglesHelp": {
     "message": "A friend sends you a Reel or a TikTok. You can let that one video open and still stop at the next. YouTube Shorts always open in the regular player."
@@ -369,13 +369,13 @@
     "message": "All settings reset"
   },
   "privacyText": {
-    "message": "Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in Chrome, which copies them to your other browsers if Chrome Sync is on. Daily counts stay on this device for up to 90 days, without the pages, videos or channels you visited."
+    "message": "Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Daily counts, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited."
   },
   "privacyShow": {
     "message": "Show what it can access"
   },
   "accessPermissions": {
-    "message": "Chrome permissions"
+    "message": "Browser permissions"
   },
   "accessSites": {
     "message": "Sites"
@@ -474,7 +474,7 @@
     "message": "An ad counts once in a tab. A YouTube video ad counts each time one plays."
   },
   "statsHow3": {
-    "message": "A day without a break is one on which you didn't pause, switch ShortStopper off or allow a feed for 10 minutes."
+    "message": "A day without a break is one on which you didn't pause, switch ShortStopper off or allow a feed for 10 minutes. Using your daily minutes is fine."
   },
   "statsReset": {
     "message": "Reset today's counts"
@@ -519,6 +519,204 @@
     "message": "See all options"
   },
   "welPin": {
-    "message": "To reach the pause button quickly, open Chrome's puzzle-piece menu and pin ShortStopper."
+    "message": "To reach the pause button quickly, open your browser's extensions menu and pin ShortStopper."
+  },
+  "optMinutes": {
+    "message": "Daily minutes"
+  },
+  "optMinutesHelp": {
+    "message": "Not ready to stop completely? Give yourself a few minutes a day. Feeds stay closed until you open one from the block screen or the popup, and the clock only runs while you watch. When the time is used up, they close until tomorrow."
+  },
+  "minutesPerDay": {
+    "message": "Short videos a day"
+  },
+  "minutesNone": {
+    "message": "None"
+  },
+  "minutesCount": {
+    "message": "$1 minutes"
+  },
+  "popMinutesLeft": {
+    "message": "$1 left today"
+  },
+  "popMinutesSpent": {
+    "message": "Today's minutes are used up"
+  },
+  "popOpenFeed": {
+    "message": "Open the feed"
+  },
+  "popReload": {
+    "message": "Reload the page and try again"
+  },
+  "popRecap": {
+    "message": "Last week's score is in"
+  },
+  "popReport": {
+    "message": "Something slipped through?"
+  },
+  "blockUseMinutes": {
+    "message": "Use today's minutes ($1 left)"
+  },
+  "blockSpentTitle": {
+    "message": "That's your $1 minutes"
+  },
+  "blockSpentBody": {
+    "message": "Short video feeds are closed until tomorrow. The rest of the site still works."
+  },
+  "hoursPerSite": {
+    "message": "Different hours for one site"
+  },
+  "hoursPerSiteHelp": {
+    "message": "For example TikTok always blocked, and Instagram only during work."
+  },
+  "hoursSame": {
+    "message": "Same as above"
+  },
+  "hoursAlways": {
+    "message": "Always blocked"
+  },
+  "hoursOwn": {
+    "message": "Its own hours"
+  },
+  "askReasonName": {
+    "message": "Ask me why first"
+  },
+  "askReasonHelp": {
+    "message": "Before a pause or a feed opens, you pick a reason. Stats then show what pulls you in. Your answers stay on this device."
+  },
+  "reasonTitle": {
+    "message": "One question first"
+  },
+  "reasonAsk": {
+    "message": "Why are you opening it?"
+  },
+  "reasonBored": {
+    "message": "I'm bored"
+  },
+  "reasonHabit": {
+    "message": "Just habit"
+  },
+  "reasonFriend": {
+    "message": "A friend sent it"
+  },
+  "reasonWork": {
+    "message": "I need it for work"
+  },
+  "reasonsTitle": {
+    "message": "What pulls you in"
+  },
+  "reasonsHelp": {
+    "message": "Your answers when a pause or a feed was opened, in the period chosen above."
+  },
+  "optScreen": {
+    "message": "Block screen"
+  },
+  "optScreenHelp": {
+    "message": "Tell yourself what you'd rather be doing. It shows on every block screen, and with an address it becomes a link."
+  },
+  "screenMessage": {
+    "message": "Your message"
+  },
+  "screenExample": {
+    "message": "Go practice guitar"
+  },
+  "screenLink": {
+    "message": "Where it leads (optional)"
+  },
+  "linkInvalid": {
+    "message": "That isn't a web address"
+  },
+  "optKeys": {
+    "message": "Shortcuts"
+  },
+  "keysPopup": {
+    "message": "Open ShortStopper"
+  },
+  "shortcutPause": {
+    "message": "Pause for 10 minutes, or start again"
+  },
+  "keysNone": {
+    "message": "Not set"
+  },
+  "keysChange": {
+    "message": "Change shortcuts"
+  },
+  "optHelp": {
+    "message": "Help"
+  },
+  "helpText": {
+    "message": "Sites change often, and sometimes a short video gets past. The button opens a report on GitHub with the version filled in. Read it first: nothing is sent until you send it there, and it needs a GitHub account."
+  },
+  "shareMake": {
+    "message": "Make a picture to share"
+  },
+  "shareTitle": {
+    "message": "Your scoreboard"
+  },
+  "shareHelp": {
+    "message": "The picture is made on this device. It shows only what you see here."
+  },
+  "shareSave": {
+    "message": "Save picture"
+  },
+  "shareCopy": {
+    "message": "Copy picture"
+  },
+  "shareClose": {
+    "message": "Close"
+  },
+  "shareSaved": {
+    "message": "Picture saved"
+  },
+  "shareCopyFailed": {
+    "message": "Couldn't copy. Save the picture instead."
+  },
+  "shareWeek": {
+    "message": "short videos stopped in 7 days"
+  },
+  "recapTitle": {
+    "message": "Last week, $1 to $2"
+  },
+  "recapStopped": {
+    "message": "Short videos stopped"
+  },
+  "recapSaved": {
+    "message": "Time saved, about"
+  },
+  "recapHours": {
+    "message": "$1 hours"
+  },
+  "recapSite": {
+    "message": "Toughest site"
+  },
+  "recapBusiest": {
+    "message": "Busiest day"
+  },
+  "recapClean": {
+    "message": "Days without a break"
+  },
+  "recapOf": {
+    "message": "$1 of $2"
+  },
+  "flagsTitle": {
+    "message": "Days in a row without a break"
+  },
+  "flagsNow": {
+    "message": "Now $1, best $2."
+  },
+  "flagsNextOne": {
+    "message": "$1 more day to the $2-day pennant."
+  },
+  "flagsNext": {
+    "message": "$1 more days to the $2-day pennant."
+  },
+  "flagsAll": {
+    "message": "Every pennant is yours."
+  },
+  "flagWon": {
+    "message": "$1 days: reached"
+  },
+  "flagOpen": {
+    "message": "$1 days: not yet"
   }
 }

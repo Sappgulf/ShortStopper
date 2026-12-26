@@ -11,6 +11,11 @@
  * @property {"off" | "limit" | "any"} singleVideos one video opened on its own, not the feed
  * @property {number} singleLimit how many of those a day when singleVideos is "limit"
  * @property {Schedule} schedule
+ * @property {Record<string, Schedule>} siteSchedules a site with its own hours. With `on` false it is always blocked.
+ * @property {number} dailyMinutes minutes a day the feeds may be open, 0 for none
+ * @property {boolean} askReason ask why before a feed is opened
+ * @property {string} blockMessage the person's own words on the block screen
+ * @property {string} blockLink and somewhere to go instead
  * @property {"off" | "wait" | "phrase"} lock a hurdle before blocking can be weakened
  * @property {number} minutesPerStop used only for the time estimate on the Stats page
  * @property {string[]} channelWhitelist
@@ -21,7 +26,7 @@
  * @typedef {Object} LocalState
  * @property {string} blockedDate
  * @property {number} blockedTotal
- * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number>, allowed?: number }>, oldCountUntil?: string, since?: string }} stats
+ * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number>, allowed?: number, reasons?: Record<string, number> }>, oldCountUntil?: string, since?: string, lastAllowed?: string, best?: number }} stats
  */
 
 /**
@@ -40,11 +45,16 @@ export const SITES = [
   { id: "reddit", key: "blockRedditVideos", kind: "posts", name: "Reddit", label: "Reddit", origin: "https://www.reddit.com/*" },
   { id: "x", key: "blockXVideos", kind: "posts", name: "X", label: "X", origin: "https://x.com/*" },
   { id: "linkedin", key: "blockLinkedInVideos", kind: "posts", name: "LinkedIn", label: "LinkedIn", origin: "https://www.linkedin.com/*" },
-  { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads", origin: "https://www.threads.com/*" }
+  { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads", origin: "https://www.threads.com/*" },
+  { id: "tumblr", key: "blockTumblrVideos", kind: "posts", name: "Tumblr", label: "Tumblr", origin: "https://www.tumblr.com/*" },
+  { id: "twitch", key: "blockTwitchClips", kind: "posts", name: "Twitch clips", label: "Twitch", origin: "https://www.twitch.tv/*" }
 ];
 
 export const MAX_DAYS = 90;
 export const MAX_CHANNELS = 500;
+export const MAX_MESSAGE = 120;
+/** What someone can answer when asked why they open a feed. */
+export const REASONS = ["bored", "habit", "friend", "work"];
 const MAX_KEY_LENGTH = 60;
 
 /** @type {Settings} */
@@ -63,6 +73,11 @@ export const DEFAULT_SETTINGS = {
   singleVideos: "off",
   singleLimit: 5,
   schedule: { on: false, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" },
+  siteSchedules: {},
+  dailyMinutes: 0,
+  askReason: false,
+  blockMessage: "",
+  blockLink: "",
   lock: "off",
   minutesPerStop: 5,
 
@@ -114,6 +129,22 @@ function sanitizeSchedule(raw) {
   };
 }
 
+function sanitizeSiteSchedules(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  return Object.fromEntries(SITES.filter((site) => raw[site.id] && typeof raw[site.id] === "object")
+    .map((site) => [site.id, sanitizeSchedule(raw[site.id])]));
+}
+
+/** A web address, or nothing. Never a script or a file. */
+export function cleanLink(value) {
+  try {
+    const url = new URL(String(value).trim());
+    return /^https?:$/.test(url.protocol) && url.href.length <= 300 ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * @param {Partial<Settings> | null | undefined} raw
  * @returns {Settings}
@@ -131,6 +162,10 @@ export function sanitizeSettings(raw) {
     singleVideos: oneOf(merged.singleVideos, ["off", "limit", "any"], "off"),
     singleLimit: whole(merged.singleLimit, 1, 20, DEFAULT_SETTINGS.singleLimit),
     schedule: sanitizeSchedule(merged.schedule),
+    siteSchedules: sanitizeSiteSchedules(merged.siteSchedules),
+    dailyMinutes: whole(merged.dailyMinutes, 0, 120, 0),
+    blockMessage: typeof merged.blockMessage === "string" ? merged.blockMessage.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE) : "",
+    blockLink: cleanLink(merged.blockLink),
     lock: oneOf(merged.lock, ["off", "wait", "phrase"], "off"),
     minutesPerStop: whole(merged.minutesPerStop, 1, 60, DEFAULT_SETTINGS.minutesPerStop),
     channelWhitelist: Array.isArray(merged.channelWhitelist)

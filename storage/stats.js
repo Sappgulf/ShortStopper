@@ -151,31 +151,81 @@ export function keepSiteCountsOnly(stats) {
  * @param {import("./settings.js").LocalState} state
  * @param {Date} date
  * @param {number} maxDays
+ * @param {string} [reason] what the person answered, if they were asked
+ * @param {boolean} [planned] within today's minutes, which is no break
  */
-export function noteAllowed(state, date, maxDays) {
+export function noteAllowed(state, date, maxDays, reason = "", planned = false) {
   const { state: next } = ensureTodayState(state, date, maxDays);
-  const day = next.stats.days[todayKey(date)];
-  day.allowed = (day.allowed || 0) + 1;
+  const { stats } = next;
+  stats.best = bestStreak(stats, date);
+  const today = todayKey(date);
+  const day = stats.days[today];
+  if (!planned) {
+    day.allowed = (day.allowed || 0) + 1;
+    stats.lastAllowed = today;
+  }
+  if (reason) {
+    day.reasons ||= {};
+    day.reasons[reason] = (day.reasons[reason] || 0) + 1;
+  }
   return { state: next };
 }
 
 const daysBefore = (date, n) => todayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - n));
+/** Whole days between two dates, whatever the clocks did in between. */
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /**
  * Days in a row, today included, on which blocking was never paused.
  * @param {import("./settings.js").LocalState["stats"]} stats
  * @param {Date} [date]
- * @param {number} [maxDays]
  */
-export function streak(stats, date = new Date(), maxDays = 90) {
+export function streak(stats, date = new Date()) {
   if (!stats?.since) return 0;
-  let days = 0;
-  while (days < maxDays) {
-    const key = daysBefore(date, days);
-    if (key < stats.since || stats.days?.[key]?.allowed) break;
-    days++;
+  const today = todayKey(date);
+  const allowed = Object.keys(stats.days || {}).filter((key) => stats.days[key]?.allowed && key <= today);
+  // Days older than the ones kept are only remembered as the last such day.
+  const last = [stats.lastAllowed || "", ...allowed].sort().at(-1);
+  const days = last && last >= stats.since ? daysBetween(last, today) : daysBetween(stats.since, today) + 1;
+  return Math.max(0, days);
+}
+
+export const bestStreak = (stats, date = new Date()) => Math.max(stats?.best || 0, streak(stats, date));
+
+export const MILESTONES = [7, 30, 100, 365];
+
+/**
+ * The last full week, Sunday to Saturday. On a Sunday that is the week that just ended.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ * @param {Date} [date]
+ */
+export function lastWeek(stats, date = new Date()) {
+  const keys = Array.from({ length: 7 }, (_, i) => daysBefore(date, date.getDay() + 7 - i));
+  const days = keys.map((key) => ({ key, total: stats?.days?.[key]?.total || 0, allowed: !!stats?.days?.[key]?.allowed }));
+  const sites = {};
+  for (const key of keys) {
+    for (const [site, count] of Object.entries(stats?.days?.[key]?.channels || {})) sites[site] = (sites[site] || 0) + count;
   }
-  return days;
+  const most = (list, count) => list.reduce((best, item) => (count(item) > (best ? count(best) : 0) ? item : best), null);
+  const known = days.filter((day) => stats?.since && day.key >= stats.since);
+  return {
+    from: keys[0],
+    to: keys[6],
+    total: days.reduce((sum, day) => sum + day.total, 0),
+    busiest: most(days, (day) => day.total)?.key || "",
+    site: most(Object.entries(sites), ([, count]) => count)?.[0] || "",
+    clean: known.filter((day) => !day.allowed).length,
+    known: known.length
+  };
+}
+
+/** Why feeds were opened, over the given days. */
+export function reasonCounts(days) {
+  const counts = {};
+  for (const day of days) {
+    for (const [reason, count] of Object.entries(day?.reasons || {})) counts[reason] = (counts[reason] || 0) + count;
+  }
+  return counts;
 }
 
 /**

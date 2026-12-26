@@ -4,9 +4,9 @@ import { isWeaker } from "../policy/lock_policy.js";
 import { classifyRoute } from "../policy/route_policy.js";
 import { computeMode } from "../policy/settings_policy.js";
 import { siteFromHost } from "../policy/shortform.js";
-import { isWithinSchedule, nextScheduleCheck, nextScheduleStart, pauseEnd, takeSingle } from "../policy/time_policy.js";
-import { DEFAULT_SETTINGS, packSettings, sanitizeSettings, unpackSettings } from "../storage/settings.js";
-import { streak, weeks } from "../storage/stats.js";
+import { isWithinSchedule, nextScheduleCheck, nextScheduleStart, pauseEnd, scheduleFor, takeMinutes, takeSingle } from "../policy/time_policy.js";
+import { DEFAULT_SETTINGS, SITES, cleanLink, packSettings, sanitizeSettings, unpackSettings } from "../storage/settings.js";
+import { bestStreak, lastWeek, noteAllowed, reasonCounts, streak, weeks } from "../storage/stats.js";
 
 // 2026-01-05 is a Monday.
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute);
@@ -64,4 +64,64 @@ assert.equal(siteFromHost("netflix.com"), null, "x.com must not match other name
 const mode = (list, overrides, keys) => computeMode({ ...DEFAULT_SETTINGS, channelWhitelist: list, channelOverrides: overrides }, keys);
 assert.equal(mode(["@friend"], {}, ["UCabcdefghijklmnopqrstuv", "@Friend"]), "off", "either name matches");
 assert.equal(mode(["@friend"], {}, ["@other"]), "both");
+// Daily minutes
+let spent = takeMinutes(undefined, 10, 0, at(5, 10));
+assert.equal(spent.leftMs, 600_000, "a day starts full");
+spent = takeMinutes(spent.allowance, 10, 590_000, at(5, 11));
+spent = takeMinutes(spent.allowance, 10, 20_000, at(5, 12));
+assert.equal(spent.leftMs, 0, "never below nothing");
+assert.equal(takeMinutes(spent.allowance, 10, 0, at(6, 0)).leftMs, 600_000, "a new day, new minutes");
+assert.equal(takeMinutes(spent.allowance, 10, -5000, at(5, 12)).leftMs, 0, "time can't be given back");
+
+// Hours for one site
+const perSite = { ...DEFAULT_SETTINGS, schedule: office, siteSchedules: { tiktok: { ...office, on: false }, instagram: night } };
+assert.equal(isWithinSchedule(scheduleFor(perSite, "tiktok"), at(4, 3)), true, "always, whatever the shared hours say");
+assert.equal(isWithinSchedule(scheduleFor(perSite, "instagram"), at(9, 23)), true);
+assert.equal(isWithinSchedule(scheduleFor(perSite, "youtube"), at(9, 23)), false);
+for (const [before, patch, weaker] of [
+  [{}, { dailyMinutes: 10 }, true], [{ dailyMinutes: 10 }, { dailyMinutes: 5 }, false], [{ dailyMinutes: 10 }, { dailyMinutes: 0 }, false],
+  [{ askReason: true }, { askReason: false }, true], [{}, { askReason: true }, false],
+  [{}, { siteSchedules: { tiktok: office } }, true], [{ schedule: office }, { siteSchedules: { tiktok: { ...office, on: false } } }, false],
+  [{ schedule: office, siteSchedules: { tiktok: { ...office, on: false } } }, { siteSchedules: {} }, true],
+  [{}, { blockMessage: "Go outside" }, false]
+]) assert.equal(isWeaker({ ...DEFAULT_SETTINGS, lock: "wait", ...before }, patch), weaker, JSON.stringify([before, patch]));
+
+// What a backup or another computer may bring in
+const odd = sanitizeSettings(/** @type {any} */ ({ dailyMinutes: 9999, blockLink: "javascript:alert(1)", blockMessage: `  a\n b ${"x".repeat(300)}`, siteSchedules: { tiktok: { on: "yes", days: [9], from: "x" }, nowhere: office, __proto__: office } }));
+assert.equal(odd.blockLink, "");
+assert(odd.dailyMinutes <= 120 && odd.blockMessage.length <= 120 && odd.blockMessage.startsWith("a b x"));
+assert.deepEqual(Object.keys(odd.siteSchedules), ["tiktok"]);
+assert.match(odd.siteSchedules.tiktok.from, /^\d\d:\d\d$/);
+assert.equal(cleanLink("https://example.com/a"), "https://example.com/a");
+for (const bad of ["", "file:///etc", "data:text/html,x", "nonsense"]) assert.equal(cleanLink(bad), "", bad);
+const allHours = packSettings({ ...DEFAULT_SETTINGS, siteSchedules: Object.fromEntries(SITES.map((site) => [site.id, { ...office, days: [0, 1, 2, 3, 4, 5, 6] }])) });
+assert(JSON.stringify((allHours.set ?? allHours).siteSchedules).length < 8000);
+
+// Breaks, reasons, best streak
+const blank = { blockedDate: "", blockedTotal: 0, stats: { since: "2026-01-01", days: {} } };
+let noted = noteAllowed(blank, at(5, 10), 90, "bored", true).state;
+assert.equal(streak(noted.stats, at(5, 10)), 5, "planned minutes don't end a streak");
+noted = noteAllowed(noted, at(8, 10), 90, "work").state;
+assert.equal(streak(noted.stats, at(8, 12)), 0);
+assert.equal(bestStreak(noted.stats, at(9, 12)), 8, "the best streak outlives a break");
+assert.deepEqual(reasonCounts(Object.values(noted.stats.days)), { bored: 1, work: 1 });
+assert.equal(streak({ since: "2025-01-01", lastAllowed: "2025-06-01", days: {} }, new Date(2025, 11, 31)), 213, "longer than the days that are kept");
+assert.equal(streak({ since: "2026-03-01", days: {} }, new Date(2026, 3, 30)), 61, "clock changes don't matter");
+
+// Last week, on a Sunday and in the middle of the next week. January 4, 2026 is a Sunday.
+const box = { since: "2026-01-06", days: {
+  "2026-01-03": day(50), "2026-01-06": { total: 5, channels: { "site:tiktok": 1, "site:youtube": 4 } },
+  "2026-01-08": { total: 9, channels: { "site:tiktok": 9 }, allowed: 1 }, "2026-01-11": day(70) } };
+for (const now of [at(11, 9), at(14, 9), at(17, 23)]) {
+  assert.deepEqual(lastWeek(box, now), { from: "2026-01-04", to: "2026-01-10", total: 14, busiest: "2026-01-08", site: "site:tiktok", clean: 4, known: 5 });
+}
+assert.equal(lastWeek({ days: {} }, at(11, 9)).total, 0);
+
+// The sites added in 2.2
+for (const [url, to] of [
+  ["https://www.twitch.tv/someone/clips", "/someone"], ["https://www.twitch.tv/directory/category/minecraft/clips?range=7d", "/directory/category/minecraft"],
+  ["https://www.twitch.tv/someone/videos?filter=clips&range=7d", "/someone/videos"], ["https://www.tumblr.com/explore/video", "/explore/trending"]
+]) assert.equal(route(url).convertUrl, to, url);
+for (const url of ["https://www.twitch.tv/someone", "https://www.twitch.tv/someone/videos?filter=archives", "https://www.twitch.tv/directory", "https://www.tumblr.com/dashboard"]) assert(route(url).hidesVideos, url);
+for (const url of ["https://www.twitch.tv/someone/clip/Name-abc", "https://www.tumblr.com/nasa/836825215662260224/a-post"]) assert(!route(url).hidesVideos && route(url).action === "allow", url);
 console.log("rule tests: ok");

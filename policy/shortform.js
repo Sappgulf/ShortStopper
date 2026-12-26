@@ -92,7 +92,7 @@ function parsePinterestPath(pathname) {
 }
 
 /** @type {Record<string, SiteConfig>} */
-const DOMAINS = { x: ["x.com"], threads: ["threads.com", "threads.net"] };
+const DOMAINS = { x: ["x.com"], threads: ["threads.com", "threads.net"], twitch: ["twitch.tv"] };
 
 export const SHORTFORM_SITES = Object.fromEntries(SITES.map((site) => [site.id, {
   ...site,

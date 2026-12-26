@@ -53,6 +53,10 @@
 #ns-block-overlay #ns-block-lock:not(:empty) { margin-top: 20px; padding-top: 18px; border-top: 1px solid #cfd9d1; }
 #ns-block-overlay .ns-lock-text { margin: 0 0 12px; color: #13261e; }
 
+#ns-block-overlay .ns-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+#ns-block-overlay #ns-block-own { margin: 0 0 14px; color: #13261e; font: 700 26px/1.15 "ShortStopper Board", "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; overflow-wrap: anywhere; }
+#ns-block-overlay #ns-block-own a { color: #17573d; text-decoration: underline; text-underline-offset: 4px; }
+
 #ns-block-overlay .ns-lock-input {
   display: block;
   width: 100%;

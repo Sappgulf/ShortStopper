@@ -1,6 +1,7 @@
 import { SITES } from "../storage/settings.js";
+import { scheduleFor } from "./time_policy.js";
 
-const MUST_STAY_ON = ["enabled", "redirectShorts", "hideShelves", "hideLinks", "hideSidebarEntry", "hideChannelShortsTab", ...SITES.map((site) => site.key)];
+const MUST_STAY_ON = ["enabled", "redirectShorts", "hideShelves", "hideLinks", "hideSidebarEntry", "hideChannelShortsTab", "askReason", ...SITES.map((site) => site.key)];
 const SINGLES = ["off", "limit", "any"];
 
 /**
@@ -15,7 +16,13 @@ export function isWeaker(before, patch) {
   if (before.lock !== "off" && after.lock !== before.lock) return true;
   if (SINGLES.indexOf(after.singleVideos) > SINGLES.indexOf(before.singleVideos)) return true;
   if (after.singleVideos === "limit" && before.singleVideos === "limit" && after.singleLimit > before.singleLimit) return true;
-  if (after.schedule.on && JSON.stringify(after.schedule) !== JSON.stringify(before.schedule)) return true;
+  if (after.dailyMinutes > before.dailyMinutes) return true;
+  // Hours that change count as weaker. No hours at all means always blocked.
+  const newHours = (site) => {
+    const [old, next] = [before, after].map((settings) => scheduleFor(settings, site.id));
+    return next.on && JSON.stringify(next) !== JSON.stringify(old);
+  };
+  if (SITES.some(newHours)) return true;
   if (after.channelWhitelist.some((key) => !before.channelWhitelist.includes(key))) return true;
   return Object.entries(after.channelOverrides).some(([key, mode]) => mode !== "both" && before.channelOverrides[key] !== mode);
 }

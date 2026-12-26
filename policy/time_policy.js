@@ -49,6 +49,27 @@ export function nextScheduleStart(schedule, now = new Date()) {
 }
 
 /**
+ * The hours for one site: its own, or the ones for every site.
+ * @param {{ schedule: import("../storage/settings.js").Schedule, siteSchedules?: Record<string, import("../storage/settings.js").Schedule> }} settings
+ * @param {string} siteId
+ */
+export const scheduleFor = (settings, siteId) => settings.siteSchedules?.[siteId] || settings.schedule;
+
+/**
+ * Take time from today's minutes. Asking with 0 only looks.
+ * @param {{ date?: string, usedMs?: number } | undefined} allowance
+ * @param {number} minutes a day
+ * @param {number} ms
+ * @param {Date} [now]
+ */
+export function takeMinutes(allowance, minutes, ms, now = new Date()) {
+  const date = todayKey(now);
+  const before = allowance?.date === date ? allowance.usedMs || 0 : 0;
+  const usedMs = before + Math.max(0, ms);
+  return { leftMs: Math.max(0, minutes * 60_000 - usedMs), allowance: { date, usedMs } };
+}
+
+/**
  * @param {"10min" | "1hour" | "tomorrow"} length
  * @param {Date} [now]
  */

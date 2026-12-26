@@ -10,7 +10,7 @@ import {
   packSettings,
   unpackSettings
 } from "../../storage/settings.js";
-import { takeSingle } from "../../policy/time_policy.js";
+import { takeMinutes, takeSingle } from "../../policy/time_policy.js";
 import { bumpAds, bumpBlocked, ensureTodayState, keepSiteCountsOnly, markOldCounting, noteAllowed, resetToday, todayKey } from "../../storage/stats.js";
 
 export async function getSettings() {
@@ -85,8 +85,8 @@ export async function removeRetiredData() {
 }
 
 /** Note that blocking was let go of today: a pause, or "allow for 10 minutes". */
-export async function noteAllowedLocal(date = new Date()) {
-  const res = noteAllowed(await getLocalState(), date, MAX_DAYS);
+export async function noteAllowedLocal(reason = "", planned = false, date = new Date()) {
+  const res = noteAllowed(await getLocalState(), date, MAX_DAYS, reason, planned);
   await setLocalState(res.state);
 }
 
@@ -96,4 +96,12 @@ export async function useSingleLocal(date = new Date()) {
   const res = takeSingle((await getLocal("singles"))?.singles, singleLimit, date);
   await setLocal({ singles: res.singles });
   return { ok: res.ok, left: res.left };
+}
+
+/** Use some of today's minutes. Only the time is kept, not what was watched. */
+export async function useMinutesLocal(ms, date = new Date()) {
+  const { dailyMinutes } = await getSettings();
+  const res = takeMinutes((await getLocal("allowance"))?.allowance, dailyMinutes, ms, date);
+  if (ms) await setLocal({ allowance: res.allowance });
+  return { leftMs: res.leftMs };
 }

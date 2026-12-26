@@ -18,7 +18,7 @@
     "message": "Gespeichert"
   },
   "saveFailed": {
-    "message": "Chrome konnte das nicht speichern. Versuch es in einer Minute noch einmal."
+    "message": "Dein Browser konnte das nicht speichern. Versuch es in einer Minute noch einmal."
   },
   "loadFailed": {
     "message": "Deine Einstellungen konnten nicht geladen werden. Schließen und neu öffnen."
@@ -219,13 +219,13 @@
     "message": "Videos in normalen Feeds"
   },
   "optPostsHelp": {
-    "message": "Blendet Beiträge mit Video beim Scrollen aus. Ein geöffneter Beitrag zeigt es weiterhin. Chrome fragt nach Zugriff, wenn du eine einschaltest."
+    "message": "Blendet Beiträge mit Video beim Scrollen aus. Ein geöffneter Beitrag zeigt es weiterhin. Dein Browser fragt nach Zugriff, wenn du eine einschaltest."
   },
   "accessAsk": {
-    "message": "Chrome fragt nach Zugriff, wenn du eine einschaltest."
+    "message": "Dein Browser fragt nach Zugriff, wenn du eine einschaltest."
   },
   "accessDenied": {
-    "message": "Ohne die Erlaubnis von Chrome bleibt diese Seite aus."
+    "message": "Ohne die Erlaubnis des Browsers bleibt diese Seite aus."
   },
   "optSinglesHelp": {
     "message": "Jemand schickt dir ein Reel oder TikTok. Du kannst dieses eine Video zulassen und beim nächsten stoppen. YouTube Shorts öffnen immer im normalen Player."
@@ -369,13 +369,13 @@
     "message": "Einstellungen zurückgesetzt"
   },
   "privacyText": {
-    "message": "Nichts verlässt deinen Browser. Kein Konto, kein Server, kein Tracking. Deine Einstellungen liegen in Chrome, das sie bei aktiver Synchronisierung in deine anderen Browser kopiert. Tageszahlen bleiben bis zu 90 Tage auf diesem Gerät, ohne besuchte Seiten, Videos oder Kanäle."
+    "message": "Nichts verlässt deinen Browser. Kein Konto, kein Server, kein Tracking. Deine Einstellungen liegen im Browser, der sie bei aktiver Synchronisierung auf deine anderen Geräte kopiert. Tageszahlen und gewählte Gründe bleiben bis zu 90 Tage auf diesem Gerät, ohne besuchte Seiten, Videos oder Kanäle."
   },
   "privacyShow": {
     "message": "Zeigen, worauf sie zugreifen kann"
   },
   "accessPermissions": {
-    "message": "Chrome-Berechtigungen"
+    "message": "Browser-Berechtigungen"
   },
   "accessSites": {
     "message": "Seiten"
@@ -474,7 +474,7 @@
     "message": "Eine Anzeige zählt einmal pro Tab. Eine YouTube-Videoanzeige zählt bei jedem Abspielen."
   },
   "statsHow3": {
-    "message": "Ein Tag ohne Pause ist einer, an dem du nicht pausiert, ShortStopper nicht ausgeschaltet und keinen Feed für 10 Minuten erlaubt hast."
+    "message": "Ein Tag ohne Pause ist einer, an dem du nicht pausiert, ShortStopper nicht ausgeschaltet und keinen Feed für 10 Minuten erlaubt hast. Deine täglichen Minuten zählen nicht dazu."
   },
   "statsReset": {
     "message": "Heutige Zahlen zurücksetzen"
@@ -519,6 +519,204 @@
     "message": "Alle Optionen ansehen"
   },
   "welPin": {
-    "message": "Damit du schnell pausieren kannst, öffne das Puzzleteil-Menü von Chrome und pinne ShortStopper an."
+    "message": "Damit du schnell pausieren kannst, öffne das Erweiterungsmenü des Browsers und pinne ShortStopper an."
+  },
+  "optMinutes": {
+    "message": "Tägliche Minuten"
+  },
+  "optMinutesHelp": {
+    "message": "Du willst nicht ganz aufhören? Gönn dir ein paar Minuten am Tag. Feeds bleiben zu, bis du einen über den Sperrbildschirm oder das Erweiterungsfenster öffnest, und die Uhr läuft nur, während du schaust. Ist die Zeit um, sind sie bis morgen zu."
+  },
+  "minutesPerDay": {
+    "message": "Kurzvideos pro Tag"
+  },
+  "minutesNone": {
+    "message": "Keine"
+  },
+  "minutesCount": {
+    "message": "$1 Minuten"
+  },
+  "popMinutesLeft": {
+    "message": "Heute noch $1"
+  },
+  "popMinutesSpent": {
+    "message": "Deine Minuten für heute sind um"
+  },
+  "popOpenFeed": {
+    "message": "Feed öffnen"
+  },
+  "popReload": {
+    "message": "Lade die Seite neu und versuch es noch einmal"
+  },
+  "popRecap": {
+    "message": "Der Stand der letzten Woche ist da"
+  },
+  "popReport": {
+    "message": "Ist etwas durchgerutscht?"
+  },
+  "blockUseMinutes": {
+    "message": "Heutige Minuten nutzen (noch $1)"
+  },
+  "blockSpentTitle": {
+    "message": "Deine $1 Minuten sind um"
+  },
+  "blockSpentBody": {
+    "message": "Kurzvideo-Feeds sind bis morgen zu. Der Rest der Seite funktioniert weiterhin."
+  },
+  "hoursPerSite": {
+    "message": "Andere Zeiten für eine Seite"
+  },
+  "hoursPerSiteHelp": {
+    "message": "Zum Beispiel TikTok immer blockiert und Instagram nur während der Arbeit."
+  },
+  "hoursSame": {
+    "message": "Wie oben"
+  },
+  "hoursAlways": {
+    "message": "Immer blockiert"
+  },
+  "hoursOwn": {
+    "message": "Eigene Zeiten"
+  },
+  "askReasonName": {
+    "message": "Mich vorher fragen, warum"
+  },
+  "askReasonHelp": {
+    "message": "Vor einer Pause oder einem offenen Feed wählst du einen Grund. Die Statistik zeigt dann, was dich hineinzieht. Deine Antworten bleiben auf diesem Gerät."
+  },
+  "reasonTitle": {
+    "message": "Erst eine Frage"
+  },
+  "reasonAsk": {
+    "message": "Warum öffnest du es?"
+  },
+  "reasonBored": {
+    "message": "Mir ist langweilig"
+  },
+  "reasonHabit": {
+    "message": "Nur Gewohnheit"
+  },
+  "reasonFriend": {
+    "message": "Jemand hat es mir geschickt"
+  },
+  "reasonWork": {
+    "message": "Ich brauche es für die Arbeit"
+  },
+  "reasonsTitle": {
+    "message": "Was dich hineinzieht"
+  },
+  "reasonsHelp": {
+    "message": "Deine Antworten bei einer Pause oder einem geöffneten Feed, im oben gewählten Zeitraum."
+  },
+  "optScreen": {
+    "message": "Sperrbildschirm"
+  },
+  "optScreenHelp": {
+    "message": "Sag dir, was du lieber tun würdest. Es steht auf jedem Sperrbildschirm und wird mit einer Adresse zum Link."
+  },
+  "screenMessage": {
+    "message": "Deine Nachricht"
+  },
+  "screenExample": {
+    "message": "Geh Gitarre üben"
+  },
+  "screenLink": {
+    "message": "Wohin sie führt (optional)"
+  },
+  "linkInvalid": {
+    "message": "Das ist keine Webadresse"
+  },
+  "optKeys": {
+    "message": "Tastenkürzel"
+  },
+  "keysPopup": {
+    "message": "ShortStopper öffnen"
+  },
+  "shortcutPause": {
+    "message": "10 Minuten pausieren oder weitermachen"
+  },
+  "keysNone": {
+    "message": "Nicht festgelegt"
+  },
+  "keysChange": {
+    "message": "Tastenkürzel ändern"
+  },
+  "optHelp": {
+    "message": "Hilfe"
+  },
+  "helpText": {
+    "message": "Seiten ändern sich oft, und manchmal rutscht ein Kurzvideo durch. Der Knopf öffnet eine Meldung auf GitHub, in der die Version schon steht. Lies sie zuerst: Nichts wird gesendet, bis du sie dort abschickst, und du brauchst ein GitHub-Konto."
+  },
+  "shareMake": {
+    "message": "Bild zum Teilen erstellen"
+  },
+  "shareTitle": {
+    "message": "Deine Anzeigetafel"
+  },
+  "shareHelp": {
+    "message": "Das Bild entsteht auf diesem Gerät. Es zeigt nur, was du hier siehst."
+  },
+  "shareSave": {
+    "message": "Bild speichern"
+  },
+  "shareCopy": {
+    "message": "Bild kopieren"
+  },
+  "shareClose": {
+    "message": "Schließen"
+  },
+  "shareSaved": {
+    "message": "Bild gespeichert"
+  },
+  "shareCopyFailed": {
+    "message": "Kopieren ging nicht. Speichere das Bild stattdessen."
+  },
+  "shareWeek": {
+    "message": "Kurzvideos in 7 Tagen gestoppt"
+  },
+  "recapTitle": {
+    "message": "Letzte Woche, $1 bis $2"
+  },
+  "recapStopped": {
+    "message": "Kurzvideos gestoppt"
+  },
+  "recapSaved": {
+    "message": "Gesparte Zeit, etwa"
+  },
+  "recapHours": {
+    "message": "$1 Stunden"
+  },
+  "recapSite": {
+    "message": "Hartnäckigste Seite"
+  },
+  "recapBusiest": {
+    "message": "Stärkster Tag"
+  },
+  "recapClean": {
+    "message": "Tage ohne Pause"
+  },
+  "recapOf": {
+    "message": "$1 von $2"
+  },
+  "flagsTitle": {
+    "message": "Tage in Folge ohne Pause"
+  },
+  "flagsNow": {
+    "message": "Jetzt $1, Rekord $2."
+  },
+  "flagsNextOne": {
+    "message": "Noch $1 Tag bis zum $2-Tage-Wimpel."
+  },
+  "flagsNext": {
+    "message": "Noch $1 Tage bis zum $2-Tage-Wimpel."
+  },
+  "flagsAll": {
+    "message": "Alle Wimpel gehören dir."
+  },
+  "flagWon": {
+    "message": "$1 Tage: geschafft"
+  },
+  "flagOpen": {
+    "message": "$1 Tage: noch nicht"
   }
 }

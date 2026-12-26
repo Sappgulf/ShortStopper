@@ -138,7 +138,10 @@ dialog.ask::backdrop { background: rgb(10 28 21 / .72); }
 dialog.ask h2 { font-size: 30px; margin-bottom: 10px; }
 .ns-lock-text { margin-bottom: 12px; }
 .ns-lock-input { width: 100%; margin-bottom: 12px; }
+.ns-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 dialog.ask .btn { margin-top: 10px; }
+dialog.ask .ns-reasons .ns-block-btn { margin: 0; }
+dialog.ask div:has(> .ns-reasons) + .btn { margin-top: 20px; border-color: transparent; padding-inline: 0; text-decoration: underline; text-underline-offset: .2em; }
 dialog.ask .ns-block-btn { margin-right: 8px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

@@ -15,7 +15,7 @@ function splitPath(pathname) {
 /** The channel or profile a tab of short videos belongs to: /@name/shorts gives /@name. */
 function withoutTab(pathname) {
   // One slash at the start: "//name" would be read as another website.
-  return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab)(\/.*)?$/i, "");
+  return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
 }
 
 function hasPrefix(pathname, prefix) {
@@ -298,6 +298,8 @@ function isPostPage(siteId, pathname) {
   if (siteId === "reddit") return parts.includes("comments");
   if (siteId === "x") return parts[1] === "status" || parts[0] === "messages" || (parts[0] === "i" && parts[1] !== "lists" && parts[1] !== "communities");
   if (siteId === "linkedin") return parts[0] === "posts" || (parts[0] === "feed" && parts[1] === "update") || ["messaging", "learning", "video", "events"].includes(parts[0]);
+  if (siteId === "tumblr") return /^\d{6,}$/.test(parts[1] || "") || ["messages", "settings", "new"].includes(parts[0]);
+  if (siteId === "twitch") return parts[1] === "clip";
   if (siteId === "threads") return parts[1] === "post" || parts[0] === "t";
   return false;
 }
@@ -314,10 +316,23 @@ export function classifyRoute(siteId, url) {
   return singleId ? { ...policy, singleId, isFeed: false } : policy;
 }
 
+/** Pages on the optional sites that hold nothing but short videos. */
+function classifyVideoTab(siteId, pathname, search) {
+  const parts = splitPath(pathname);
+  const isClips = siteId === "twitch" && (parts.length === 2 || (parts[0] === "directory" && parts.length === 4)) && parts.at(-1) === "clips";
+  if (siteId === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: pathname };
+  if (isClips) return { action: "block", reason: "clips", convertUrl: withoutTab(pathname) };
+  if (siteId === "tumblr" && parts[0] === "explore" && parts[1] === "video") {
+    return { action: "block", reason: "video_tab", convertUrl: "/explore/trending" };
+  }
+  return null;
+}
+
 function classify(siteId, url) {
   let pathname = "/";
+  let search = "";
   try {
-    pathname = new URL(url).pathname || "/";
+    ({ pathname, search } = new URL(url));
   } catch {
     pathname = "/";
   }
@@ -339,9 +354,11 @@ function classify(siteId, url) {
     case "x":
     case "linkedin":
     case "threads":
-      return isPostPage(siteId, pathname)
+    case "tumblr":
+    case "twitch":
+      return classifyVideoTab(siteId, pathname, search) || (isPostPage(siteId, pathname)
         ? { action: "allow", reason: "post" }
-        : { action: "allow", reason: "mixed_feed", hidesVideos: true };
+        : { action: "allow", reason: "mixed_feed", hidesVideos: true });
     default:
       return { action: "unknown", reason: "no_policy" };
   }

@@ -11,9 +11,13 @@
     { id: "reddit", key: "blockRedditVideos", kind: "posts", name: "Reddit", label: "Reddit", origin: "https://www.reddit.com/*" },
     { id: "x", key: "blockXVideos", kind: "posts", name: "X", label: "X", origin: "https://x.com/*" },
     { id: "linkedin", key: "blockLinkedInVideos", kind: "posts", name: "LinkedIn", label: "LinkedIn", origin: "https://www.linkedin.com/*" },
-    { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads", origin: "https://www.threads.com/*" }
+    { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads", origin: "https://www.threads.com/*" },
+    { id: "tumblr", key: "blockTumblrVideos", kind: "posts", name: "Tumblr", label: "Tumblr", origin: "https://www.tumblr.com/*" },
+    { id: "twitch", key: "blockTwitchClips", kind: "posts", name: "Twitch clips", label: "Twitch", origin: "https://www.twitch.tv/*" }
   ];
   var MAX_CHANNELS = 500;
+  var MAX_MESSAGE = 120;
+  var REASONS = ["bored", "habit", "friend", "work"];
   var MAX_KEY_LENGTH = 60;
   var DEFAULT_SETTINGS = {
     enabled: true,
@@ -27,6 +31,11 @@
     singleVideos: "off",
     singleLimit: 5,
     schedule: { on: false, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" },
+    siteSchedules: {},
+    dailyMinutes: 0,
+    askReason: false,
+    blockMessage: "",
+    blockLink: "",
     lock: "off",
     minutesPerStop: 5,
     channelWhitelist: [],
@@ -52,6 +61,18 @@
       to: clock(value.to, base.to)
     };
   }
+  function sanitizeSiteSchedules(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    return Object.fromEntries(SITES.filter((site) => raw[site.id] && typeof raw[site.id] === "object").map((site) => [site.id, sanitizeSchedule(raw[site.id])]));
+  }
+  function cleanLink(value) {
+    try {
+      const url = new URL(String(value).trim());
+      return /^https?:$/.test(url.protocol) && url.href.length <= 300 ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
   function sanitizeSettings(raw) {
     const merged = mergeDefaults(DEFAULT_SETTINGS, raw);
     const overrides = {};
@@ -65,6 +86,10 @@
       singleVideos: oneOf(merged.singleVideos, ["off", "limit", "any"], "off"),
       singleLimit: whole(merged.singleLimit, 1, 20, DEFAULT_SETTINGS.singleLimit),
       schedule: sanitizeSchedule(merged.schedule),
+      siteSchedules: sanitizeSiteSchedules(merged.siteSchedules),
+      dailyMinutes: whole(merged.dailyMinutes, 0, 120, 0),
+      blockMessage: typeof merged.blockMessage === "string" ? merged.blockMessage.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE) : "",
+      blockLink: cleanLink(merged.blockLink),
       lock: oneOf(merged.lock, ["off", "wait", "phrase"], "off"),
       minutesPerStop: whole(merged.minutesPerStop, 1, 60, DEFAULT_SETTINGS.minutesPerStop),
       channelWhitelist: Array.isArray(merged.channelWhitelist) ? [...new Set(merged.channelWhitelist.filter(isKey))].slice(0, MAX_CHANNELS) : [],
@@ -275,6 +300,40 @@
       }
     };
   }
+  var WATCH_KEY = "ns_watch";
+  function createWatch() {
+    const read2 = () => {
+      try {
+        return JSON.parse(sessionStorage.getItem(WATCH_KEY) || "null") || {};
+      } catch {
+        return {};
+      }
+    };
+    const write2 = (value) => {
+      try {
+        if (value) sessionStorage.setItem(WATCH_KEY, JSON.stringify(value));
+        else sessionStorage.removeItem(WATCH_KEY);
+      } catch {
+      }
+    };
+    return {
+      start: (siteId2) => write2({ siteId: siteId2, arrived: false }),
+      stop: () => write2(null),
+      isOn: (siteId2) => read2().siteId === siteId2,
+      /**
+       * @param {string} siteId
+       * @param {boolean} onFeed is this page a feed?
+       * @returns {boolean} may it stay open?
+       */
+      visit(siteId2, onFeed) {
+        const now = read2();
+        if (now.siteId !== siteId2) return false;
+        if (onFeed && !now.arrived) write2({ siteId: siteId2, arrived: true });
+        if (!onFeed && now.arrived) write2(null);
+        return onFeed;
+      }
+    };
+  }
   var BYPASS_KEY = "ns_bypass";
   var BYPASS_DURATION_MS = 10 * 60 * 1e3;
   function createBypassManager() {
@@ -472,7 +531,7 @@
     return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
   }
   function withoutTab(pathname) {
-    return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab)(\/.*)?$/i, "");
+    return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
   }
   function hasPrefix(pathname, prefix) {
     return normalizePath(pathname).toLowerCase().startsWith(prefix);
@@ -655,6 +714,8 @@
     if (siteId2 === "reddit") return parts.includes("comments");
     if (siteId2 === "x") return parts[1] === "status" || parts[0] === "messages" || parts[0] === "i" && parts[1] !== "lists" && parts[1] !== "communities";
     if (siteId2 === "linkedin") return parts[0] === "posts" || parts[0] === "feed" && parts[1] === "update" || ["messaging", "learning", "video", "events"].includes(parts[0]);
+    if (siteId2 === "tumblr") return /^\d{6,}$/.test(parts[1] || "") || ["messages", "settings", "new"].includes(parts[0]);
+    if (siteId2 === "twitch") return parts[1] === "clip";
     if (siteId2 === "threads") return parts[1] === "post" || parts[0] === "t";
     return false;
   }
@@ -664,10 +725,21 @@
     const singleId = singleIdFor(siteId2, new URL(url).pathname);
     return singleId ? { ...policy, singleId, isFeed: false } : policy;
   }
+  function classifyVideoTab(siteId2, pathname, search) {
+    const parts = splitPath(pathname);
+    const isClips = siteId2 === "twitch" && (parts.length === 2 || parts[0] === "directory" && parts.length === 4) && parts.at(-1) === "clips";
+    if (siteId2 === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: pathname };
+    if (isClips) return { action: "block", reason: "clips", convertUrl: withoutTab(pathname) };
+    if (siteId2 === "tumblr" && parts[0] === "explore" && parts[1] === "video") {
+      return { action: "block", reason: "video_tab", convertUrl: "/explore/trending" };
+    }
+    return null;
+  }
   function classify(siteId2, url) {
     let pathname = "/";
+    let search = "";
     try {
-      pathname = new URL(url).pathname || "/";
+      ({ pathname, search } = new URL(url));
     } catch {
       pathname = "/";
     }
@@ -688,7 +760,9 @@
       case "x":
       case "linkedin":
       case "threads":
-        return isPostPage(siteId2, pathname) ? { action: "allow", reason: "post" } : { action: "allow", reason: "mixed_feed", hidesVideos: true };
+      case "tumblr":
+      case "twitch":
+        return classifyVideoTab(siteId2, pathname, search) || (isPostPage(siteId2, pathname) ? { action: "allow", reason: "post" } : { action: "allow", reason: "mixed_feed", hidesVideos: true });
       default:
         return { action: "unknown", reason: "no_policy" };
     }
@@ -765,7 +839,7 @@
     if (parts[0] === "watch") return { isShortForm: true, id: parts[1] || null, kind: "watch" };
     return { isShortForm: false, id: null, kind: "" };
   }
-  var DOMAINS = { x: ["x.com"], threads: ["threads.com", "threads.net"] };
+  var DOMAINS = { x: ["x.com"], threads: ["threads.com", "threads.net"], twitch: ["twitch.tv"] };
   var SHORTFORM_SITES = Object.fromEntries(SITES.map((site) => [site.id, {
     ...site,
     domains: DOMAINS[site.id] || [`${site.id}.com`]
@@ -880,8 +954,17 @@
     return settings2[key] !== false;
   }
 
+  // storage/stats.js
+  function todayKey(date = /* @__PURE__ */ new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
   // policy/time_policy.js
-  var minutes = (clock2) => Number(clock2.slice(0, 2)) * 60 + Number(clock2.slice(3));
+  var minutes = (clock3) => Number(clock3.slice(0, 2)) * 60 + Number(clock3.slice(3));
   function isWithinSchedule(schedule, now = /* @__PURE__ */ new Date()) {
     if (!schedule?.on) return true;
     const from = minutes(schedule.from);
@@ -902,6 +985,13 @@
       }
     }
     return Math.min(...times.filter((time) => time > now.getTime()));
+  }
+  var scheduleFor = (settings2, siteId2) => settings2.siteSchedules?.[siteId2] || settings2.schedule;
+  function takeMinutes(allowance2, minutes2, ms, now = /* @__PURE__ */ new Date()) {
+    const date = todayKey(now);
+    const before = allowance2?.date === date ? allowance2.usedMs || 0 : 0;
+    const usedMs = before + Math.max(0, ms);
+    return { leftMs: Math.max(0, minutes2 * 6e4 - usedMs), allowance: { date, usedMs } };
   }
 
   // ui/root_flags.js
@@ -960,6 +1050,11 @@
   function t(key, values = []) {
     return globalThis.chrome?.i18n?.getMessage(key, values.map(String)) || key;
   }
+  function timeLeft(ms) {
+    const seconds = Math.max(0, Math.ceil(ms / 1e3));
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    return t("hoursMinutes", [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60)]);
+  }
 
   // platform/chrome.js
   function getRuntimeId() {
@@ -1004,6 +1099,40 @@
 
   // ui/lock.js
   var WAIT_SECONDS = 30;
+  var REASON_TEXT = { bored: "reasonBored", habit: "reasonHabit", friend: "reasonFriend", work: "reasonWork" };
+  function askBefore(box, { reason, lock }, { button: button2, onDone }) {
+    let stop = () => {
+    };
+    const next = (why) => {
+      if (lock === "off") onDone(why);
+      else stop = askLock(box, lock, { button: button2, onDone: () => onDone(why) });
+    };
+    if (reason) askReason(box, next);
+    else next();
+    return () => stop();
+  }
+  function askReason(box, onPick) {
+    box.textContent = "";
+    const text = document.createElement("p");
+    text.className = "ns-lock-text";
+    text.id = "ns-reason-text";
+    text.textContent = t("reasonAsk");
+    const list = document.createElement("div");
+    list.className = "ns-reasons";
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-labelledby", text.id);
+    for (const reason of REASONS) {
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "ns-block-btn";
+      pick.dataset.reason = reason;
+      pick.textContent = t(REASON_TEXT[reason]);
+      pick.addEventListener("click", () => onPick(reason));
+      list.append(pick);
+    }
+    box.append(text, list);
+    list.firstElementChild.focus();
+  }
   function askLock(box, lock, { button: button2, onDone }) {
     box.textContent = "";
     const text = document.createElement("p");
@@ -1094,7 +1223,7 @@
     node.addEventListener("click", onClick);
     return node;
   }
-  function showBlockOverlay({ title, body, links = [], lock = "off", onBack, onAllowOnce, onOptions }) {
+  function showBlockOverlay({ title, body, links = [], own, lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
     const open = document.getElementById(OVERLAY_ID);
     if (open?.dataset.title === title + body) return;
     clearBlockOverlay();
@@ -1109,6 +1238,16 @@
     heading.tabIndex = -1;
     board.append(heading);
     const main = el("div", "ns-block-main");
+    if (own?.text || own?.href) {
+      const said = el("p", "ns-block-own");
+      const words = el(own.href ? "a" : "span", "", own.text || new URL(own.href).hostname.replace(/^www\./, ""));
+      if (own.href) {
+        words.href = own.href;
+        words.rel = "noreferrer";
+      }
+      said.append(words);
+      main.append(said);
+    }
     main.append(el("p", "ns-block-body", body));
     if (links.length) {
       const list = el("nav", "ns-block-links");
@@ -1122,11 +1261,11 @@
     }
     const actions = el("div", "ns-block-actions");
     const step = el("div", "ns-block-lock");
-    const allow = button("ns-block-allow", t("blockAllow"), () => {
-      if (lock === "off") return onAllowOnce();
-      allow.hidden = true;
-      stopLock = askLock(step, lock, { button: t("blockAllow"), onDone: onAllowOnce });
+    const allow = button("ns-block-allow", allowText, () => {
+      if (lock !== "off" || reason) allow.hidden = true;
+      stopLock = askBefore(step, { reason, lock }, { button: allowText, onDone: onAllowOnce });
     });
+    if (!onAllowOnce) allow.hidden = true;
     actions.append(
       button("ns-block-back", t("blockBack"), onBack, "ns-block-btn ns-block-primary"),
       allow,
@@ -1146,7 +1285,7 @@
   }
 
   // platform/messages.js
-  var CONTENT_MESSAGE_TYPES = /* @__PURE__ */ new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass"]);
+  var CONTENT_MESSAGE_TYPES = /* @__PURE__ */ new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass", "ns.openFeed"]);
   function getMessageType(msg, allowed) {
     if (!msg || typeof msg !== "object") return null;
     if (Array.isArray(msg)) return null;
@@ -1464,6 +1603,8 @@
     // Checked in order: the outer card first, so no empty box is left behind.
     youtube: [
       "ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",
+      "ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer",
+      // phones
       "ytm-shorts-lockup-view-model-v2,ytm-shorts-lockup-view-model,yt-lockup-view-model"
     ],
     instagram: ["article,div[role='presentation']"],
@@ -1477,6 +1618,8 @@
       entrySelectors: [
         "ytd-guide-entry-renderer",
         "ytd-mini-guide-entry-renderer",
+        "ytm-pivot-bar-item-renderer",
+        // the bottom bar on phones
         "yt-chip-cloud-chip-renderer"
         // the "Shorts" filter above search results
       ],
@@ -1538,6 +1681,12 @@
   var pausedUntil = 0;
   var wakeTimer = 0;
   var wakeAt = Infinity;
+  var watch = createWatch();
+  var allowance = null;
+  var clock2 = 0;
+  var lastTick = 0;
+  var unsentMs = 0;
+  var wasPaused = false;
   var singleVideos = createSingleVideos(() => sendRuntimeMessage({ type: "ns.useSingle" }));
   function getSiteId() {
     return siteFromHost(location.hostname);
@@ -1869,6 +2018,49 @@
       true
     );
   }
+  var FEED_PATHS = {
+    youtube: "/shorts",
+    instagram: "/reels/",
+    facebook: "/reel/",
+    tiktok: "/foryou",
+    snapchat: "/spotlight",
+    pinterest: "/watch/",
+    twitch: "/directory/all"
+  };
+  var isFeedPage = (policy) => policy.action === "block" || !!policy.hidesVideos;
+  var minutesLeft = () => Math.max(0, takeMinutes(allowance, settings.dailyMinutes, 0).leftMs - unsentMs);
+  function runClock() {
+    if (clock2) return;
+    lastTick = Date.now();
+    clock2 = setInterval(() => {
+      const now = Date.now();
+      if (!document.hidden) unsentMs += Math.min(now - lastTick, 2e3);
+      lastTick = now;
+      if (minutesLeft() <= 0) {
+        sendMinutes();
+        watch.stop();
+        applyAll();
+      } else if (unsentMs >= 5e3) sendMinutes();
+    }, 1e3);
+  }
+  function stopClock() {
+    clearInterval(clock2);
+    clock2 = 0;
+    sendMinutes();
+  }
+  function sendMinutes() {
+    const ms = unsentMs;
+    if (!ms) return;
+    allowance = takeMinutes(allowance, settings.dailyMinutes, ms).allowance;
+    unsentMs = 0;
+    sendRuntimeMessage({ type: "ns.useMinutes", ms });
+  }
+  function openFeedOnMinutes(siteId2, url) {
+    watch.start(siteId2);
+    blockGate.clearHistory();
+    if (url) location.assign(url);
+    else applyAll();
+  }
   var INSTEAD = {
     youtube: [["goSubscriptions", "/feed/subscriptions"], ["goPlaylists", "/feed/playlists"]],
     instagram: [["goMessages", "/direct/inbox/"], ["goHome", "/"]],
@@ -1879,11 +2071,18 @@
   };
   function showBlockedOverlay(siteId2, { url, reason } = {}) {
     const label = getSiteConfig(siteId2)?.label || "";
-    const [title, body] = reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")] : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])] : [t("blockTitle", [label]), t(siteId2 === "tiktok" ? "blockBodyTikTok" : "blockBody")];
+    const timed = settings.dailyMinutes > 0;
+    const left = timed ? minutesLeft() : 0;
+    const spent = timed && left <= 0;
+    const [title, body] = reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")] : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])] : spent ? [t("blockSpentTitle", [settings.dailyMinutes]), t("blockSpentBody")] : [t("blockTitle", [label]), t(siteId2 === "tiktok" ? "blockBodyTikTok" : "blockBody")];
     showBlockOverlay({
       title,
       body,
-      lock: settings.lock,
+      own: { text: settings.blockMessage, href: settings.blockLink },
+      // Today's minutes were agreed on beforehand, so the focus lock leaves them alone.
+      lock: timed ? "off" : settings.lock,
+      reason: settings.askReason,
+      allowText: timed ? t("blockUseMinutes", [timeLeft(left)]) : t("blockAllow"),
       links: (INSTEAD[siteId2] || []).map(([key, path]) => ({ text: t(key), href: path })),
       onBack: () => {
         if (url) {
@@ -1899,8 +2098,13 @@
         else if (history.length > 1) history.back();
         else location.replace("about:blank");
       },
-      onAllowOnce: () => {
-        sendRuntimeMessage({ type: "ns.noteAllowed" });
+      onAllowOnce: spent ? null : (why) => {
+        if (timed) {
+          if (why) sendRuntimeMessage({ type: "ns.noteAllowed", reason: why, planned: true });
+          openFeedOnMinutes(siteId2, url);
+          return;
+        }
+        sendRuntimeMessage({ type: "ns.noteAllowed", reason: why });
         enableBypass(siteId2);
         if (url) location.assign(url);
       },
@@ -1912,7 +2116,7 @@
   function scheduleWake(siteId2) {
     const now = Date.now();
     const bypassLeft = bypassManager.getRemainingMs(siteId2);
-    const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(settings.schedule) || 0].filter((time) => time > now);
+    const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(scheduleFor(settings, siteId2)) || 0].filter((time) => time > now);
     clearTimeout(wakeTimer);
     wakeAt = times.length ? Math.min(...times) : Infinity;
     if (wakeAt < Infinity) wakeTimer = setTimeout(applyAll, wakeAt - now + 50);
@@ -1940,10 +2144,21 @@
     adsActive = !paused && !!settings.enabled && !!settings.hideAds;
     setAdBlocking(adsActive, siteId2, (amount) => bumpBlocked2(amount, siteId2, true));
     if (adsActive) hideLabelledAds([document]);
+    if (wasPaused && !paused) sendRuntimeMessage({ type: "ns.getTotals" });
+    wasPaused = paused;
+    const watching = settings.enabled && settings.dailyMinutes > 0 && watch.isOn(siteId2);
+    if (!watching) stopClock();
     if (paused) return standDown(siteId2, "paused");
     if (bypassManager.isActive(siteId2)) return standDown(siteId2, "bypass");
-    if (!isWithinSchedule(settings.schedule)) return standDown(siteId2, "schedule");
+    if (!isWithinSchedule(scheduleFor(settings, siteId2))) return standDown(siteId2, "schedule");
     const policy = getPolicyForUrl(siteId2, location.href, location.pathname);
+    if (watching) {
+      if (minutesLeft() > 0 && watch.visit(siteId2, isFeedPage(policy))) {
+        runClock();
+        return standDown(siteId2, "minutes");
+      }
+      stopClock();
+    }
     if (policy.action !== "block") singleVideos.leave();
     const channelKeys = await waitForChannelKeys(settings, siteId2);
     if (token !== navToken) return;
@@ -1974,6 +2189,13 @@
       }
     }
     if (decision.block && single !== "open") {
+      if (!decision.redirectUrl && (settings.dailyMinutes > 0 || settings.blockMessage || settings.blockLink)) {
+        hardHidePage();
+        setObserverActive(false);
+        countBlockedPage(siteId2);
+        showBlockedOverlay(siteId2);
+        return;
+      }
       let redirectUrl = decision.redirectUrl;
       if (!redirectUrl) {
         redirectUrl = `${location.origin}/`;
@@ -2048,7 +2270,9 @@
     }
     try {
       settings = await getSettings();
-      pausedUntil = Number((await getLocal("pausedUntil"))?.pausedUntil) || 0;
+      const local = await getLocal(["pausedUntil", "allowance"]);
+      pausedUntil = Number(local?.pausedUntil) || 0;
+      allowance = local?.allowance || null;
     } catch {
       settings = { ...DEFAULT_SETTINGS };
     }
@@ -2058,12 +2282,15 @@
     hookSpaNavigation(scheduleRouteCheck);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && Date.now() >= wakeAt) applyAll();
+      if (document.hidden) sendMinutes();
     });
+    window.addEventListener("pagehide", sendMinutes);
     setupClickInterception();
     if (siteId2 === "youtube") {
       scheduleDelayedLabelRename();
     }
     addStorageChangeListener(async (changes, area) => {
+      if (area === "local" && changes?.allowance) allowance = changes.allowance.newValue || null;
       if (area === "local" && changes?.pausedUntil) {
         pausedUntil = Number(changes.pausedUntil.newValue) || 0;
         scheduleRouteCheck();
@@ -2084,10 +2311,19 @@
           return;
         }
         if (type === "ns.getState") {
-          sendResponse({ ok: true, bypassMs: bypassManager.getRemainingMs(getSiteId()) });
+          sendResponse({ ok: true, bypassMs: bypassManager.getRemainingMs(getSiteId()), watching: !!clock2 });
+          return;
+        }
+        if (type === "ns.openFeed") {
+          const siteId3 = getSiteId();
+          if (!settings.dailyMinutes || minutesLeft() <= 0) return sendResponse({ ok: false });
+          const here = isFeedPage(getPolicyForUrl(siteId3, location.href, location.pathname));
+          sendResponse({ ok: true });
+          openFeedOnMinutes(siteId3, here ? "" : `${location.origin}${FEED_PATHS[siteId3] || "/"}`);
           return;
         }
         if (type === "ns.disableBypass") {
+          watch.stop();
           disableBypass(getSiteId());
           sendResponse({ ok: true });
         }

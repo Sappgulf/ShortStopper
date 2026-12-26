@@ -1,0 +1,31 @@
+ShortStopper quita los feeds infinitos de videos cortos de los sitios que ya usas y deja el resto en paz. La búsqueda, los perfiles, los mensajes y los videos largos funcionan como antes.
+
+QUÉ DETIENE
+• YouTube Shorts, que se abren en el reproductor normal
+• Reels de Instagram y Facebook
+• Las páginas Para ti, Siguiendo y Explorar de TikTok
+• Snapchat Spotlight y Pinterest Watch
+
+Cada sitio tiene su propio interruptor.
+
+TÚ PONES LAS REGLAS
+• Pausa 10 minutos, una hora o hasta mañana. Vuelve a activarse solo.
+• Deja pasar el video que te mandó alguien y detente igualmente en el siguiente.
+• O date unos minutos al día. El reloj solo corre mientras miras, y luego se cierra hasta mañana.
+• Elige los días y las horas en que funciona, para todo o para un solo sitio.
+• Permite tus canales favoritos de YouTube.
+• Activa el bloqueo de concentración para esperar 30 segundos o escribir una frase antes de aflojar algo. Te frena, pero no puede impedir que quites la extensión.
+• Haz que te pregunte por qué antes de abrir un feed y pon tu propio mensaje en la pantalla de bloqueo.
+• Pausa con un atajo de teclado.
+
+EXTRAS OPCIONALES, DESACTIVADOS HASTA QUE LOS ENCIENDAS
+• Oculta las publicaciones con video en Reddit, X, LinkedIn, Threads o Tumblr, y los clips en Twitch. Chrome pide acceso a cada sitio antes.
+• Oculta anuncios en los sitios compatibles, menos Snapchat. Cubre los anuncios que el propio sitio marca y reproduce los anuncios en video sin sonido y a gran velocidad. Las publicaciones de los creadores y las colaboraciones pagadas se quedan.
+
+MIRA CÓMO VAS
+Un marcador de nueve días, el resumen de la semana pasada, banderines por 7, 30 y 100 días sin pausa y una estimación del tiempo recuperado. Guarda el marcador como imagen si quieres presumir.
+
+PRIVADO
+Sin cuenta, sin seguimiento y sin enviar nada a ningún sitio. Los ajustes y los recuentos diarios se quedan en el almacenamiento de Chrome. Si algo se cuela, un botón abre un informe en GitHub que tú lees y envías.
+
+ShortStopper es un proyecto independiente. No lo hacen ni lo respaldan los sitios en los que funciona.

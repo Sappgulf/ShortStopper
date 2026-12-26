@@ -23,7 +23,7 @@ ShortStopper is a Chrome extension that blocks short video feeds. The rest of ea
 
 **Feeds it blocks:** YouTube Shorts, Instagram Reels, TikTok, Facebook Reels, Snapchat Spotlight and Pinterest Watch.
 
-**Video posts it can hide while you scroll:** Reddit, X, LinkedIn and Threads. These start off, and Chrome asks for access when you switch one on.
+**Video posts it can hide while you scroll:** Reddit, X, LinkedIn, Threads and Tumblr, plus clips on Twitch. These start off, and Chrome asks for access when you switch one on.
 
 ## Install
 
@@ -51,23 +51,25 @@ bash scripts/package-chrome.sh --store  # Chrome Web Store ZIP
 
 To run the browser tests, use `npx playwright install chromium` and `npm run test:browser`. They run the real extension against local copies of the sites, so no login is needed. `npm run check:live` opens the real sites, signed out.
 
-GitHub runs all tests on every push to `main` and every pull request, and the live check once a week.
+GitHub runs all tests on every push to `main` and every pull request, and the live check every day. When a feed gets through, that check opens an issue.
 
 The package carries a generated, self-contained content script, so Chrome does not need to load extension modules through the page.
 
-### Safari (macOS)
+### Edge, Firefox and Safari
 
-Safari conversion is a developer workflow, not a verified consumer installer. It requires Xcode and has not been verified as part of the Chrome release.
+The same code runs in other browsers. Only the manifest differs, and `scripts/manifests.mjs` writes it.
 
-1. Run `scripts/package-safari-macos.sh`
-2. Open the generated Xcode project at `dist/safari-macos/project/ShortStopperSafari/ShortStopperSafari.xcodeproj` if you want to sign/run it
-3. Built outputs are written to `dist/safari-macos/`
-   - `ShortStopperSafari-macOS-unsigned.zip`
-   - `DerivedData/Build/Products/Release/ShortStopperSafari.app`
+```sh
+npm run package:browsers      # Edge and Firefox ZIPs, in dist/
+bash scripts/safari.sh ios    # iPhone and iPad app, needs Xcode
+bash scripts/safari.sh macos  # Mac app, needs Xcode
+```
 
-Optional bundle ID override:
+- **Edge** takes the Chrome package as it is. Open `edge://extensions`, turn on Developer mode and load the folder.
+- **Firefox** 140 or later. Open `about:debugging`, choose This Firefox, then Load Temporary Add-on. It stays until Firefox closes. A lasting install needs Mozilla's signature. This build has not been run in Firefox yet.
+- **Safari** 18 or later. The script builds an unsigned app for the simulator. For your own phone, open the project it makes in Xcode and choose your team. The iPhone build has been tried in the simulator with TikTok and YouTube. The Mac build has only been compiled.
 
-`scripts/package-safari-macos.sh --bundle-id com.yourname.shortstopper`
+On a phone it covers websites in the browser. No extension can reach the YouTube, Instagram or TikTok apps.
 
 ## Features
 
@@ -79,7 +81,11 @@ Optional bundle ID override:
 
 ### Your rules
 - **Pause** for 10 minutes, an hour or until tomorrow. Blocking comes back by itself.
-- **Blocking hours** on the days and times you choose.
+- **Daily minutes.** A few minutes a day instead of none. The clock runs only while you watch, and then feeds are closed until tomorrow.
+- **Blocking hours** on the days and times you choose, for everything or for one site.
+- **Ask me why first.** Pick a reason before a pause or a feed opens. Stats show what pulls you in.
+- **Your own block screen.** Add a message, and a link to go with it.
+- **Keyboard shortcuts** to open the popup, and to pause and start again.
 - **Focus lock.** Wait 30 seconds or type a sentence before you can loosen anything. It slows you down. It can't stop you from removing the extension.
 
 ### Ads
@@ -91,6 +97,7 @@ Optional bundle ID override:
 ### Stats
 - A nine-day scoreboard, a streak without a break, week against week, and an estimate of time saved that you can adjust.
 - Each short video or feed counts once. Links and posts that are only hidden don't count.
+- Last week's recap, pennants for 7, 30, 100 and 365 days, and a picture of your scoreboard to share.
 
 ### Languages
 English, Spanish, French, German and Brazilian Portuguese. Texts are in `_locales`. Corrections from native speakers are welcome.
@@ -108,7 +115,7 @@ English, Spanish, French, German and Brazilian Portuguese. Texts are in `_locale
 
 - Settings stored in `chrome.storage.sync`, which Chrome copies between your browsers if Chrome Sync is on
 - All stats stored locally in `chrome.storage.local`
-- No external network requests
+- No external network requests. "Something slipped through?" opens a GitHub form that you send yourself
 - No analytics or tracking
 - No accounts required
 

@@ -1,8 +1,8 @@
 import { t } from "../../../platform/i18n.js";
-import { addAccessChangeListener, permissionsGetAll, requestAccess, sendRuntimeMessage } from "../../../platform/chrome.js";
+import { addAccessChangeListener, createTab, getVersion, permissionsGetAll, requestAccess, sendRuntimeMessage } from "../../../platform/chrome.js";
 import { isWeaker } from "../../../policy/lock_policy.js";
 import { SITES } from "../../../storage/settings.js";
-import { askLock } from "../../../ui/lock.js";
+import { askBefore } from "../../../ui/lock.js";
 import { saveSettings } from "../storage.js";
 
 export const $ = (id) => /** @type {any} */ (document.getElementById(id));
@@ -57,18 +57,19 @@ export const siteOn = (settings, site) => settings[site.key] && (!site.origin ||
 export const sitesOf = (kind) => SITES.filter((site) => site.kind === kind);
 
 /**
- * With the focus lock on, wait or type first. Resolves false when given up.
- * @param {"off" | "wait" | "phrase"} lock
+ * Ask why, and with the focus lock on wait or type, before blocking lets go.
+ * @param {{ reason?: boolean, lock?: "off" | "wait" | "phrase" }} steps
+ * @returns {Promise<{ ok: boolean, reason?: string }>} not ok when given up
  */
-export function passLock(lock) {
-  if (lock === "off") return Promise.resolve(true);
+export function passGate({ reason = false, lock = "off" }) {
+  if (lock === "off" && !reason) return Promise.resolve({ ok: true });
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "ask";
     dialog.setAttribute("aria-labelledby", "askTitle");
     const title = document.createElement("h2");
     title.id = "askTitle";
-    title.textContent = t("lockTitle");
+    title.textContent = t(reason ? "reasonTitle" : "lockTitle");
     const step = document.createElement("div");
     const cancel = document.createElement("button");
     cancel.type = "button";
@@ -78,15 +79,16 @@ export function passLock(lock) {
     document.body.append(dialog);
     dialog.showModal();
     let passed = false;
-    const stop = askLock(step, lock, {
+    let why;
+    const stop = askBefore(step, { reason, lock }, {
       button: t("lockContinue"),
-      onDone: () => { passed = true; dialog.close(); }
+      onDone: (picked) => { passed = true; why = picked; dialog.close(); }
     });
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
       stop();
       dialog.remove();
-      resolve(passed);
+      resolve({ ok: passed, reason: why });
     });
   });
 }
@@ -97,20 +99,18 @@ export function passLock(lock) {
  * @returns {Promise<"saved" | "kept" | "failed" | "denied">}
  */
 export async function change(settings, patch) {
-  if (isWeaker(settings, patch) && !(await passLock(settings.lock))) return "kept";
-  try {
-    await saveSettings(patch);
-  } catch {
-    return "failed";
-  }
+  if (isWeaker(settings, patch) && !(await passGate({ lock: settings.lock })).ok) return "kept";
+  const ask = SITES.filter((site) => site.origin && patch[site.key] && !given.has(site.origin));
+  // Saved first, because the browser's question can close the popup that asked it.
+  // Both start in the same moment, because Firefox only asks right after a click.
+  const saving = saveSettings(patch).then(() => true, () => false);
+  const asking = ask.length ? requestAccess(ask.map((site) => site.origin)).catch(() => false) : null;
+  if (!(await saving)) return "failed";
   if (settings.enabled && patch.enabled === false) await sendRuntimeMessage({ type: "ns.noteAllowed" });
   Object.assign(settings, patch);
 
-  // Saved first, because Chrome's question can close the popup that asked it.
-  const ask = SITES.filter((site) => site.origin && patch[site.key] && !given.has(site.origin));
-  if (!ask.length) return "saved";
-  const yes = await requestAccess(ask.map((site) => site.origin)).catch(() => false);
-  if (yes) {
+  if (!asking) return "saved";
+  if (await asking) {
     for (const site of ask) given.add(site.origin);
     return "saved";
   }
@@ -118,6 +118,27 @@ export async function change(settings, patch) {
   Object.assign(settings, off);
   await saveSettings(off).catch(() => {});
   return "denied";
+}
+
+/** "Chrome 143", or nothing when the browser doesn't say. */
+function browserName() {
+  const found = navigator.userAgent.match(/(Edg|Firefox)\/(\d+)/) || navigator.userAgent.match(/(Chrome|Version)\/(\d+)/);
+  return found ? `${{ Edg: "Edge", Version: "Safari" }[found[1]] || found[1]} ${found[2]}` : "";
+}
+
+/** Opens a filled-in GitHub form. Nothing is sent until the person sends it there. */
+export function openReport(site) {
+  const body = [
+    `Site: ${site?.name || ""}`,
+    `ShortStopper: ${getVersion()}`,
+    `Browser: ${browserName()}`,
+    "",
+    "What slipped through, and where on the site did you see it?",
+    "",
+    ""
+  ].join("\n");
+  const query = new URLSearchParams({ title: `Slipped through${site ? ` on ${site.name}` : ""}`, body });
+  return createTab({ url: `https://github.com/Sappgulf/ShortStopper/issues/new?${query}` });
 }
 
 let statusTimer;

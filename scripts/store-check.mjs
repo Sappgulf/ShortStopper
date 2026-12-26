@@ -1,7 +1,8 @@
 // Checks the extension against the Chrome Web Store rules that can be read
 // from the files: narrow permissions, no remote code, text limits, icon sizes.
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
+import { forFirefox, forSafari } from "./manifests.mjs";
 import { DEFAULT_SETTINGS, SITES } from "../storage/settings.js";
 
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
@@ -22,7 +23,7 @@ const optional = [...manifest.optional_host_permissions].sort();
 assert.deepEqual(optional, SITES.filter((site) => !DEFAULT_SETTINGS[site.key]).map((site) => site.origin).sort(), "sites that start off must ask for access first");
 assert.deepEqual([...manifest.content_scripts[0].matches].sort(), hosts, "host access must match the content script exactly");
 // Pinterest gives each country its own subdomain. Nothing else may use a wildcard.
-for (const host of [...hosts, ...optional]) assert.match(host, /^https:\/\/((www|m)\.)?[a-z]+\.com\/\*$|^https:\/\/\*\.pinterest\.com\/\*$/, `${host} is wider than one named site`);
+for (const host of [...hosts, ...optional]) assert.match(host, /^https:\/\/((www|m)\.)?[a-z]+\.(com|tv)\/\*$|^https:\/\/\*\.pinterest\.com\/\*$/, `${host} is wider than one named site`);
 
 assert.equal(manifest.content_security_policy.extension_pages.includes("http"), false, "extension pages must not load remote code");
 // Ad blocking has to be stated and switchable, not a hidden extra.
@@ -57,5 +58,27 @@ for (const word of ["Shorts", "Reels", "TikTok", "YouTube", "Instagram", "ads", 
 }
 for (const permission of [...manifest.permissions, "Host permission"]) assert(section("Privacy practices").includes(permission), `no reason given for ${permission}`);
 for (const [, text] of section("Privacy practices").matchAll(/^> (.*)$/gm)) assert(text.length <= 1000, "each reason must fit in 1,000 characters");
+
+// Other browsers get the same extension: no extra permissions, and only YouTube's phone address on top.
+for (const make of [forFirefox, forSafari]) {
+  const other = make(manifest);
+  assert.deepEqual(other.permissions, manifest.permissions);
+  assert.deepEqual(other.optional_host_permissions, manifest.optional_host_permissions);
+  assert.deepEqual(other.host_permissions, [...manifest.host_permissions, "https://m.youtube.com/*"]);
+  assert.deepEqual([...other.content_scripts[0].matches].sort(), [...other.host_permissions].sort());
+  assert.deepEqual(other.background.scripts, [manifest.background.service_worker]);
+  assert(!other.background.service_worker && !other.options_page && !other.minimum_chrome_version);
+}
+assert.equal(forSafari(manifest).background.persistent, false, "iPhones refuse a background page that never sleeps");
+assert(!manifest.host_permissions.includes("https://m.youtube.com/*"), "making the change must leave Chrome's manifest alone");
+
+// The translated descriptions say the same things in the same order.
+const shape = (text) => text.trim().split("\n").map((line) => (line.startsWith("•") ? "•" : line ? "text" : "")).join("|");
+for (const lang of (await readdir("_locales")).filter((name) => name !== "en")) {
+  const translated = await readFile(`store/listings/${lang}.txt`, "utf8");
+  assert.equal(shape(translated), shape(description), `${lang}: the description has other parts than the English one`);
+  const words = translated.toLowerCase().match(/\b(shorts|reels|tiktok|youtube|instagram|feeds?|videos?|vídeos?|ads)\b/g) || [];
+  for (const word of new Set(words)) assert(words.filter((other) => other === word).length <= 5, `${lang}: "${word}" is there more than 5 times`);
+}
 
 console.log("store checks: ok");

@@ -1,15 +1,18 @@
-import { sendRuntimeMessage } from "../../../platform/chrome.js";
+import { sendRuntimeMessage, setLocal } from "../../../platform/chrome.js";
 import { localizePage, t } from "../../../platform/i18n.js";
-import { SITES, sanitizeSettings } from "../../../storage/settings.js";
-import { adsInDay, streak, todayKey, weeks } from "../../../storage/stats.js";
+import { REASONS, SITES, sanitizeSettings } from "../../../storage/settings.js";
+import { MILESTONES, adsInDay, bestStreak, lastWeek, reasonCounts, streak, todayKey, weeks } from "../../../storage/stats.js";
+import { REASON_TEXT } from "../../../ui/lock.js";
 import { getSettings } from "../storage.js";
 import { $, change, drawNumber, report } from "../ui/shared.js";
+import { drawCard, toPicture } from "./card.js";
 
 const INNINGS = 9;
 const nameOf = (key) => SITES.find((site) => `site:${site.id}` === key)?.name || t("statsOther");
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const number = (value) => value.toLocaleString();
 let settings;
+let latest = { days: {} };
 
 function lastDays(count) {
   const today = new Date();
@@ -78,6 +81,75 @@ function drawTime(stats) {
   $("minutes").value = settings.minutesPerStop;
   const minutes = stopped * settings.minutesPerStop;
   $("timeSaved").textContent = minutes < 120 ? t("statsSavedMinutes", [number(minutes)]) : t("statsSavedHours", [number(Math.round(minutes / 60))]);
+}
+
+/** Last week's box score: Sunday to Saturday. */
+function drawRecap(stats) {
+  const week = lastWeek(stats);
+  $("recap").hidden = !week.total;
+  if (!week.total) return;
+  $("recapTitle").textContent = t("recapTitle", [dayName(week.from, SHORT), dayName(week.to, SHORT)]);
+  const minutes = week.total * settings.minutesPerStop;
+  const facts = [
+    [t("recapStopped"), number(week.total)],
+    [t("recapSaved"), minutes < 120 ? t("minutesCount", [number(minutes)]) : t("recapHours", [number(Math.round(minutes / 60))])],
+    [t("recapSite"), nameOf(week.site)],
+    [t("recapBusiest"), dayName(week.busiest, { weekday: "long" })]
+  ];
+  if (week.known) facts.push([t("recapClean"), t("recapOf", [week.clean, week.known])]);
+  $("recapFacts").replaceChildren(...facts.map(([name, value]) => {
+    const box = document.createElement("div");
+    box.append(cell(name, "", "dt"), cell(value, "", "dd"));
+    return box;
+  }));
+  void setLocal({ recapSeen: week.to });
+}
+
+/** A pennant for every milestone, flying once it has been reached. */
+function drawFlags(stats) {
+  const now = streak(stats);
+  const best = bestStreak(stats);
+  const next = MILESTONES.find((days) => days > now);
+  $("flagsText").textContent = [
+    t("flagsNow", [now, best]),
+    next ? t(next - now === 1 ? "flagsNextOne" : "flagsNext", [next - now, next]) : t("flagsAll")
+  ].join(" ");
+  $("flags").replaceChildren(...MILESTONES.map((days) => {
+    const li = document.createElement("li");
+    li.className = best >= days ? "won" : "";
+    const flag = cell(number(days), "flag", "span");
+    const said = cell(t(best >= days ? "flagWon" : "flagOpen", [days]), "sr", "span");
+    flag.setAttribute("aria-hidden", "true");
+    li.append(flag, said);
+    return li;
+  }));
+}
+
+function drawReasons(days) {
+  const counts = reasonCounts(days);
+  const list = REASONS.filter((reason) => counts[reason]).sort((a, b) => counts[b] - counts[a]);
+  $("reasons").hidden = !list.length;
+  const most = Math.max(...list.map((reason) => counts[reason]));
+  $("reasonRows").replaceChildren(...list.map((reason) => {
+    const li = document.createElement("li");
+    const bar = document.createElement("i");
+    bar.style.width = `${(counts[reason] / most) * 100}%`;
+    const track = cell("", "track", "span");
+    track.append(bar);
+    li.append(cell(t(REASON_TEXT[reason]), "", "span"), track, cell(number(counts[reason]), "num", "b"));
+    return li;
+  }));
+}
+
+async function openShare() {
+  const days = lastDays(INNINGS);
+  const count = (site, key) => latest.days?.[key]?.channels?.[`site:${site.id}`] || 0;
+  const feeds = SITES.filter((site) => site.kind === "feed");
+  const rows = feeds.map((site) => ({ name: site.name, counts: days.map((key) => count(site, key)) }));
+  $("shareBox").showModal();
+  const score = { week: weeks(latest).now, streak: streak(latest), days: days.map((key) => dayName(key, { weekday: "short" })), rows };
+  $("card").setAttribute("aria-label", `${score.week} ${t("shareWeek")}. ${score.streak} ${t(score.streak === 1 ? "statsStreakOne" : "statsStreak")}.`);
+  await drawCard($("card"), score);
 }
 
 /** A round top value whose half is a whole number. */
@@ -151,7 +223,11 @@ async function refresh() {
     return { key, videos: day?.total || 0, ads: adsInDay(day) };
   });
 
+  latest = stats;
   drawBoard(stats, totals?.blockedTotal || 0);
+  drawRecap(stats);
+  drawFlags(stats);
+  drawReasons(list.map((d) => stats.days?.[d.key]));
   drawTime(stats);
   drawChart(list);
   $("chartEmpty").hidden = list.some((d) => d.videos + d.ads > 0);
@@ -177,5 +253,24 @@ async function refresh() {
     await refresh();
     report(t("statsResetDone"));
   });
+  $("share").addEventListener("click", openShare);
+  $("shareClose").addEventListener("click", () => $("shareBox").close());
+  $("shareSave").addEventListener("click", async () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await toPicture($("card")));
+    link.download = `shortstopper-${todayKey()}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    report(t("shareSaved"), $("shareStatus"));
+  });
+  $("shareCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": toPicture($("card")) })]);
+      report(t("copied"), $("shareStatus"));
+    } catch {
+      report(t("shareCopyFailed"), $("shareStatus"));
+    }
+  });
   await refresh();
+  if (location.hash === "#recap") $("recap").scrollIntoView();
 })();

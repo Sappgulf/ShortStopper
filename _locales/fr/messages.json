@@ -18,7 +18,7 @@
     "message": "Enregistré"
   },
   "saveFailed": {
-    "message": "Chrome n'a pas pu enregistrer. Réessayez dans une minute."
+    "message": "Votre navigateur n'a pas pu enregistrer. Réessayez dans une minute."
   },
   "loadFailed": {
     "message": "Impossible de charger vos réglages. Fermez puis rouvrez."
@@ -219,13 +219,13 @@
     "message": "Vidéos dans les fils ordinaires"
   },
   "optPostsHelp": {
-    "message": "Masque les publications avec vidéo pendant le défilement. En ouvrir une l'affiche toujours. Chrome demande l'accès quand vous en activez un."
+    "message": "Masque les publications avec vidéo pendant le défilement. En ouvrir une l'affiche toujours. Votre navigateur demande l'accès quand vous en activez un."
   },
   "accessAsk": {
-    "message": "Chrome demande l'accès quand vous en activez un."
+    "message": "Votre navigateur demande l'accès quand vous en activez un."
   },
   "accessDenied": {
-    "message": "Sans l'autorisation de Chrome, ce site reste désactivé."
+    "message": "Sans l'autorisation du navigateur, ce site reste désactivé."
   },
   "optSinglesHelp": {
     "message": "Un ami vous envoie un Reel ou un TikTok. Vous pouvez laisser cette vidéo s'ouvrir et bloquer la suivante. Les Shorts YouTube s'ouvrent toujours dans le lecteur normal."
@@ -369,13 +369,13 @@
     "message": "Réglages réinitialisés"
   },
   "privacyText": {
-    "message": "Rien ne quitte votre navigateur. Pas de compte, pas de serveur, pas de suivi. Vos réglages sont gardés dans Chrome, qui les copie sur vos autres navigateurs si la synchronisation est active. Les totaux quotidiens restent sur cet appareil jusqu'à 90 jours, sans les pages, vidéos ou chaînes consultées."
+    "message": "Rien ne quitte votre navigateur. Pas de compte, pas de serveur, pas de suivi. Vos réglages sont gardés dans le navigateur, qui les copie sur vos autres appareils si la synchronisation est active. Les totaux quotidiens et les raisons choisies restent sur cet appareil jusqu'à 90 jours, sans les pages, vidéos ou chaînes consultées."
   },
   "privacyShow": {
     "message": "Voir à quoi elle a accès"
   },
   "accessPermissions": {
-    "message": "Autorisations Chrome"
+    "message": "Autorisations du navigateur"
   },
   "accessSites": {
     "message": "Sites"
@@ -474,7 +474,7 @@
     "message": "Une pub compte une fois par onglet. Une pub vidéo YouTube compte à chaque lecture."
   },
   "statsHow3": {
-    "message": "Un jour sans pause est un jour où vous n'avez ni mis en pause, ni désactivé ShortStopper, ni autorisé un fil 10 minutes."
+    "message": "Un jour sans pause est un jour où vous n'avez ni mis en pause, ni désactivé ShortStopper, ni autorisé un fil 10 minutes. Utiliser vos minutes du jour ne compte pas."
   },
   "statsReset": {
     "message": "Remettre à zéro les totaux du jour"
@@ -519,6 +519,204 @@
     "message": "Voir toutes les options"
   },
   "welPin": {
-    "message": "Pour accéder vite à la pause, ouvrez le menu en forme de pièce de puzzle de Chrome et épinglez ShortStopper."
+    "message": "Pour accéder vite à la pause, ouvrez le menu des extensions du navigateur et épinglez ShortStopper."
+  },
+  "optMinutes": {
+    "message": "Minutes par jour"
+  },
+  "optMinutesHelp": {
+    "message": "Pas prêt à arrêter complètement ? Accordez-vous quelques minutes par jour. Les fils restent fermés jusqu'à ce que vous en ouvriez un depuis l'écran de blocage ou la fenêtre de l'extension, et le temps ne compte que pendant que vous regardez. Une fois écoulé, ils ferment jusqu'à demain."
+  },
+  "minutesPerDay": {
+    "message": "Vidéos courtes par jour"
+  },
+  "minutesNone": {
+    "message": "Aucune minute"
+  },
+  "minutesCount": {
+    "message": "$1 minutes"
+  },
+  "popMinutesLeft": {
+    "message": "Reste $1 aujourd'hui"
+  },
+  "popMinutesSpent": {
+    "message": "Les minutes du jour sont écoulées"
+  },
+  "popOpenFeed": {
+    "message": "Ouvrir le fil"
+  },
+  "popReload": {
+    "message": "Rechargez la page et réessayez"
+  },
+  "popRecap": {
+    "message": "Le score de la semaine dernière est là"
+  },
+  "popReport": {
+    "message": "Quelque chose est passé ?"
+  },
+  "blockUseMinutes": {
+    "message": "Utiliser les minutes du jour (reste $1)"
+  },
+  "blockSpentTitle": {
+    "message": "Vos $1 minutes sont écoulées"
+  },
+  "blockSpentBody": {
+    "message": "Les vidéos courtes sont fermées jusqu'à demain. Le reste du site fonctionne toujours."
+  },
+  "hoursPerSite": {
+    "message": "Des horaires différents pour un site"
+  },
+  "hoursPerSiteHelp": {
+    "message": "Par exemple TikTok toujours bloqué, et Instagram seulement pendant le travail."
+  },
+  "hoursSame": {
+    "message": "Comme ci-dessus"
+  },
+  "hoursAlways": {
+    "message": "Toujours bloqué"
+  },
+  "hoursOwn": {
+    "message": "Ses propres horaires"
+  },
+  "askReasonName": {
+    "message": "Me demander d'abord pourquoi"
+  },
+  "askReasonHelp": {
+    "message": "Avant une pause ou l'ouverture d'un fil, vous choisissez une raison. Les statistiques montrent ensuite ce qui vous attire. Vos réponses restent sur cet appareil."
+  },
+  "reasonTitle": {
+    "message": "Une question d'abord"
+  },
+  "reasonAsk": {
+    "message": "Pourquoi l'ouvrir ?"
+  },
+  "reasonBored": {
+    "message": "Je m'ennuie"
+  },
+  "reasonHabit": {
+    "message": "Par habitude"
+  },
+  "reasonFriend": {
+    "message": "Un ami me l'a envoyé"
+  },
+  "reasonWork": {
+    "message": "C'est pour le travail"
+  },
+  "reasonsTitle": {
+    "message": "Ce qui vous attire"
+  },
+  "reasonsHelp": {
+    "message": "Vos réponses lors d'une pause ou de l'ouverture d'un fil, sur la période choisie plus haut."
+  },
+  "optScreen": {
+    "message": "Écran de blocage"
+  },
+  "optScreenHelp": {
+    "message": "Rappelez-vous ce que vous préféreriez faire. Le texte s'affiche sur chaque écran de blocage et devient un lien si vous ajoutez une adresse."
+  },
+  "screenMessage": {
+    "message": "Votre message"
+  },
+  "screenExample": {
+    "message": "Va jouer de la guitare"
+  },
+  "screenLink": {
+    "message": "Où il mène (facultatif)"
+  },
+  "linkInvalid": {
+    "message": "Ce n'est pas une adresse web"
+  },
+  "optKeys": {
+    "message": "Raccourcis"
+  },
+  "keysPopup": {
+    "message": "Ouvrir ShortStopper"
+  },
+  "shortcutPause": {
+    "message": "Mettre en pause 10 minutes, ou reprendre"
+  },
+  "keysNone": {
+    "message": "Non défini"
+  },
+  "keysChange": {
+    "message": "Modifier les raccourcis"
+  },
+  "optHelp": {
+    "message": "Aide"
+  },
+  "helpText": {
+    "message": "Les sites changent souvent et une vidéo courte passe parfois. Le bouton ouvre un rapport sur GitHub avec la version déjà remplie. Relisez-le : rien n'est envoyé avant que vous l'envoyiez là-bas, et il faut un compte GitHub."
+  },
+  "shareMake": {
+    "message": "Créer une image à partager"
+  },
+  "shareTitle": {
+    "message": "Votre tableau de score"
+  },
+  "shareHelp": {
+    "message": "L'image est créée sur cet appareil. Elle ne montre que ce que vous voyez ici."
+  },
+  "shareSave": {
+    "message": "Enregistrer l'image"
+  },
+  "shareCopy": {
+    "message": "Copier l'image"
+  },
+  "shareClose": {
+    "message": "Fermer"
+  },
+  "shareSaved": {
+    "message": "Image enregistrée"
+  },
+  "shareCopyFailed": {
+    "message": "Copie impossible. Enregistrez l'image."
+  },
+  "shareWeek": {
+    "message": "vidéos courtes arrêtées en 7 jours"
+  },
+  "recapTitle": {
+    "message": "La semaine dernière, du $1 au $2"
+  },
+  "recapStopped": {
+    "message": "Vidéos courtes arrêtées"
+  },
+  "recapSaved": {
+    "message": "Temps gagné, environ"
+  },
+  "recapHours": {
+    "message": "$1 heures"
+  },
+  "recapSite": {
+    "message": "Le site le plus coriace"
+  },
+  "recapBusiest": {
+    "message": "Le jour le plus chargé"
+  },
+  "recapClean": {
+    "message": "Jours sans pause"
+  },
+  "recapOf": {
+    "message": "$1 sur $2"
+  },
+  "flagsTitle": {
+    "message": "Jours d'affilée sans pause"
+  },
+  "flagsNow": {
+    "message": "Maintenant $1, record $2."
+  },
+  "flagsNextOne": {
+    "message": "Encore $1 jour avant le fanion des $2 jours."
+  },
+  "flagsNext": {
+    "message": "Encore $1 jours avant le fanion des $2 jours."
+  },
+  "flagsAll": {
+    "message": "Tous les fanions sont à vous."
+  },
+  "flagWon": {
+    "message": "$1 jours : atteint"
+  },
+  "flagOpen": {
+    "message": "$1 jours : pas encore"
   }
 }

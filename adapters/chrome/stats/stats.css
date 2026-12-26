@@ -11,10 +11,36 @@ h1 { font-size: clamp(42px, 7vw, 68px); max-width: 16ch; }
 .line { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
 .line caption { text-align: left; padding: 0 0 6px 4px; color: var(--chalk-dim); }
 .line th { font-weight: 600; color: var(--chalk-dim); padding: 0 4px; text-align: center; border: 0; }
-.line th:first-child { width: 128px; text-align: left; font-size: 16px; color: var(--chalk); }
+.line tr > :first-child { width: 128px; }
+.line th:first-child { text-align: left; font-size: 16px; color: var(--chalk); }
 .line td { height: 40px; padding: 4px 0 0; text-align: center; border: 0; border-radius: 2px; background: var(--wall-deep); font: 700 26px/1 "Board", sans-serif; font-variant-numeric: tabular-nums; }
 .line td.none { color: #7fa08f; }
 .line td.sum { background: var(--pole); color: #13261e; }
+
+#share { margin-top: 18px; }
+
+/* Last week, as a box score */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; margin: 16px 0 0; }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 2px 0 0; font: 800 30px/1.05 "Board", sans-serif; overflow-wrap: anywhere; }
+
+/* Pennants along the outfield wall */
+.flags { list-style: none; display: flex; flex-wrap: wrap; gap: 14px 26px; margin: 18px 0 0; padding: 0; }
+.flag { position: relative; display: grid; align-items: center; width: 132px; height: 64px; padding: 5px 0 0 16px; margin-left: 5px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%); background: var(--line); color: var(--quiet); font: 800 32px/1 "Board", sans-serif; }
+.flags li { border-left: 5px solid var(--edge); padding-bottom: 14px; }
+.flags .flag { margin-left: 0; }
+.flags .won { border-color: var(--on); }
+.flags .won .flag { background: var(--pole); color: #13261e; }
+
+.reasons { list-style: none; margin: 14px 0 0; padding: 0; max-width: 620px; }
+.reasons li { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 3ch; align-items: center; gap: 14px; min-height: 38px; }
+.reasons .track { height: 14px; }
+.reasons i { display: block; height: 100%; background: var(--videos); }
+
+dialog.ask.share { width: min(860px, calc(100% - 24px)); }
+.share canvas { display: block; width: 100%; height: auto; border-radius: 4px; margin: 6px 0 12px; }
+.share .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 
 main { padding: 34px 0 70px; }
 section { padding-bottom: 30px; margin-bottom: 30px; border-bottom: 1px solid var(--line); }

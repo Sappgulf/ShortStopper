@@ -11,11 +11,12 @@ import {
 import { localizePage, t, timeLeft } from "../../../platform/i18n.js";
 import { siteFromHost } from "../../../policy/shortform.js";
 import { computeMode } from "../../../policy/settings_policy.js";
-import { isWithinSchedule, nextScheduleStart, pauseEnd } from "../../../policy/time_policy.js";
+import { isWithinSchedule, nextScheduleStart, pauseEnd, scheduleFor, takeMinutes } from "../../../policy/time_policy.js";
 import { normalizeKey } from "../../../runtime/channel.js";
 import { SITES } from "../../../storage/settings.js";
+import { lastWeek } from "../../../storage/stats.js";
 import { getSettings } from "../storage.js";
-import { $, change, drawNumber, passLock, report, siteLabel, siteOn, siteRow, watchAccess } from "../ui/shared.js";
+import { $, change, drawNumber, openReport, passGate, report, siteLabel, siteOn, siteRow, watchAccess } from "../ui/shared.js";
 
 let settings;
 let pausedUntil = 0;
@@ -23,6 +24,8 @@ let allowedUntil = 0; // on the open tab only
 let tab = null;
 let here = null;
 let channelKeys = [];
+let allowance = null;
+let watching = false; // the open tab shows a feed on today's minutes
 
 const toTab = async (msg) => {
   try { return await sendTabMessage(tab.id, msg); }
@@ -39,10 +42,11 @@ function stateText() {
   const left = pausedUntil - Date.now();
   if (!settings.enabled) return t("stateOff");
   if (left > 0) return t("statePaused", [timeLeft(left)]);
-  const on = SITES.filter((site) => siteOn(settings, site)).length;
-  if (on && !isWithinSchedule(settings.schedule)) {
-    const next = nextScheduleStart(settings.schedule);
-    return next
+  const chosen = SITES.filter((site) => siteOn(settings, site));
+  const on = chosen.filter((site) => isWithinSchedule(scheduleFor(settings, site.id))).length;
+  if (chosen.length && !on) {
+    const next = Math.min(...chosen.map((site) => nextScheduleStart(scheduleFor(settings, site.id)) || Infinity));
+    return next < Infinity
       ? t("stateLater", [new Date(next).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })])
       : t("stateOff");
   }
@@ -60,6 +64,16 @@ function draw() {
   $("pause").hidden = !settings.enabled;
   $("pauseChoices").hidden = paused;
   $("resume").hidden = !paused;
+
+  const timed = settings.enabled && !paused && settings.dailyMinutes > 0 && here && siteOn(settings, here) &&
+    isWithinSchedule(scheduleFor(settings, here.id));
+  $("minutesRow").hidden = !timed;
+  if (timed) {
+    const { leftMs } = takeMinutes(allowance, settings.dailyMinutes, 0);
+    $("minutesText").textContent = leftMs ? t("popMinutesLeft", [timeLeft(leftMs)]) : t("popMinutesSpent");
+    $("openFeed").hidden = !leftMs;
+    $("openFeed").textContent = t(watching ? "popBlockAgain" : "popOpenFeed");
+  }
 
   const tabLeft = allowedUntil - Date.now();
   $("tabNote").hidden = tabLeft <= 0 || paused;
@@ -85,13 +99,25 @@ async function setPause(until) {
   draw();
 }
 
+/** From Sunday to Tuesday, until it has been opened. */
+async function offerRecap() {
+  if (new Date().getDay() > 2) return;
+  const stats = (await sendRuntimeMessage({ type: "ns.getStats" }))?.stats;
+  const week = lastWeek(stats);
+  const seen = (await getLocal("recapSeen"))?.recapSeen;
+  $("openRecap").hidden = !week.total || seen === week.to;
+}
+
+const openStats = (hash = "") => createTab({ url: getRuntimeUrl(`adapters/chrome/stats/stats.html${hash}`) });
+
 (async function init() {
   localizePage();
   void drawCounts();
-  [settings, [tab = null], pausedUntil] = await Promise.all([
+  void offerRecap();
+  [settings, [tab = null], { pausedUntil = 0, allowance = null }] = await Promise.all([
     getSettings(),
     queryTabs({ active: true, currentWindow: true }),
-    getLocal("pausedUntil").then((res) => Number(res?.pausedUntil) || 0),
+    getLocal(["pausedUntil", "allowance"]),
     watchAccess(() => draw())
   ]);
 
@@ -117,9 +143,10 @@ async function setPause(until) {
 
   for (const button of document.querySelectorAll("[data-pause]")) {
     button.addEventListener("click", async () => {
-      if (!(await passLock(settings.lock))) return report("kept");
+      const { ok, reason } = await passGate({ reason: settings.askReason, lock: settings.lock });
+      if (!ok) return report("kept");
       await setPause(pauseEnd(button.dataset.pause));
-      await sendRuntimeMessage({ type: "ns.noteAllowed" });
+      await sendRuntimeMessage({ type: "ns.noteAllowed", reason });
       $("resume").focus();
     });
   }
@@ -130,7 +157,21 @@ async function setPause(until) {
     draw();
   });
   $("openOptions").addEventListener("click", () => openOptionsPage());
-  $("openStats").addEventListener("click", () => createTab({ url: getRuntimeUrl("adapters/chrome/stats/stats.html") }));
+  $("openFeed").addEventListener("click", async () => {
+    if (watching) {
+      await toTab({ type: "ns.disableBypass" });
+      watching = false;
+      return draw();
+    }
+    const { ok, reason } = await passGate({ reason: settings.askReason });
+    if (!ok) return report("kept");
+    if (!(await toTab({ type: "ns.openFeed" }))?.ok) return report(t("popReload"));
+    if (reason) await sendRuntimeMessage({ type: "ns.noteAllowed", reason, planned: true });
+    window.close();
+  });
+  $("report").addEventListener("click", () => openReport(here));
+  $("openRecap").addEventListener("click", () => openStats("#recap"));
+  $("openStats").addEventListener("click", () => openStats());
 
   $("channelAllowed").addEventListener("change", () => {
     const names = channelKeys.map(normalizeKey);
@@ -145,6 +186,7 @@ async function setPause(until) {
 
   if (here) {
     const state = await toTab({ type: "ns.getState" });
+    watching = !!state?.watching;
     if (state?.bypassMs) allowedUntil = Date.now() + state.bypassMs;
     if (here.id === "youtube") {
       channelKeys = (await toTab({ type: "ns.getChannelKey" }))?.channelKeys || [];
@@ -153,8 +195,9 @@ async function setPause(until) {
     }
     draw();
   }
-  setInterval(() => {
-    if (pausedUntil || allowedUntil || settings.schedule.on) draw();
+  setInterval(async () => {
+    if (watching) allowance = (await getLocal("allowance"))?.allowance;
+    if (pausedUntil || allowedUntil || watching || settings.schedule.on || Object.keys(settings.siteSchedules).length) draw();
   }, 1000);
 })().catch(() => {
   $("state").textContent = t("loadFailed");

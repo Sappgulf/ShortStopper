@@ -18,7 +18,7 @@
     "message": "Salvo"
   },
   "saveFailed": {
-    "message": "O Chrome não conseguiu salvar. Tente de novo em um minuto."
+    "message": "O navegador não conseguiu salvar. Tente de novo em um minuto."
   },
   "loadFailed": {
     "message": "Não foi possível carregar suas configurações. Feche e abra de novo."
@@ -219,13 +219,13 @@
     "message": "Vídeos em feeds comuns"
   },
   "optPostsHelp": {
-    "message": "Oculta posts com vídeo enquanto você rola. Ao abrir um post, ele aparece. O Chrome pede acesso quando você ativa um."
+    "message": "Oculta posts com vídeo enquanto você rola. Ao abrir um post, ele aparece. O navegador pede acesso quando você ativa um."
   },
   "accessAsk": {
-    "message": "O Chrome pede acesso quando você ativa um."
+    "message": "O navegador pede acesso quando você ativa um."
   },
   "accessDenied": {
-    "message": "Sem a permissão do Chrome, esse site continua desligado."
+    "message": "Sem a permissão do navegador, esse site continua desligado."
   },
   "optSinglesHelp": {
     "message": "Um amigo manda um Reel ou um TikTok. Você pode deixar esse vídeo abrir e parar no próximo. Os Shorts do YouTube sempre abrem no player normal."
@@ -369,13 +369,13 @@
     "message": "Configurações redefinidas"
   },
   "privacyText": {
-    "message": "Nada sai do seu navegador. Não há conta, servidor nem rastreamento. Suas configurações ficam no Chrome, que as copia para seus outros navegadores se a sincronização estiver ativa. As contagens diárias ficam neste dispositivo por até 90 dias, sem as páginas, vídeos ou canais que você visitou."
+    "message": "Nada sai do seu navegador. Não há conta, servidor nem rastreamento. Suas configurações ficam no navegador, que as copia para seus outros dispositivos se a sincronização estiver ativa. As contagens diárias e os motivos escolhidos ficam neste dispositivo por até 90 dias, sem as páginas, vídeos ou canais que você visitou."
   },
   "privacyShow": {
     "message": "Mostrar o que ela pode acessar"
   },
   "accessPermissions": {
-    "message": "Permissões do Chrome"
+    "message": "Permissões do navegador"
   },
   "accessSites": {
     "message": "Sites"
@@ -474,7 +474,7 @@
     "message": "Um anúncio conta uma vez por aba. Um anúncio em vídeo do YouTube conta a cada reprodução."
   },
   "statsHow3": {
-    "message": "Um dia sem pausa é aquele em que você não pausou, não desligou o ShortStopper nem permitiu um feed por 10 minutos."
+    "message": "Um dia sem pausa é aquele em que você não pausou, não desligou o ShortStopper nem permitiu um feed por 10 minutos. Usar seus minutos do dia não conta."
   },
   "statsReset": {
     "message": "Zerar as contagens de hoje"
@@ -519,6 +519,204 @@
     "message": "Ver todas as opções"
   },
   "welPin": {
-    "message": "Para chegar rápido à pausa, abra o menu de peça de quebra-cabeça do Chrome e fixe o ShortStopper."
+    "message": "Para chegar rápido à pausa, abra o menu de extensões do navegador e fixe o ShortStopper."
+  },
+  "optMinutes": {
+    "message": "Minutos por dia"
+  },
+  "optMinutesHelp": {
+    "message": "Ainda não quer parar de vez? Dê a si alguns minutos por dia. Os feeds ficam fechados até você abrir um pela tela de bloqueio ou pela janela da extensão, e o relógio só corre enquanto você assiste. Quando o tempo acaba, eles fecham até amanhã."
+  },
+  "minutesPerDay": {
+    "message": "Vídeos curtos por dia"
+  },
+  "minutesNone": {
+    "message": "Nenhum"
+  },
+  "minutesCount": {
+    "message": "$1 minutos"
+  },
+  "popMinutesLeft": {
+    "message": "Restam $1 hoje"
+  },
+  "popMinutesSpent": {
+    "message": "Os minutos de hoje acabaram"
+  },
+  "popOpenFeed": {
+    "message": "Abrir o feed"
+  },
+  "popReload": {
+    "message": "Recarregue a página e tente de novo"
+  },
+  "popRecap": {
+    "message": "O placar da semana passada chegou"
+  },
+  "popReport": {
+    "message": "Algo escapou?"
+  },
+  "blockUseMinutes": {
+    "message": "Usar os minutos de hoje (restam $1)"
+  },
+  "blockSpentTitle": {
+    "message": "Seus $1 minutos acabaram"
+  },
+  "blockSpentBody": {
+    "message": "Os vídeos curtos ficam fechados até amanhã. O resto do site continua funcionando."
+  },
+  "hoursPerSite": {
+    "message": "Outro horário para um site"
+  },
+  "hoursPerSiteHelp": {
+    "message": "Por exemplo, TikTok sempre bloqueado e Instagram só no trabalho."
+  },
+  "hoursSame": {
+    "message": "Igual acima"
+  },
+  "hoursAlways": {
+    "message": "Sempre bloqueado"
+  },
+  "hoursOwn": {
+    "message": "Horário próprio"
+  },
+  "askReasonName": {
+    "message": "Perguntar antes o motivo"
+  },
+  "askReasonHelp": {
+    "message": "Antes de uma pausa ou de abrir um feed, você escolhe um motivo. As estatísticas mostram depois o que atrai você. Suas respostas ficam neste dispositivo."
+  },
+  "reasonTitle": {
+    "message": "Uma pergunta antes"
+  },
+  "reasonAsk": {
+    "message": "Por que você está abrindo?"
+  },
+  "reasonBored": {
+    "message": "Estou entediado"
+  },
+  "reasonHabit": {
+    "message": "Só hábito"
+  },
+  "reasonFriend": {
+    "message": "Alguém me mandou"
+  },
+  "reasonWork": {
+    "message": "Preciso para o trabalho"
+  },
+  "reasonsTitle": {
+    "message": "O que atrai você"
+  },
+  "reasonsHelp": {
+    "message": "Suas respostas ao abrir uma pausa ou um feed, no período escolhido acima."
+  },
+  "optScreen": {
+    "message": "Tela de bloqueio"
+  },
+  "optScreenHelp": {
+    "message": "Lembre a si mesmo o que prefere fazer. Aparece em toda tela de bloqueio e, com um endereço, vira um link."
+  },
+  "screenMessage": {
+    "message": "Sua mensagem"
+  },
+  "screenExample": {
+    "message": "Vá praticar violão"
+  },
+  "screenLink": {
+    "message": "Para onde leva (opcional)"
+  },
+  "linkInvalid": {
+    "message": "Isso não é um endereço da web"
+  },
+  "optKeys": {
+    "message": "Atalhos"
+  },
+  "keysPopup": {
+    "message": "Abrir o ShortStopper"
+  },
+  "shortcutPause": {
+    "message": "Pausar por 10 minutos ou voltar a bloquear"
+  },
+  "keysNone": {
+    "message": "Não definido"
+  },
+  "keysChange": {
+    "message": "Mudar atalhos"
+  },
+  "optHelp": {
+    "message": "Ajuda"
+  },
+  "helpText": {
+    "message": "Os sites mudam muito, e às vezes um vídeo curto passa. O botão abre um relato no GitHub com a versão já preenchida. Leia antes: nada é enviado até você enviar por lá, e é preciso ter uma conta no GitHub."
+  },
+  "shareMake": {
+    "message": "Criar uma imagem para compartilhar"
+  },
+  "shareTitle": {
+    "message": "Seu placar"
+  },
+  "shareHelp": {
+    "message": "A imagem é criada neste dispositivo. Ela mostra só o que você vê aqui."
+  },
+  "shareSave": {
+    "message": "Salvar imagem"
+  },
+  "shareCopy": {
+    "message": "Copiar imagem"
+  },
+  "shareClose": {
+    "message": "Fechar"
+  },
+  "shareSaved": {
+    "message": "Imagem salva"
+  },
+  "shareCopyFailed": {
+    "message": "Não foi possível copiar. Salve a imagem."
+  },
+  "shareWeek": {
+    "message": "vídeos curtos barrados em 7 dias"
+  },
+  "recapTitle": {
+    "message": "Semana passada, de $1 a $2"
+  },
+  "recapStopped": {
+    "message": "Vídeos curtos barrados"
+  },
+  "recapSaved": {
+    "message": "Tempo poupado, cerca de"
+  },
+  "recapHours": {
+    "message": "$1 horas"
+  },
+  "recapSite": {
+    "message": "Site mais difícil"
+  },
+  "recapBusiest": {
+    "message": "Dia mais cheio"
+  },
+  "recapClean": {
+    "message": "Dias sem pausa"
+  },
+  "recapOf": {
+    "message": "$1 de $2"
+  },
+  "flagsTitle": {
+    "message": "Dias seguidos sem pausa"
+  },
+  "flagsNow": {
+    "message": "Agora $1, recorde $2."
+  },
+  "flagsNextOne": {
+    "message": "Falta $1 dia para a flâmula de $2 dias."
+  },
+  "flagsNext": {
+    "message": "Faltam $1 dias para a flâmula de $2 dias."
+  },
+  "flagsAll": {
+    "message": "Todas as flâmulas são suas."
+  },
+  "flagWon": {
+    "message": "$1 dias: alcançado"
+  },
+  "flagOpen": {
+    "message": "$1 dias: ainda não"
   }
 }

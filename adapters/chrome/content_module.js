@@ -2,13 +2,13 @@ import { DEFAULT_SETTINGS, SYNC_KEYS } from "../../storage/settings.js";
 import { channelKeyFromDom, channelKeyFromUrl, otherChannelKey, shouldAttemptDomChannelKey } from "../../runtime/channel.js";
 import { createDebounced, hookSpaNavigation } from "../../runtime/navigation.js";
 import { createRouteCache } from "../../runtime/route_cache.js";
-import { createBlockGate, createBypassManager } from "../../runtime/session_state.js";
+import { createBlockGate, createBypassManager, createWatch } from "../../runtime/session_state.js";
 import { createSingleVideos } from "../../runtime/single_video.js";
 import { debugLog } from "../../runtime/debug.js";
 import { resolveRoutePolicy, shouldBlockRoute, isSafeRedirectTarget } from "../../policy/decision.js";
 import { getSiteConfig, siteFromHost } from "../../policy/shortform.js";
 import { isSiteEnabled, resolveEffectiveSettings } from "../../policy/settings_policy.js";
-import { isWithinSchedule, nextScheduleCheck } from "../../policy/time_policy.js";
+import { isWithinSchedule, nextScheduleCheck, scheduleFor, takeMinutes } from "../../policy/time_policy.js";
 import { hardHidePage, unhidePage } from "../../ui/page_visibility.js";
 import { clearBlockOverlay, isBlockOverlayOpen, showBlockOverlay } from "../../ui/overlay.js";
 import { setRootFlags } from "../../ui/root_flags.js";
@@ -20,7 +20,7 @@ import {
   sendRuntimeMessage
 } from "../../platform/chrome.js";
 import { CONTENT_MESSAGE_TYPES, getMessageType } from "../../platform/messages.js";
-import { t } from "../../platform/i18n.js";
+import { t, timeLeft } from "../../platform/i18n.js";
 import { getSettings } from "./storage.js";
 import { hideLabelledAds, setAdBlocking } from "../../runtime/ad_blocker.js";
 
@@ -58,6 +58,7 @@ const SITE_CARD_SELECTORS = {
   // Checked in order: the outer card first, so no empty box is left behind.
   youtube: [
     "ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer",
+    "ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer", // phones
     "ytm-shorts-lockup-view-model-v2,ytm-shorts-lockup-view-model,yt-lockup-view-model"
   ],
   instagram: ["article,div[role='presentation']"],
@@ -72,6 +73,7 @@ const NAV_LABEL_RULES = {
     entrySelectors: [
       "ytd-guide-entry-renderer",
       "ytd-mini-guide-entry-renderer",
+      "ytm-pivot-bar-item-renderer", // the bottom bar on phones
       "yt-chip-cloud-chip-renderer" // the "Shorts" filter above search results
     ],
     hrefIncludes: ["/shorts", "/feed/shorts"]
@@ -140,6 +142,12 @@ const CHANNEL_WAIT_MS = 2500;
 let pausedUntil = 0;
 let wakeTimer = 0;
 let wakeAt = Infinity;
+const watch = createWatch();
+let allowance = null; // today's minutes used, as the worker last wrote them
+let clock = 0;
+let lastTick = 0;
+let unsentMs = 0;
+let wasPaused = false;
 const singleVideos = createSingleVideos(() => sendRuntimeMessage({ type: "ns.useSingle" }));
 
 // ============================================================================
@@ -586,6 +594,59 @@ function setupClickInterception() {
 // MAIN APPLY LOGIC
 // ============================================================================
 
+/** Where each site's feed is, for opening it on today's minutes. */
+const FEED_PATHS = {
+  youtube: "/shorts",
+  instagram: "/reels/",
+  facebook: "/reel/",
+  tiktok: "/foryou",
+  snapchat: "/spotlight",
+  pinterest: "/watch/",
+  twitch: "/directory/all"
+};
+
+const isFeedPage = (policy) => policy.action === "block" || !!policy.hidesVideos;
+const minutesLeft = () => Math.max(0, takeMinutes(allowance, settings.dailyMinutes, 0).leftMs - unsentMs);
+
+/** Time runs only while the feed is open and the person can see it. */
+function runClock() {
+  if (clock) return;
+  lastTick = Date.now();
+  clock = setInterval(() => {
+    const now = Date.now();
+    // A computer that slept in between wasn't watched.
+    if (!document.hidden) unsentMs += Math.min(now - lastTick, 2000);
+    lastTick = now;
+    if (minutesLeft() <= 0) {
+      sendMinutes();
+      watch.stop();
+      applyAll();
+    } else if (unsentMs >= 5000) sendMinutes();
+  }, 1000);
+}
+
+function stopClock() {
+  clearInterval(clock);
+  clock = 0;
+  sendMinutes();
+}
+
+function sendMinutes() {
+  const ms = unsentMs;
+  if (!ms) return;
+  // Counted here at once, so nothing is free while the message is on its way.
+  allowance = takeMinutes(allowance, settings.dailyMinutes, ms).allowance;
+  unsentMs = 0;
+  sendRuntimeMessage({ type: "ns.useMinutes", ms });
+}
+
+function openFeedOnMinutes(siteId, url) {
+  watch.start(siteId);
+  blockGate.clearHistory();
+  if (url) location.assign(url);
+  else applyAll();
+}
+
 /** Somewhere to go that isn't a feed. */
 const INSTEAD = {
   youtube: [["goSubscriptions", "/feed/subscriptions"], ["goPlaylists", "/feed/playlists"]],
@@ -602,14 +663,22 @@ const INSTEAD = {
  */
 function showBlockedOverlay(siteId, { url, reason } = {}) {
   const label = getSiteConfig(siteId)?.label || "";
+  const timed = settings.dailyMinutes > 0;
+  const left = timed ? minutesLeft() : 0;
+  const spent = timed && left <= 0;
   const [title, body] =
     reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")]
       : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])]
-        : [t("blockTitle", [label]), t(siteId === "tiktok" ? "blockBodyTikTok" : "blockBody")];
+        : spent ? [t("blockSpentTitle", [settings.dailyMinutes]), t("blockSpentBody")]
+          : [t("blockTitle", [label]), t(siteId === "tiktok" ? "blockBodyTikTok" : "blockBody")];
   showBlockOverlay({
     title,
     body,
-    lock: settings.lock,
+    own: { text: settings.blockMessage, href: settings.blockLink },
+    // Today's minutes were agreed on beforehand, so the focus lock leaves them alone.
+    lock: timed ? "off" : settings.lock,
+    reason: settings.askReason,
+    allowText: timed ? t("blockUseMinutes", [timeLeft(left)]) : t("blockAllow"),
     links: (INSTEAD[siteId] || []).map(([key, path]) => ({ text: t(key), href: path })),
     onBack: () => {
       if (url) {
@@ -625,8 +694,13 @@ function showBlockedOverlay(siteId, { url, reason } = {}) {
       else if (history.length > 1) history.back();
       else location.replace("about:blank");
     },
-    onAllowOnce: () => {
-      sendRuntimeMessage({ type: "ns.noteAllowed" });
+    onAllowOnce: spent ? null : (why) => {
+      if (timed) {
+        if (why) sendRuntimeMessage({ type: "ns.noteAllowed", reason: why, planned: true });
+        openFeedOnMinutes(siteId, url);
+        return;
+      }
+      sendRuntimeMessage({ type: "ns.noteAllowed", reason: why });
       enableBypass(siteId);
       if (url) location.assign(url);
     },
@@ -640,7 +714,7 @@ function showBlockedOverlay(siteId, { url, reason } = {}) {
 function scheduleWake(siteId) {
   const now = Date.now();
   const bypassLeft = bypassManager.getRemainingMs(siteId);
-  const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(settings.schedule) || 0].filter((time) => time > now);
+  const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(scheduleFor(settings, siteId)) || 0].filter((time) => time > now);
   clearTimeout(wakeTimer);
   wakeAt = times.length ? Math.min(...times) : Infinity;
   if (wakeAt < Infinity) wakeTimer = setTimeout(applyAll, wakeAt - now + 50);
@@ -676,11 +750,24 @@ async function applyAll() {
   setAdBlocking(adsActive, siteId, (amount) => bumpBlocked(amount, siteId, true));
   if (adsActive) hideLabelledAds([document]);
 
+  // The number on the button was a pause sign.
+  if (wasPaused && !paused) sendRuntimeMessage({ type: "ns.getTotals" });
+  wasPaused = paused;
+
+  const watching = settings.enabled && settings.dailyMinutes > 0 && watch.isOn(siteId);
+  if (!watching) stopClock();
   if (paused) return standDown(siteId, "paused");
   if (bypassManager.isActive(siteId)) return standDown(siteId, "bypass");
-  if (!isWithinSchedule(settings.schedule)) return standDown(siteId, "schedule");
+  if (!isWithinSchedule(scheduleFor(settings, siteId))) return standDown(siteId, "schedule");
 
   const policy = getPolicyForUrl(siteId, location.href, location.pathname);
+  if (watching) {
+    if (minutesLeft() > 0 && watch.visit(siteId, isFeedPage(policy))) {
+      runClock();
+      return standDown(siteId, "minutes");
+    }
+    stopClock();
+  }
   if (policy.action !== "block") singleVideos.leave();
   const channelKeys = await waitForChannelKeys(settings, siteId);
   if (token !== navToken) return;
@@ -718,6 +805,15 @@ async function applyAll() {
   }
 
   if (decision.block && single !== "open") {
+    // Someone with minutes to use, or words of their own to read, gets the block screen.
+    if (!decision.redirectUrl && (settings.dailyMinutes > 0 || settings.blockMessage || settings.blockLink)) {
+      hardHidePage();
+      setObserverActive(false);
+      countBlockedPage(siteId);
+      showBlockedOverlay(siteId);
+      return;
+    }
+
     // Determine redirect target
     let redirectUrl = decision.redirectUrl;
 
@@ -829,7 +925,9 @@ export async function start() {
 
   try {
     settings = await getSettings();
-    pausedUntil = Number((await getLocal("pausedUntil"))?.pausedUntil) || 0;
+    const local = await getLocal(["pausedUntil", "allowance"]);
+    pausedUntil = Number(local?.pausedUntil) || 0;
+    allowance = local?.allowance || null;
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
@@ -844,7 +942,9 @@ export async function start() {
   // Timers stand still while a computer sleeps.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && Date.now() >= wakeAt) applyAll();
+    if (document.hidden) sendMinutes();
   });
+  window.addEventListener("pagehide", sendMinutes);
   setupClickInterception();
 
   // YouTube loads sidebar asynchronously - schedule delayed label checks
@@ -853,6 +953,7 @@ export async function start() {
   }
 
   addStorageChangeListener(async (changes, area) => {
+    if (area === "local" && changes?.allowance) allowance = changes.allowance.newValue || null;
     if (area === "local" && changes?.pausedUntil) {
       pausedUntil = Number(changes.pausedUntil.newValue) || 0;
       scheduleRouteCheck();
@@ -876,11 +977,21 @@ export async function start() {
       }
 
       if (type === "ns.getState") {
-        sendResponse({ ok: true, bypassMs: bypassManager.getRemainingMs(getSiteId()) });
+        sendResponse({ ok: true, bypassMs: bypassManager.getRemainingMs(getSiteId()), watching: !!clock });
+        return;
+      }
+
+      if (type === "ns.openFeed") {
+        const siteId = getSiteId();
+        if (!settings.dailyMinutes || minutesLeft() <= 0) return sendResponse({ ok: false });
+        const here = isFeedPage(getPolicyForUrl(siteId, location.href, location.pathname));
+        sendResponse({ ok: true });
+        openFeedOnMinutes(siteId, here ? "" : `${location.origin}${FEED_PATHS[siteId] || "/"}`);
         return;
       }
 
       if (type === "ns.disableBypass") {
+        watch.stop();
         disableBypass(getSiteId());
         sendResponse({ ok: true });
       }

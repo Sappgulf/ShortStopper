@@ -16,7 +16,7 @@ ShortStopper uses Chrome's Manifest V3 architecture with strict security practic
 | `storage` | Extension only | Store settings and stats |
 | `scripting` | Sites a person adds | Run the same packaged content script on an optional site once Chrome has given access |
 | `host_permissions` | The six main sites | Run the content script, and let the popup see which of them is open |
-| `optional_host_permissions` | Reddit, X, LinkedIn, Threads | Asked for when a person switches one on, given back when it is switched off |
+| `optional_host_permissions` | Reddit, X, LinkedIn, Threads, Tumblr, Twitch | Asked for when a person switches one on, given back when it is switched off |
 
 ## Trust boundaries
 

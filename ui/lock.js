@@ -1,6 +1,50 @@
 import { t } from "../platform/i18n.js";
+import { REASONS } from "../storage/settings.js";
 
 const WAIT_SECONDS = 30;
+
+export const REASON_TEXT = { bored: "reasonBored", habit: "reasonHabit", friend: "reasonFriend", work: "reasonWork" };
+
+/**
+ * Everything someone chose to be asked before blocking lets go: first why, then the focus lock.
+ * @param {HTMLElement} box
+ * @param {{ reason: boolean, lock: "off" | "wait" | "phrase" }} steps
+ * @param {{ button: string, onDone: (reason?: string) => void }} opts
+ * @returns {() => void} stops it
+ */
+export function askBefore(box, { reason, lock }, { button, onDone }) {
+  let stop = () => {};
+  const next = (why) => {
+    if (lock === "off") onDone(why);
+    else stop = askLock(box, lock, { button, onDone: () => onDone(why) });
+  };
+  if (reason) askReason(box, next);
+  else next();
+  return () => stop();
+}
+
+function askReason(box, onPick) {
+  box.textContent = "";
+  const text = document.createElement("p");
+  text.className = "ns-lock-text";
+  text.id = "ns-reason-text";
+  text.textContent = t("reasonAsk");
+  const list = document.createElement("div");
+  list.className = "ns-reasons";
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-labelledby", text.id);
+  for (const reason of REASONS) {
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "ns-block-btn";
+    pick.dataset.reason = reason;
+    pick.textContent = t(REASON_TEXT[reason]);
+    pick.addEventListener("click", () => onPick(reason));
+    list.append(pick);
+  }
+  box.append(text, list);
+  /** @type {HTMLElement} */ (list.firstElementChild).focus();
+}
 
 /**
  * The focus lock: wait, or type a sentence, before blocking gets weaker.

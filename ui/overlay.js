@@ -1,6 +1,6 @@
 import { t } from "../platform/i18n.js";
 import { sendRuntimeMessage } from "../platform/chrome.js";
-import { askLock } from "./lock.js";
+import { askBefore } from "./lock.js";
 
 const OVERLAY_ID = "ns-block-overlay";
 let stopLock = () => {};
@@ -45,11 +45,11 @@ function button(id, text, onClick, className = "ns-block-btn") {
 /**
  * @param {{
  *   title: string, body: string, links?: Array<{ text: string, href: string }>,
- *   lock?: "off" | "wait" | "phrase",
- *   onBack: () => void, onAllowOnce: () => void, onOptions: () => void
+ *   own?: { text: string, href: string }, lock?: "off" | "wait" | "phrase", reason?: boolean, allowText?: string,
+ *   onBack: () => void, onAllowOnce: ((reason?: string) => void) | null, onOptions: () => void
  * }} opts
  */
-export function showBlockOverlay({ title, body, links = [], lock = "off", onBack, onAllowOnce, onOptions }) {
+export function showBlockOverlay({ title, body, links = [], own, lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
   const open = document.getElementById(OVERLAY_ID);
   // A site can change its address many times under the cover. Leave a cover that
   // says the same alone, so a running wait or half a typed sentence survives.
@@ -68,6 +68,16 @@ export function showBlockOverlay({ title, body, links = [], lock = "off", onBack
   heading.tabIndex = -1;
   board.append(heading);
   const main = el("div", "ns-block-main");
+  if (own?.text || own?.href) {
+    const said = el("p", "ns-block-own");
+    const words = el(own.href ? "a" : "span", "", own.text || new URL(own.href).hostname.replace(/^www\./, ""));
+    if (own.href) {
+      words.href = own.href;
+      words.rel = "noreferrer";
+    }
+    said.append(words);
+    main.append(said);
+  }
   main.append(el("p", "ns-block-body", body));
 
   if (links.length) {
@@ -83,11 +93,11 @@ export function showBlockOverlay({ title, body, links = [], lock = "off", onBack
 
   const actions = el("div", "ns-block-actions");
   const step = el("div", "ns-block-lock");
-  const allow = button("ns-block-allow", t("blockAllow"), () => {
-    if (lock === "off") return onAllowOnce();
-    allow.hidden = true;
-    stopLock = askLock(step, lock, { button: t("blockAllow"), onDone: onAllowOnce });
+  const allow = button("ns-block-allow", allowText, () => {
+    if (lock !== "off" || reason) allow.hidden = true;
+    stopLock = askBefore(step, { reason, lock }, { button: allowText, onDone: onAllowOnce });
   });
+  if (!onAllowOnce) allow.hidden = true;
   actions.append(
     button("ns-block-back", t("blockBack"), onBack, "ns-block-btn ns-block-primary"),
     allow,

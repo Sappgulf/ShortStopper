@@ -19,7 +19,7 @@ for (const lang of languages) {
   assert(messages.extDescription.message.length <= 132, `${lang}: description must be 132 characters or fewer`);
 }
 
-const used = new Set(["extName", "extDescription"]);
+const used = new Set(["extName", "extDescription", "shortcutPause"]);
 const plain = (html) => html.replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 for (const page of ["popup", "options", "stats", "welcome"]) {
   const html = await readFile(`adapters/chrome/${page}/${page}.html`, "utf8");
@@ -27,13 +27,13 @@ for (const page of ["popup", "options", "stats", "welcome"]) {
     used.add(key);
     assert.equal(plain(text), en[key]?.message, `${page}: the English for ${key} differs from _locales`);
   }
-  for (const [, key] of html.matchAll(/data-i18n-label="(\w+)"/g)) {
+  for (const [, key] of html.matchAll(/data-i18n-(?:label|placeholder)="(\w+)"/g)) {
     used.add(key);
     assert(en[key], `${page}: no text for ${key}`);
   }
 }
 const scripts = ["popup", "options", "stats", "welcome"].map((page) => `adapters/chrome/${page}/${page}.js`)
-  .concat("adapters/chrome/ui/shared.js", "adapters/chrome/content_module.js", "ui/overlay.js", "ui/lock.js", "platform/i18n.js");
+  .concat("adapters/chrome/ui/shared.js", "adapters/chrome/stats/card.js", "adapters/chrome/content_module.js", "ui/overlay.js", "ui/lock.js", "platform/i18n.js");
 for (const path of scripts) {
   const code = await readFile(path, "utf8");
   for (const [, key] of code.matchAll(/["'](\w+)["']/g)) if (key in en) used.add(key);

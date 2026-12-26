@@ -96,6 +96,45 @@ export function createBlockGate(repeatMs) {
 }
 
 /**
+ * A feed opened on today's minutes, in this tab only. It ends when the person
+ * goes on to a page that isn't a feed.
+ */
+const WATCH_KEY = "ns_watch";
+
+export function createWatch() {
+  const read = () => {
+    try {
+      return JSON.parse(sessionStorage.getItem(WATCH_KEY) || "null") || {};
+    } catch {
+      return {};
+    }
+  };
+  const write = (value) => {
+    try {
+      if (value) sessionStorage.setItem(WATCH_KEY, JSON.stringify(value));
+      else sessionStorage.removeItem(WATCH_KEY);
+    } catch {}
+  };
+  return {
+    start: (siteId) => write({ siteId, arrived: false }),
+    stop: () => write(null),
+    isOn: (siteId) => read().siteId === siteId,
+    /**
+     * @param {string} siteId
+     * @param {boolean} onFeed is this page a feed?
+     * @returns {boolean} may it stay open?
+     */
+    visit(siteId, onFeed) {
+      const now = read();
+      if (now.siteId !== siteId) return false;
+      if (onFeed && !now.arrived) write({ siteId, arrived: true });
+      if (!onFeed && now.arrived) write(null);
+      return onFeed;
+    }
+  };
+}
+
+/**
  * Temporary bypass/pause state
  */
 const BYPASS_KEY = "ns_bypass";

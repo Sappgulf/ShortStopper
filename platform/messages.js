@@ -1,6 +1,8 @@
+import { REASONS } from "../storage/settings.js";
+
 /**
- * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.useSingle" | "ns.noteAllowed" | "ns.getFonts"} ServiceWorkerMessageType
- * @typedef {"ns.getChannelKey" | "ns.getState" | "ns.disableBypass"} ContentMessageType
+ * @typedef {"ns.bumpBlocked" | "ns.getTotals" | "ns.resetToday" | "ns.openOptions" | "ns.getStats" | "ns.useSingle" | "ns.noteAllowed" | "ns.getFonts" | "ns.useMinutes"} ServiceWorkerMessageType
+ * @typedef {"ns.getChannelKey" | "ns.getState" | "ns.disableBypass" | "ns.openFeed"} ContentMessageType
  */
 
 export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
@@ -11,10 +13,11 @@ export const SERVICE_WORKER_MESSAGE_TYPES = new Set([
   "ns.getStats",
   "ns.useSingle",
   "ns.noteAllowed",
-  "ns.getFonts"
+  "ns.getFonts",
+  "ns.useMinutes"
 ]);
 
-export const CONTENT_MESSAGE_TYPES = new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass"]);
+export const CONTENT_MESSAGE_TYPES = new Set(["ns.getChannelKey", "ns.getState", "ns.disableBypass", "ns.openFeed"]);
 
 /**
  * Validate message structure - security check
@@ -36,6 +39,15 @@ export function getMessageType(msg, allowed) {
   
   return type;
 }
+
+/** @param {any} msg */
+export const parseNoteAllowed = (msg) => ({
+  reason: REASONS.includes(msg.reason) ? msg.reason : "",
+  planned: msg.planned === true
+});
+
+/** A page sends its time every few seconds, so a long stretch isn't real. @param {any} msg */
+export const parseUsedMs = (msg) => (Number.isFinite(msg.ms) ? Math.min(60_000, Math.max(0, Math.round(msg.ms))) : 0);
 
 /**
  * @param {unknown} msg

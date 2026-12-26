@@ -3,7 +3,7 @@
 // nothing about ShortStopper, so it is reported but isn't a failure.
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { classifyRoute } from "../policy/route_policy.js";
@@ -17,7 +17,12 @@ const FEEDS = [
   "https://www.snapchat.com/spotlight",
   "https://www.pinterest.com/watch/"
 ];
-const root = process.argv[2] || fileURLToPath(new URL("../", import.meta.url));
+// Chrome's question about an optional site can't be answered here, so a copy has the access from the start.
+const root = await mkdtemp(join(tmpdir(), "shortstopper-copy-"));
+await cp(process.argv[2] || fileURLToPath(new URL("../", import.meta.url)), root, { recursive: true, filter: (path) => !/[\\/](node_modules|\.git|dist|site)$/.test(path) });
+const manifest = JSON.parse(await readFile(join(root, "manifest.json"), "utf8"));
+manifest.host_permissions.push(...manifest.optional_host_permissions.splice(0));
+await writeFile(join(root, "manifest.json"), JSON.stringify(manifest));
 const profile = await mkdtemp(join(tmpdir(), "shortstopper-live-"));
 const browser = await chromium.launchPersistentContext(profile, {
   channel: "chromium",
@@ -51,8 +56,26 @@ try {
   const shorts = await page.locator('a[href^="/shorts/"]:visible').count();
   if (!videos) note("skipped", "YouTube search", "no results shown");
   else note(shorts ? "FAILED" : "ok", "YouTube search", `${videos} links to videos, ${shorts} to Shorts`);
+
+  // Posts with a video, on the optional sites that show their pages signed out
+  const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 12000 });
+  await worker.evaluate(() => chrome.storage.sync.set({ blockTwitchClips: true, blockTumblrVideos: true }));
+  await page.waitForTimeout(1500);
+  for (const [url, selector] of [
+    ["https://www.twitch.tv/directory/category/minecraft/clips?range=7d", 'article:has(a[href*="/clip/"])'],
+    ["https://www.tumblr.com/explore/trending", "article:has(video)"]
+  ]) {
+    await open(url);
+    await page.waitForTimeout(6000);
+    const all = await page.locator(selector).count();
+    const seen = await page.locator(`${selector}:visible`).count();
+    const on = await page.locator('html[data-ns-hide-videos="true"]').count();
+    if (!on && !(await page.locator("article").count())) note("skipped", url, "no page shown");
+    else note(seen || !on ? "FAILED" : "ok", url, `now at ${new URL(page.url()).pathname}, ${all} video posts, ${seen} visible`);
+  }
 } finally {
   await browser.close();
+  await rm(root, { recursive: true, force: true });
   await rm(profile, { recursive: true, force: true });
 }
 if (failures.length) {

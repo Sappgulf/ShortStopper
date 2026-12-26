@@ -106,3 +106,27 @@ export function addAccessChangeListener(handler) {
   chrome.permissions.onAdded.addListener(handler);
   chrome.permissions.onRemoved.addListener(handler);
 }
+
+export function addCommandListener(handler) {
+  chrome.commands?.onCommand.addListener(handler);
+}
+
+/** @returns {Promise<Array<{ name?: string, shortcut?: string }>>} */
+export async function getShortcuts() {
+  return (await chrome.commands?.getAll()) || [];
+}
+
+export function openShortcutSettings() {
+  const commands = /** @type {any} */ (chrome.commands);
+  if (commands.openShortcutSettings) return commands.openShortcutSettings(); // Firefox
+  return createTab({ url: "chrome://extensions/shortcuts" });
+}
+
+/** Not in every browser, and only with a window in front. */
+export async function openPopup() {
+  await chrome.action.openPopup?.();
+}
+
+export function getVersion() {
+  return chrome.runtime.getManifest().version;
+}

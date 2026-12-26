@@ -20,13 +20,17 @@
     <nav aria-label="Sections" data-i18n-label="optSections">
       <a href="#sites" data-i18n="popSites">Sites</a>
       <a href="#singles" data-i18n="optSingles">Single videos</a>
+      <a href="#minutes" data-i18n="optMinutes">Daily minutes</a>
       <a href="#hours" data-i18n="optHours">Blocking hours</a>
       <a href="#focus" data-i18n="optLock">Focus lock</a>
+      <a href="#screen" data-i18n="optScreen">Block screen</a>
       <a href="#ads" data-i18n="optAds">Ads</a>
       <a href="#channels" data-i18n="optChannels">YouTube channels</a>
       <a href="#hide" data-i18n="optHide">What to hide</a>
+      <a href="#keys" data-i18n="optKeys">Shortcuts</a>
       <a href="#backup-section" data-i18n="optBackup">Backup</a>
       <a href="#privacy" data-i18n="optPrivacy">Privacy</a>
+      <a href="#help" data-i18n="optHelp">Help</a>
     </nav>
 
     <main>
@@ -40,7 +44,7 @@
           </div>
           <div>
             <h3 data-i18n="optPosts">Videos in ordinary feeds</h3>
-            <p class="quiet" data-i18n="optPostsHelp">Hides posts with a video while you scroll. Opening one post still shows it. Chrome asks for access when you switch one on.</p>
+            <p class="quiet" data-i18n="optPostsHelp">Hides posts with a video while you scroll. Opening one post still shows it. Your browser asks for access when you switch one on.</p>
             <div id="postSites"></div>
           </div>
         </div>
@@ -58,17 +62,23 @@
         <label class="field" id="limitField"><span data-i18n="singlesPerDay">Videos a day</span><input id="singleLimit" type="number" min="1" max="20" inputmode="numeric" /></label>
       </section>
 
+      <section id="minutes">
+        <h2 data-i18n="optMinutes">Daily minutes</h2>
+        <p class="quiet" data-i18n="optMinutesHelp">Not ready to stop completely? Give yourself a few minutes a day. Feeds stay closed until you open one from the block screen or the popup, and the clock only runs while you watch. When the time is used up, they close until tomorrow.</p>
+        <label class="field"><span data-i18n="minutesPerDay">Short videos a day</span><select id="dailyMinutes"></select></label>
+      </section>
+
       <section id="hours">
         <h2 data-i18n="optHours">Blocking hours</h2>
         <label class="row"><span data-i18n="hoursOn">Only block at set hours</span><input id="scheduleOn" type="checkbox" /></label>
         <div id="hoursDetail">
-          <fieldset class="days" id="days"><legend class="sr" data-i18n="hoursDays">Days</legend></fieldset>
-          <div class="times">
-            <label class="field"><span data-i18n="hoursFrom">From</span><input id="scheduleFrom" type="time" required /></label>
-            <label class="field"><span data-i18n="hoursTo">To</span><input id="scheduleTo" type="time" required /></label>
-          </div>
-          <p class="quiet" id="hoursNote"></p>
+          <div id="mainHours"></div>
         </div>
+        <details id="siteHours">
+          <summary data-i18n="hoursPerSite">Different hours for one site</summary>
+          <p class="quiet" data-i18n="hoursPerSiteHelp">For example TikTok always blocked, and Instagram only during work.</p>
+          <ul id="siteHoursList" class="list"></ul>
+        </details>
       </section>
 
       <section id="focus">
@@ -80,6 +90,15 @@
           <label class="pick"><input type="radio" name="lock" value="wait" /><span data-i18n="lockWaitName">Wait 30 seconds</span></label>
           <label class="pick"><input type="radio" name="lock" value="phrase" /><span data-i18n="lockPhraseName">Type a sentence</span></label>
         </fieldset>
+        <label class="row ask"><span data-i18n="askReasonName">Ask me why first</span><input id="askReason" type="checkbox" /></label>
+        <p class="quiet" data-i18n="askReasonHelp">Before a pause or a feed opens, you pick a reason. Stats then show what pulls you in. Your answers stay on this device.</p>
+      </section>
+
+      <section id="screen">
+        <h2 data-i18n="optScreen">Block screen</h2>
+        <p class="quiet" data-i18n="optScreenHelp">Tell yourself what you'd rather be doing. It shows on every block screen, and with an address it becomes a link.</p>
+        <label class="stack"><span data-i18n="screenMessage">Your message</span><input id="blockMessage" type="text" maxlength="120" autocomplete="off" placeholder="Go practice guitar" data-i18n-placeholder="screenExample" /></label>
+        <label class="stack"><span data-i18n="screenLink">Where it leads (optional)</span><input id="blockLink" type="text" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://" /></label>
       </section>
 
       <section id="ads">
@@ -114,6 +133,12 @@
         <p class="quiet" data-i18n="slopNote">A menu entry you keep is renamed “Slop”.</p>
       </section>
 
+      <section id="keys">
+        <h2 data-i18n="optKeys">Shortcuts</h2>
+        <ul id="keyList" class="list"></ul>
+        <button class="btn" id="changeKeys" type="button" data-i18n="keysChange">Change shortcuts</button>
+      </section>
+
       <section id="backup-section">
         <h2 data-i18n="optBackup">Backup</h2>
         <label class="quiet" for="backup" data-i18n="backupHelp">Copy this text to keep your settings. To bring them back, paste it here and choose Restore.</label>
@@ -127,9 +152,15 @@
 
       <section id="privacy">
         <h2 data-i18n="optPrivacy">Privacy</h2>
-        <p data-i18n="privacyText">Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in Chrome, which copies them to your other browsers if Chrome Sync is on. Daily counts stay on this device for up to 90 days, without the pages, videos or channels you visited.</p>
+        <p data-i18n="privacyText">Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Daily counts, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited.</p>
         <button class="link" id="runSafetyCheck" type="button" data-i18n="privacyShow">Show what it can access</button>
         <pre id="safetyReport" role="status"></pre>
+      </section>
+
+      <section id="help">
+        <h2 data-i18n="optHelp">Help</h2>
+        <p data-i18n="helpText">Sites change often, and sometimes a short video gets past. The button opens a report on GitHub with the version filled in. Read it first: nothing is sent until you send it there, and it needs a GitHub account.</p>
+        <button class="btn" id="report" type="button" data-i18n="popReport">Something slipped through?</button>
       </section>
     </main>
   </div>

@@ -42,8 +42,8 @@ try {
     console.log(`popup, ${scheme}: 348 by ${height}`);
   }
   const stats = await draw("4", { width: 1280, height: 800, scale: 1.5, css: `${bare}.frame{width:1180px!important;height:650px!important}` });
-  await stats.screenshot({ path: join(root, "site/assets/stats.png"), clip: { x: 0, y: 0, width: 1180, height: 650 } });
-  const og = await draw("1", { width: 1200, height: 630, css: ".scene{width:1200px!important;height:630px!important}.scene p,.mark{display:none!important}.copy{left:70px!important}.copy h1{font-size:112px!important}.frame{left:790px!important;top:48px!important;transform:scale(1)!important}" });
+  await stats.screenshot({ path: join(root, "site/assets/stats.png"), clip: { x: 0, y: 0, width: 1180, height: 626 } });
+  const og = await draw("1", { width: 1200, height: 630, css: ".scene{width:1200px!important;height:630px!important}.scene p,.mark{display:none!important}.copy{left:70px!important}.copy h1{font-size:112px!important}.frame{left:790px!important;top:30px!important;transform:scale(1)!important}" });
   await og.screenshot({ path: join(root, "site/assets/og.png") });
 } finally {
   await browser.close();
