@@ -113,3 +113,18 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   td, td:nth-child(2) { width: auto; height: auto; padding: 11px 14px; margin-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.policy { max-width: 780px; padding-block: 48px 80px; }
+.policy h1 { font-size: clamp(3rem, 8vw, 4.6rem); margin-bottom: 20px; }
+.policy h2 { font-size: 2.1rem; margin: 40px 0 10px; }
+.policy p, .policy ul { margin: 0 0 14px; }
+.policy ul { padding-left: 22px; }
+.policy li { list-style: disc; counter-increment: none; margin-bottom: 6px; }
+.policy li::before { content: none; }
+.policy table { display: table; min-width: 0; margin: 14px 0; border-collapse: collapse; }
+.policy thead { position: static; display: table-header-group; width: auto; height: auto; clip-path: none; }
+.policy tbody { display: table-row-group; }
+.policy tr { display: table-row; }
+.policy th, .policy td, .policy td:nth-child(2) { display: table-cell; width: auto; height: auto; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; vertical-align: top; }
+.policy thead th { color: var(--quiet); font-weight: 600; }
+@media (max-width: 560px) { .policy table { font-size: .9rem; } }

@@ -17,7 +17,7 @@ const FEEDS = [
   "https://www.snapchat.com/spotlight",
   "https://www.pinterest.com/watch/"
 ];
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = process.argv[2] || fileURLToPath(new URL("../", import.meta.url));
 const profile = await mkdtemp(join(tmpdir(), "shortstopper-live-"));
 const browser = await chromium.launchPersistentContext(profile, {
   channel: "chromium",

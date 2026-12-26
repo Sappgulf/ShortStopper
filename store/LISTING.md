@@ -1,0 +1,88 @@
+# Chrome Web Store listing
+
+Everything the store's form asks for. Name and summary come from the package.
+
+## Description
+
+ShortStopper takes endless short video feeds out of the sites you already use, and leaves the rest alone. Search, profiles, messages and full-length videos work as before.
+
+WHAT IT STOPS
+• YouTube Shorts, which open in the regular player instead
+• Instagram and Facebook Reels
+• TikTok's For You, Following and Explore pages
+• Snapchat Spotlight and Pinterest Watch
+
+Each site has its own switch.
+
+YOU SET THE RULES
+• Pause for 10 minutes, an hour or until tomorrow. It comes back on by itself.
+• Let through a single video a friend sent, and still stop at the next one.
+• Choose the days and hours it works.
+• Allow your favorite YouTube channels.
+• Turn on the focus lock to wait 30 seconds or type a sentence before you can loosen anything. It slows you down, but it can't stop you from removing the extension.
+
+OPTIONAL EXTRAS, OFF UNTIL YOU SWITCH THEM ON
+• Hide posts with a video while you scroll Reddit, X, LinkedIn or Threads. Chrome asks for access to each site first.
+• Hide ads on the supported sites, except Snapchat. It covers ads a site labels itself, and plays video ads muted at high speed. Creators' own posts and paid partnerships stay.
+
+SEE HOW IT'S GOING
+A nine-day scoreboard, a streak and an estimate of the time you got back.
+
+PRIVATE
+No account, no tracking, and nothing sent anywhere. Settings and daily counts stay in Chrome's own storage.
+
+ShortStopper is an independent project. It isn't made or endorsed by the sites it works on.
+
+## Listing details
+
+| Field | Value |
+|---|---|
+| Category | Well-being |
+| Language | English |
+| Homepage | https://short-stopper.vercel.app/ |
+| Support | https://github.com/Sappgulf/ShortStopper/issues |
+| Mature content | No |
+| Store icon | `assets/icon128.png` |
+| Screenshots | `store/pictures/1.png` to `5.png`, in that order |
+| Small promo tile | `store/pictures/tile.png` |
+| Marquee promo tile | `store/pictures/marquee.png` |
+
+The interface also comes in Spanish, French, German and Brazilian Portuguese. The store shows the English description to everyone until a translated one is added.
+
+## Privacy practices
+
+**Single purpose**
+
+> ShortStopper keeps people from getting pulled into short video feeds. It recognizes those feeds on the sites it supports, blocks them, and hides the links that lead to them, while the rest of each site keeps working. Pausing, blocking hours, allowed channels and local counts all control or show that blocking. Two optional extras, off by default, remove other content that interrupts people on the same sites: video posts in ordinary feeds, and items the site labels as ads.
+
+**storage**
+
+> Keeps the person's settings, such as which sites are blocked, blocking hours and allowed YouTube channels, plus daily counts of what was stopped. Nothing is sent to a server.
+
+**scripting**
+
+> Used only for four optional sites: Reddit, X, LinkedIn and Threads. When a person switches one on and Chrome grants access, ShortStopper registers its own packaged content script and stylesheet for that site. Switching the site off unregisters them and gives the access back. No remote code is run.
+
+**Host permission**
+
+> The content script has to run on YouTube, Instagram, TikTok, Facebook, Snapchat and Pinterest to tell a short video feed from the rest of the site by its address, block it, and hide the links to it. Pinterest uses a subdomain per country, hence *.pinterest.com. Access to Reddit, X, LinkedIn and Threads is optional and requested only when a person switches that site on.
+
+**Remote code:** No, I am not using remote code.
+
+**Data usage:** Google wants data disclosed even when it is only handled on the person's device. Tick:
+- **Website content**, because it reads links, labels and channel names on the open page to recognize feeds and ads.
+- **Web history**, because it reads the open page's address and keeps daily counts per site. It keeps no list of visited pages.
+
+Leave the other types unticked. Tick all three statements: data isn't sold, isn't used for unrelated purposes, and isn't used for lending or credit.
+
+**Privacy policy:** https://short-stopper.vercel.app/privacy
+
+## Test instructions
+
+> No account or payment is needed.
+> 1. After installing, a "Get started" page opens. The six main sites are on. Ads and the four optional sites are off.
+> 2. Open https://www.youtube.com/shorts. You are taken to YouTube's home page. A link to a single Short opens in the regular player.
+> 3. Open https://www.tiktok.com/foryou. A block screen covers the page. "Allow for 10 minutes" opens it.
+> 4. In the toolbar popup, choose Pause, 10 minutes. The feeds open again. Choose "Start blocking again" to end the pause.
+> 5. To test an optional site, open Options and switch on X. Chrome asks for access. After allowing it, posts with a video are hidden on x.com.
+> 6. To test the ad option, switch on "Block ads" in the popup and open YouTube.

@@ -23,7 +23,7 @@ ShortStopper is a Chrome extension that blocks short video feeds. The rest of ea
 
 **Feeds it blocks:** YouTube Shorts, Instagram Reels, TikTok, Facebook Reels, Snapchat Spotlight and Pinterest Watch.
 
-**Video posts it can hide while you scroll:** Reddit, X, LinkedIn and Threads. These start off.
+**Video posts it can hide while you scroll:** Reddit, X, LinkedIn and Threads. These start off, and Chrome asks for access when you switch one on.
 
 ## Install
 

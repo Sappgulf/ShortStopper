@@ -219,7 +219,13 @@
     "message": "Vídeos em feeds comuns"
   },
   "optPostsHelp": {
-    "message": "Oculta posts com vídeo enquanto você rola. Ao abrir um post, ele aparece."
+    "message": "Oculta posts com vídeo enquanto você rola. Ao abrir um post, ele aparece. O Chrome pede acesso quando você ativa um."
+  },
+  "accessAsk": {
+    "message": "O Chrome pede acesso quando você ativa um."
+  },
+  "accessDenied": {
+    "message": "Sem a permissão do Chrome, esse site continua desligado."
   },
   "optSinglesHelp": {
     "message": "Um amigo manda um Reel ou um TikTok. Você pode deixar esse vídeo abrir e parar no próximo. Os Shorts do YouTube sempre abrem no player normal."

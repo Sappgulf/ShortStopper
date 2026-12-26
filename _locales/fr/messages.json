@@ -219,7 +219,13 @@
     "message": "Vidéos dans les fils ordinaires"
   },
   "optPostsHelp": {
-    "message": "Masque les publications avec vidéo pendant le défilement. En ouvrir une l'affiche toujours."
+    "message": "Masque les publications avec vidéo pendant le défilement. En ouvrir une l'affiche toujours. Chrome demande l'accès quand vous en activez un."
+  },
+  "accessAsk": {
+    "message": "Chrome demande l'accès quand vous en activez un."
+  },
+  "accessDenied": {
+    "message": "Sans l'autorisation de Chrome, ce site reste désactivé."
   },
   "optSinglesHelp": {
     "message": "Un ami vous envoie un Reel ou un TikTok. Vous pouvez laisser cette vidéo s'ouvrir et bloquer la suivante. Les Shorts YouTube s'ouvrent toujours dans le lecteur normal."

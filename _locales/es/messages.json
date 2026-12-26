@@ -219,7 +219,13 @@
     "message": "Videos en feeds normales"
   },
   "optPostsHelp": {
-    "message": "Oculta las publicaciones con video mientras te desplazas. Al abrir una, se ve."
+    "message": "Oculta las publicaciones con video mientras te desplazas. Al abrir una, se ve. Chrome pide acceso cuando activas uno."
+  },
+  "accessAsk": {
+    "message": "Chrome pide acceso cuando activas uno."
+  },
+  "accessDenied": {
+    "message": "Sin el permiso de Chrome, ese sitio sigue desactivado."
   },
   "optSinglesHelp": {
     "message": "Un amigo te envía un Reel o un TikTok. Puedes dejar que se abra ese video y parar en el siguiente. Los Shorts de YouTube siempre se abren en el reproductor normal."

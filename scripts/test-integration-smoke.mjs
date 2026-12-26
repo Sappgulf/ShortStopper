@@ -71,6 +71,8 @@ function createChromeMock() {
   const syncStore = {};
   const localStore = {};
   const openedTabs = [];
+  const access = new Set();
+  const scripts = new Map();
   let optionsOpened = 0;
   let badgeText = "";
   let badgeColor = "";
@@ -92,6 +94,14 @@ function createChromeMock() {
       }
     },
     storage,
+    permissions: { onAdded: createEvent(), onRemoved: createEvent(), getAll: async () => ({ permissions: [], origins: [...access] }),
+      remove: async ({ origins }) => { for (const origin of origins) access.delete(origin); return true; } },
+    scripting: {
+      getRegisteredContentScripts: async () => [...scripts.values()],
+      registerContentScripts: async (list) => { for (const script of list) scripts.set(script.id, script); },
+      unregisterContentScripts: async ({ ids }) => { for (const id of ids) scripts.delete(id); },
+      insertCSS: async () => {}, executeScript: async () => {}
+    },
     tabs: {
       async query() {
         return [];
@@ -153,6 +163,8 @@ function createChromeMock() {
       syncStore,
       localStore,
       openedTabs,
+      access,
+      scripts,
       get badgeText() {
         return badgeText;
       },
@@ -304,6 +316,19 @@ async function testServiceWorkerIntegration() {
   assert.deepEqual([(await single()).ok, (await single()).ok, (await single()).ok], [true, true, false]);
   await mock.invokeRuntimeMessage({ type: "ns.noteAllowed" }, sender);
   assert.equal(mock.state.localStore.stats.days[day].allowed, 1);
+
+  // Optional sites run only with both the switch and Chrome's access.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  await mock.chrome.storage.sync.set({ blockXVideos: true });
+  await settle();
+  assert.deepEqual([...mock.state.scripts.keys()], [], "a switch without access runs nothing");
+  mock.state.access.add("https://x.com/*");
+  await mock.chrome.permissions.onAdded.emit({});
+  await settle();
+  assert.deepEqual([...mock.state.scripts.keys()], ["x"]);
+  await mock.chrome.storage.sync.set({ blockXVideos: false });
+  await settle();
+  assert.deepEqual([[...mock.state.scripts.keys()], mock.state.access.size], [[], 0], "switching off gives the access back");
 
   await mock.events.runtimeOnInstalled.emit({ reason: "install" });
   assert.match(mock.state.openedTabs[0]?.url || "", /welcome\.html$/, "a new install opens the first-run page");

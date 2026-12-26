@@ -27,7 +27,8 @@
 /**
  * Every site, in the order the pages list them. "feed" sites have short-video
  * pages to block. "posts" sites mix videos into an ordinary feed, where they
- * can be hidden. Those start off.
+ * can be hidden. Those start off, and Chrome asks for access to their `origin`
+ * only when one is switched on.
  */
 export const SITES = [
   { id: "youtube", key: "blockYouTubeShorts", kind: "feed", name: "YouTube", label: "YouTube Shorts" },
@@ -36,10 +37,10 @@ export const SITES = [
   { id: "facebook", key: "blockFacebookReels", kind: "feed", name: "Facebook", label: "Facebook Reels" },
   { id: "snapchat", key: "blockSnapchatSpotlight", kind: "feed", name: "Snapchat", label: "Snapchat Spotlight" },
   { id: "pinterest", key: "blockPinterestWatch", kind: "feed", name: "Pinterest", label: "Pinterest Watch" },
-  { id: "reddit", key: "blockRedditVideos", kind: "posts", name: "Reddit", label: "Reddit" },
-  { id: "x", key: "blockXVideos", kind: "posts", name: "X", label: "X" },
-  { id: "linkedin", key: "blockLinkedInVideos", kind: "posts", name: "LinkedIn", label: "LinkedIn" },
-  { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads" }
+  { id: "reddit", key: "blockRedditVideos", kind: "posts", name: "Reddit", label: "Reddit", origin: "https://www.reddit.com/*" },
+  { id: "x", key: "blockXVideos", kind: "posts", name: "X", label: "X", origin: "https://x.com/*" },
+  { id: "linkedin", key: "blockLinkedInVideos", kind: "posts", name: "LinkedIn", label: "LinkedIn", origin: "https://www.linkedin.com/*" },
+  { id: "threads", key: "blockThreadsVideos", kind: "posts", name: "Threads", label: "Threads", origin: "https://www.threads.com/*" }
 ];
 
 export const MAX_DAYS = 90;

@@ -3,7 +3,7 @@ import { localizePage, t } from "../../../platform/i18n.js";
 import { channelKeyFromUrl, normalizeKey } from "../../../runtime/channel.js";
 import { DEFAULT_SETTINGS, SITES, TOGGLE_KEYS, sanitizeSettings } from "../../../storage/settings.js";
 import { getSettings } from "../storage.js";
-import { $, change, report, siteRow, sitesOf } from "../ui/shared.js";
+import { $, change, report, siteOn, siteRow, sitesOf, watchAccess } from "../ui/shared.js";
 
 let settings;
 
@@ -53,6 +53,7 @@ function drawChannels() {
 
 function draw() {
   for (const key of TOGGLE_KEYS) $(key).checked = settings[key];
+  for (const site of SITES) $(site.key).checked = siteOn(settings, site);
   $("powerText").textContent = t(settings.enabled ? "powerOn" : "powerOff");
   for (const name of ["singleVideos", "lock"]) {
     for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = input.value === settings[name];
@@ -114,6 +115,7 @@ function saveSchedule() {
   $("postSites").append(...sitesOf("posts").map((site) => siteRow(site, site.name)));
   drawDays();
   settings = await getSettings();
+  await watchAccess(draw);
   draw();
 
   for (const key of TOGGLE_KEYS) $(key).addEventListener("change", () => save({ [key]: $(key).checked }));

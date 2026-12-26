@@ -219,7 +219,13 @@
     "message": "Videos in ordinary feeds"
   },
   "optPostsHelp": {
-    "message": "Hides posts with a video while you scroll. Opening one post still shows it."
+    "message": "Hides posts with a video while you scroll. Opening one post still shows it. Chrome asks for access when you switch one on."
+  },
+  "accessAsk": {
+    "message": "Chrome asks for access when you switch one on."
+  },
+  "accessDenied": {
+    "message": "Without Chrome's permission, that site stays off."
   },
   "optSinglesHelp": {
     "message": "A friend sends you a Reel or a TikTok. You can let that one video open and still stop at the next. YouTube Shorts always open in the regular player."

@@ -4,7 +4,7 @@
 // SHORTSTOPPER_CAPTURE_DIR=folder also saves pictures of each page.
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -30,23 +30,85 @@ function pageFor(url) {
   return shell('<a href="/reels/" id="reels">Reels</a> <a href="/reel/ONE/" id="sent">A reel a friend sent</a>');
 }
 
+const launch = (folder, data) => chromium.launchPersistentContext(data, {
+  channel: "chromium",
+  headless: true,
+  deviceScaleFactor: captures ? 2 : 1,
+  args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`]
+});
+const answerLocally = (context) => context.route(HOSTS, (route) => route.fulfill({
+  status: 200,
+  headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
+  body: pageFor(route.request().url())
+}));
+
+/**
+ * Chrome's question about an optional site can't be answered from a test. This
+ * runs a copy that has the access from the start, so everything after "Allow"
+ * is still the real thing.
+ */
+async function testOptionalSites() {
+  const copy = await mkdtemp(join(tmpdir(), "shortstopper-copy-"));
+  const data = await mkdtemp(join(tmpdir(), "shortstopper-test-"));
+  let context;
+  try {
+    await cp(extension, copy, { recursive: true, filter: (path) => !/[\\/](node_modules|\.git|dist|site)$/.test(path) });
+    const manifest = JSON.parse(await readFile(join(copy, "manifest.json"), "utf8"));
+    manifest.host_permissions.push(...manifest.optional_host_permissions);
+    delete manifest.optional_host_permissions;
+    await writeFile(join(copy, "manifest.json"), JSON.stringify(manifest));
+
+    context = await launch(copy, data);
+    await answerLocally(context);
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker", { timeout: 12000 });
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${new URL(worker.url()).host}/adapters/chrome/options/options.html`);
+    await options.locator("#blockTikTok:checked").waitFor({ state: "attached" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    for (const [key, feed, post] of [
+      ["blockXVideos", "https://x.com/home", "https://x.com/nasa/status/1"],
+      ["blockThreadsVideos", "https://www.threads.com/", "https://www.threads.com/@nasa/post/abc"],
+      ["blockLinkedInVideos", "https://www.linkedin.com/feed/", "https://www.linkedin.com/feed/update/urn:li:activity:2/"],
+      ["blockRedditVideos", "https://www.reddit.com/r/videos/", "https://www.reddit.com/r/videos/comments/abc/title/"]
+    ]) {
+      const [words, clip] = [page.locator("#words"), page.locator("#clip")];
+      await page.goto(feed);
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("html[data-ns-enabled]").count(), 0, `${feed}: nothing runs while switched off`);
+      await options.locator(`#${key}`).click();
+      await clip.waitFor({ state: "hidden" }); // the open tab, without a reload
+      assert(await words.isVisible(), feed);
+      await page.reload();
+      await clip.waitFor({ state: "hidden" });
+      await page.goto(post);
+      await page.locator('html[data-ns-hide-videos="false"]').waitFor({ state: "attached" });
+      assert(await clip.isVisible(), `${post} should show its video`);
+      await page.goto(feed);
+      await clip.waitFor({ state: "hidden" });
+      await options.locator(`#${key}`).click();
+      await clip.waitFor();
+      await options.locator(`#${key}`).click(); // the same tab gets the script a second time
+      await clip.waitFor({ state: "hidden" });
+      await options.locator(`#${key}`).click();
+      await clip.waitFor();
+      await page.waitForTimeout(200);
+      assert.deepEqual(await worker.evaluate(() => chrome.scripting.getRegisteredContentScripts()), [], "switched off means not running");
+    }
+  } finally {
+    await context?.close();
+    for (const folder of [copy, data]) await rm(folder, { recursive: true, force: true });
+  }
+}
+
 let browser;
 try {
-  browser = await chromium.launchPersistentContext(profile, {
-    channel: "chromium",
-    headless: true,
-    deviceScaleFactor: captures ? 2 : 1,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
-  });
+  browser = await launch(extension, profile);
   const errors = [];
   const watch = (page) => page.on("pageerror", (e) => errors.push(`${page.url()}: ${e}`));
   browser.pages().forEach(watch);
   browser.on("page", watch);
-  await browser.route(HOSTS, (route) => route.fulfill({
-    status: 200,
-    headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
-    body: pageFor(route.request().url())
-  }));
+  await answerLocally(browser);
 
   const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 12000 });
   const own = `chrome-extension://${new URL(worker.url()).host}/adapters/chrome`;
@@ -62,8 +124,9 @@ try {
   await welcome.locator("#blockTikTok:checked").waitFor({ state: "attached" });
   assert.equal(await welcome.locator("#hideAds").isChecked(), false, "ads start off");
   assert.equal(await welcome.locator("#blockXVideos").isChecked(), false, "extra sites start off");
-  assert.deepEqual(await worker.evaluate(() => chrome.permissions.getAll().then((p) => p.permissions)), ["storage"]);
-  console.log("first run: page opens, extras off, storage is the only permission");
+  assert.deepEqual(await worker.evaluate(() => chrome.permissions.getAll().then((p) => p.permissions.sort())), ["scripting", "storage"]);
+  assert.equal(await worker.evaluate(() => chrome.permissions.contains({ origins: ["https://x.com/*"] })), false, "no access to extra sites");
+  console.log("first run: page opens, extras off and without access");
 
   const p = await browser.newPage();
   p.setDefaultTimeout(7000);
@@ -191,22 +254,24 @@ try {
   await ready(true);
   console.log("pause ends by itself, blocking hours are followed");
 
-  // Videos in ordinary feeds
-  await set({ blockXVideos: true, blockThreadsVideos: true, blockLinkedInVideos: true, blockRedditVideos: true });
-  for (const [feed, post] of [
-    ["https://x.com/home", "https://x.com/nasa/status/1"],
-    ["https://www.threads.com/", "https://www.threads.com/@nasa/post/abc"],
-    ["https://www.linkedin.com/feed/", "https://www.linkedin.com/feed/update/urn:li:activity:2/"],
-    ["https://www.reddit.com/r/videos/", "https://www.reddit.com/r/videos/comments/abc/title/"]
-  ]) {
-    await go(feed);
-    await p.locator('html[data-ns-hide-videos="true"]').waitFor({ state: "attached" });
-    assert.deepEqual([await p.locator("#words").isVisible(), await p.locator("#clip").isVisible()], [true, false], feed);
-    await go(post);
-    await p.locator('html[data-ns-hide-videos="false"]').waitFor({ state: "attached" });
-    assert(await p.locator("#clip").isVisible(), `${post} should show its video`);
-  }
-  console.log("ordinary feeds: video posts hidden, opened posts whole");
+  // Videos in ordinary feeds: Chrome has to be asked, and may be told no
+  await go("https://x.com/home");
+  await content.waitFor();
+  assert.equal(await p.locator("html[data-ns-enabled]").count(), 0, "nothing runs on a site without access");
+  await welcome.evaluate(() => { chrome.permissions.request = async (asked) => { window.asked = asked; return false; }; });
+  await welcome.locator("#blockXVideos").click();
+  await welcome.getByText("Without Chrome's permission", { exact: false }).waitFor();
+  assert.deepEqual(await welcome.evaluate(() => window.asked), { origins: ["https://x.com/*"] });
+  assert.equal(await welcome.locator("#blockXVideos").isChecked(), false);
+  assert.equal((await getSync()).blockXVideos, false);
+  // The setting can arrive from another computer. Here the site is still off.
+  await set({ blockXVideos: true });
+  await welcome.reload();
+  await welcome.locator("#blockTikTok:checked").waitFor({ state: "attached" });
+  assert.equal(await welcome.locator("#blockXVideos").isChecked(), false, "a site without access is shown as off");
+  await set({ blockXVideos: false });
+  await testOptionalSites();
+  console.log("ordinary feeds: Chrome is asked first, video posts hidden, opened posts whole, off means gone");
 
   // Options
   const options = await browser.newPage();
@@ -270,9 +335,9 @@ try {
   const popup = await browser.newPage();
   await popup.setViewportSize({ width: 348, height: 600 });
   await popup.goto(`${own}/popup/popup.html`);
-  await popup.getByText("Blocking on 10 sites").waitFor();
+  await popup.getByText("Blocking on 6 sites").waitFor();
   await popup.locator("#blockPinterestWatch").click();
-  await popup.getByText("Blocking on 9 sites").waitFor();
+  await popup.getByText("Blocking on 5 sites").waitFor();
   await popup.locator("#blockPinterestWatch").click();
   await popup.getByRole("button", { name: "1 hour" }).click();
   await popup.getByText(/^Paused\. Back on in (1 h 0 min|59:\d\d)\.$/).waitFor();
@@ -281,7 +346,7 @@ try {
   assert.equal(p.url(), "https://www.instagram.com/reels/");
   await popup.getByRole("button", { name: "Start blocking again" }).click();
   await p.waitForURL("https://www.instagram.com/");
-  await popup.getByText("Blocking on 10 sites").waitFor();
+  await popup.getByText("Blocking on 6 sites").waitFor();
   assert(await popup.evaluate(() => document.documentElement.scrollHeight) <= 600, "the popup must fit Chrome's 600 pixels");
   console.log("popup: switches, pause and resume");
 

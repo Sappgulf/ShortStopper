@@ -91,3 +91,18 @@ export function setBadgeBackgroundColor(color) {
 export function permissionsGetAll() {
   return chrome.permissions.getAll();
 }
+
+/** @param {string[]} origins */
+export function requestAccess(origins) {
+  return chrome.permissions.request({ origins });
+}
+
+/** @param {string[]} origins */
+export function removeAccess(origins) {
+  return chrome.permissions.remove({ origins });
+}
+
+export function addAccessChangeListener(handler) {
+  chrome.permissions.onAdded.addListener(handler);
+  chrome.permissions.onRemoved.addListener(handler);
+}

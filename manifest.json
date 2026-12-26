@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "ShortStopper",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
-  "homepage_url": "https://austinmadeit.com/projects/shortstopper",
+  "homepage_url": "https://short-stopper.vercel.app/",
   "minimum_chrome_version": "121",
   "action": {
     "default_title": "ShortStopper",
@@ -17,26 +17,19 @@
   },
   "options_page": "adapters/chrome/options/options.html",
   "permissions": [
-    "storage"
+    "storage",
+    "scripting"
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "https://m.youtube.com/*",
-    "https://youtube.com/*",
     "https://www.instagram.com/*",
-    "https://m.instagram.com/*",
-    "https://instagram.com/*",
+    "https://www.tiktok.com/*",
     "https://www.facebook.com/*",
     "https://m.facebook.com/*",
-    "https://facebook.com/*",
-    "https://www.tiktok.com/*",
-    "https://m.tiktok.com/*",
-    "https://tiktok.com/*",
     "https://www.snapchat.com/*",
-    "https://m.snapchat.com/*",
-    "https://snapchat.com/*",
-    "https://pinterest.com/*",
-    "https://*.pinterest.com/*",
+    "https://*.pinterest.com/*"
+  ],
+  "optional_host_permissions": [
     "https://www.reddit.com/*",
     "https://x.com/*",
     "https://www.linkedin.com/*",
@@ -53,26 +46,12 @@
     {
       "matches": [
         "https://www.youtube.com/*",
-        "https://m.youtube.com/*",
-        "https://youtube.com/*",
         "https://www.instagram.com/*",
-        "https://m.instagram.com/*",
-        "https://instagram.com/*",
+        "https://www.tiktok.com/*",
         "https://www.facebook.com/*",
         "https://m.facebook.com/*",
-        "https://facebook.com/*",
-        "https://www.tiktok.com/*",
-        "https://m.tiktok.com/*",
-        "https://tiktok.com/*",
         "https://www.snapchat.com/*",
-        "https://m.snapchat.com/*",
-        "https://snapchat.com/*",
-        "https://pinterest.com/*",
-        "https://*.pinterest.com/*",
-        "https://www.reddit.com/*",
-        "https://x.com/*",
-        "https://www.linkedin.com/*",
-        "https://www.threads.com/*"
+        "https://*.pinterest.com/*"
       ],
       "run_at": "document_start",
       "css": [

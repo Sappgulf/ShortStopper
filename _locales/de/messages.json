@@ -219,7 +219,13 @@
     "message": "Videos in normalen Feeds"
   },
   "optPostsHelp": {
-    "message": "Blendet Beiträge mit Video beim Scrollen aus. Ein geöffneter Beitrag zeigt es weiterhin."
+    "message": "Blendet Beiträge mit Video beim Scrollen aus. Ein geöffneter Beitrag zeigt es weiterhin. Chrome fragt nach Zugriff, wenn du eine einschaltest."
+  },
+  "accessAsk": {
+    "message": "Chrome fragt nach Zugriff, wenn du eine einschaltest."
+  },
+  "accessDenied": {
+    "message": "Ohne die Erlaubnis von Chrome bleibt diese Seite aus."
   },
   "optSinglesHelp": {
     "message": "Jemand schickt dir ein Reel oder TikTok. Du kannst dieses eine Video zulassen und beim nächsten stoppen. YouTube Shorts öffnen immer im normalen Player."

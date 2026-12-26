@@ -15,7 +15,7 @@ import { isWithinSchedule, nextScheduleStart, pauseEnd } from "../../../policy/t
 import { normalizeKey } from "../../../runtime/channel.js";
 import { SITES } from "../../../storage/settings.js";
 import { getSettings } from "../storage.js";
-import { $, change, drawNumber, passLock, report, siteLabel, siteRow } from "../ui/shared.js";
+import { $, change, drawNumber, passLock, report, siteLabel, siteOn, siteRow, watchAccess } from "../ui/shared.js";
 
 let settings;
 let pausedUntil = 0;
@@ -39,7 +39,7 @@ function stateText() {
   const left = pausedUntil - Date.now();
   if (!settings.enabled) return t("stateOff");
   if (left > 0) return t("statePaused", [timeLeft(left)]);
-  const on = SITES.filter((site) => settings[site.key]).length;
+  const on = SITES.filter((site) => siteOn(settings, site)).length;
   if (on && !isWithinSchedule(settings.schedule)) {
     const next = nextScheduleStart(settings.schedule);
     return next
@@ -55,7 +55,7 @@ function draw() {
   $("state").textContent = stateText();
   $("enabled").checked = settings.enabled;
   $("hideAds").checked = settings.hideAds;
-  for (const site of SITES) $(site.key).checked = settings[site.key];
+  for (const site of SITES) $(site.key).checked = siteOn(settings, site);
   $("adsCount").hidden = !settings.hideAds;
   $("pause").hidden = !settings.enabled;
   $("pauseChoices").hidden = paused;
@@ -91,7 +91,8 @@ async function setPause(until) {
   [settings, [tab = null], pausedUntil] = await Promise.all([
     getSettings(),
     queryTabs({ active: true, currentWindow: true }),
-    getLocal("pausedUntil").then((res) => Number(res?.pausedUntil) || 0)
+    getLocal("pausedUntil").then((res) => Number(res?.pausedUntil) || 0),
+    watchAccess(() => draw())
   ]);
 
   try {

@@ -5,9 +5,9 @@ html, body { background: #1d4a37; overflow: hidden; }
 body { color: #f4f7f5; font-family: "Text", system-ui, sans-serif; }
 .scene { position: relative; width: 1280px; height: 800px; overflow: hidden;
   background: #1d4a37; border-bottom: 14px solid #f6c83d; }
-.scene .copy { position: absolute; left: 84px; top: 50%; transform: translateY(-50%); width: 520px; }
+.scene .copy { position: absolute; left: 84px; top: 50%; transform: translateY(-50%); width: 620px; }
 .scene .mark { height: 92px; display: block; margin-bottom: 34px; }
-h1 { font: 800 104px/.88 "Board", sans-serif; text-wrap: balance; }
+h1 { font: 800 96px/.9 "Board", sans-serif; text-wrap: balance; }
 p { font-size: 25px; line-height: 1.42; color: #d5e2d9; margin-top: 28px; max-width: 460px; text-wrap: pretty; }
 .frame { position: absolute; border: 0; background: #143629; box-shadow: 0 0 0 8px #143629; border-radius: 6px; transform-origin: 0 0; }
 .top .copy { left: 64px; top: 52px; transform: none; width: 1150px; }

@@ -22,6 +22,7 @@ FILES=(
   _locales
   adapters/chrome/service_worker.js
   adapters/chrome/storage.js
+  adapters/chrome/optional_sites.js
   adapters/chrome/generated/content.js
   adapters/chrome/no_shorts.css
   adapters/chrome/block-overlay.css

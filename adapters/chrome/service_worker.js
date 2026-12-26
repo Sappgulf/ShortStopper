@@ -1,6 +1,8 @@
-import { DEFAULT_LOCAL_STATE } from "../../storage/settings.js";
+import { DEFAULT_LOCAL_STATE, SITES } from "../../storage/settings.js";
 import {
+  addAccessChangeListener,
   addRuntimeMessageListener,
+  addStorageChangeListener,
   createTab,
   getLocal,
   getRuntimeId,
@@ -26,6 +28,7 @@ import {
   resetTodayLocal,
   useSingleLocal
 } from "./storage.js";
+import { matchOptionalSites } from "./optional_sites.js";
 import { adsInDay } from "../../storage/stats.js";
 
 /** Today's two counts. Ads are never part of the short-video total. */
@@ -49,8 +52,17 @@ async function setBadge(total) {
   await setBadgeBackgroundColor("#1d4a37");
 }
 
+// One at a time: a click changes a setting and Chrome's access at almost the same moment.
+let matching = Promise.resolve();
+const updateSites = () => (matching = matching.then(matchOptionalSites).catch(() => {}));
+addAccessChangeListener(updateSites);
+addStorageChangeListener((changes, area) => {
+  if (area === "sync" && SITES.some((site) => site.origin && site.key in changes)) updateSites();
+});
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   await ensureSettingsDefaults();
+  await updateSites();
 
   const currentLocal = await getLocal(null);
   if (!currentLocal || Object.keys(currentLocal).length === 0) await setLocal(DEFAULT_LOCAL_STATE);
@@ -63,6 +75,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
 // A new day starts at zero, also when the browser was closed at midnight.
 chrome.runtime.onStartup?.addListener(async () => {
+  await updateSites();
   await showCounts((await ensureTodayLocal()).state);
 });
 
