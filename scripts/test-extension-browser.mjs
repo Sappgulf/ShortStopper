@@ -18,10 +18,12 @@ const shell = (body) => `<!DOCTYPE html><title>Local test page</title><main><h1>
 function pageFor(url) {
   const { hostname, pathname } = new URL(url);
   if (hostname.endsWith("youtube.com")) {
+    if (pathname === "/") return shell('<ytd-browse page-subtype="home"><ytd-rich-grid-renderer id="feed">Suggestions</ytd-rich-grid-renderer></ytd-browse>');
+    const player = pathname === "/watch" ? '<div class="html5-video-player"><div class="ytp-endscreen-content" id="endscreen">More videos</div><button class="ytp-autonav-toggle-button" aria-checked="true" id="autoplay">Autoplay</button></div><div class="new-shelf" id="slipped">A new kind of shelf</div>' : "";
     const owner = pathname.startsWith("/shorts/friend") ? "@friend" : "@stranger";
     const reel = pathname.startsWith("/shorts/") ? `<yt-reel-channel-bar-view-model><a href="/${owner}">${owner}</a></yt-reel-channel-bar-view-model>` : "";
     const about = pathname.startsWith("/channel/") ? `<script type="application/json">{"metadata":{"channelMetadataRenderer":{"externalId":"UCabcdefghijklmnopqrstuv","vanityChannelUrl":"http://www.youtube.com/@Friend"}}}</script>` : "";
-    return shell(`<a class="yt-simple-endpoint" href="/@friend">A subscription in the sidebar</a>${reel}${about}<a href="/watch?v=abcdefghijk">Normal video</a><ytd-reel-shelf-renderer>Local Shorts shelf</ytd-reel-shelf-renderer>`);
+    return shell(`<a class="yt-simple-endpoint" href="/@friend">A subscription in the sidebar</a>${reel}${about}${player}<a href="/watch?v=abcdefghijk">Normal video</a><ytd-reel-shelf-renderer>Local Shorts shelf</ytd-reel-shelf-renderer>`);
   }
   if (hostname === "x.com") return shell('<article id="words">Words</article><article id="clip">Clip<video></video></article>');
   if (hostname === "www.tumblr.com") return shell('<article id="words">Words</article><article id="clip">Clip<video></video></article>');
@@ -29,6 +31,8 @@ function pageFor(url) {
   if (hostname === "www.threads.com") return shell('<div data-pressable-container="true" id="words">Words</div><div data-pressable-container="true" id="clip">Clip<video></video></div>');
   if (hostname === "www.linkedin.com") return shell('<div data-urn="urn:li:activity:1" id="words">Words</div><div data-urn="urn:li:activity:2" id="clip">Clip<video></video></div>');
   if (hostname === "www.reddit.com") return shell('<shreddit-post post-type="text" id="words">Words</shreddit-post><shreddit-post post-type="video" id="clip">Clip</shreddit-post>');
+  if (hostname === "www.tiktok.com" && pathname === "/@friend") return shell('<a id="theirs" href="/@friend/video/1">Theirs</a> <a id="other" href="/@stranger/video/2">Somebody else</a>');
+  if (hostname === "www.instagram.com" && pathname === "/friend/") return shell('<a id="theirs" href="/friend/reel/FRIEND1/">Theirs</a>');
   return shell('<a href="/reels/" id="reels">Reels</a> <a href="/reel/ONE/" id="sent">A reel a friend sent</a>');
 }
 
@@ -38,6 +42,11 @@ const launch = (folder, data) => chromium.launchPersistentContext(data, {
   deviceScaleFactor: captures ? 2 : 1,
   args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`]
 });
+// YouTube's own switch, which a page script would work
+const workSwitches = (context) => context.addInitScript(() => addEventListener("click", (event) => {
+  const button = /** @type {HTMLElement} */ (event.target);
+  if (button.id === "autoplay") button.setAttribute("aria-checked", String(button.getAttribute("aria-checked") !== "true"));
+}));
 const answerLocally = (context) => context.route(HOSTS, (route) => route.fulfill({
   status: 200,
   headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
@@ -113,6 +122,14 @@ try {
   browser.pages().forEach(watch);
   browser.on("page", watch);
   await answerLocally(browser);
+  await workSwitches(browser);
+  // Everything ShortStopper itself asks the internet for
+  const fetched = [];
+  let fixList = { version: 1, hide: { youtube: [".new-shelf"] }, block: { youtube: ["/hashtag"] } };
+  await browser.route("https://short-stopper.vercel.app/**", (route) => {
+    fetched.push(route.request());
+    return route.fulfill({ status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: JSON.stringify(fixList) });
+  });
 
   const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 12000 });
   const own = `chrome-extension://${new URL(worker.url()).host}/adapters/chrome`;
@@ -472,6 +489,175 @@ try {
   await timed.close();
   console.log("popup: minutes left, open the feed, block again, report without the address");
 
+  // A calm breath, the person's own ideas, and a word before it closes
+  await options.bringToFront();
+  await options.locator("#dailyMinutes").selectOption("0");
+  await options.locator("#askReason").uncheck();
+  await options.locator("#swapText").fill("Call Dad");
+  await options.getByRole("button", { name: "Add idea" }).click();
+  await options.locator("#swapList li").nth(0).waitFor();
+  await options.locator("#swapText").fill("Practice guitar");
+  await options.locator("#swapLink").fill("example.com/chords");
+  await options.getByRole("button", { name: "Add idea" }).click();
+  await options.getByText("Practice guitar (example.com)").waitFor();
+  await options.getByLabel("One calm breath, 10 seconds").check();
+  await later(async () => (await getSync()).lock === "breathe", "the breath is saved");
+  const calm = await browser.newPage();
+  const calmCover = calm.locator("#ns-block-overlay");
+  await calm.goto("https://www.tiktok.com/foryou");
+  const idea = calmCover.locator("#ns-block-swap p");
+  await idea.waitFor();
+  const first = await idea.innerText();
+  await calmCover.getByRole("button", { name: "Another idea" }).click();
+  assert.notEqual(await idea.innerText(), first);
+  const breathing = Date.now();
+  await calmCover.locator("#ns-block-allow").click();
+  await calmCover.getByText("Breathe in…").waitFor();
+  await calm.waitForTimeout(3300);
+  await shot(calm, "blocked-breath");
+  await calmCover.getByText("…and slowly out.").waitFor();
+  await calmCover.locator(".ns-lock-go:enabled").click({ timeout: 12000 });
+  assert(Date.now() - breathing > 9000, "ten seconds, not less");
+  await calm.getByRole("heading", { name: "Normal site content" }).waitFor();
+  const notice = calm.locator("#ns-notice");
+  assert.equal(await notice.count(), 0);
+  // Nine minutes later
+  await calm.evaluate(() => sessionStorage.setItem("ns_bypass", JSON.stringify({ tiktok: { until: Date.now() + 61_500 } })));
+  await calm.reload();
+  await notice.getByText("One minute left").waitFor();
+  await shot(calm, "notice");
+  await calm.evaluate(() => sessionStorage.setItem("ns_bypass", JSON.stringify({ tiktok: { until: Date.now() + 1500 } })));
+  await calm.reload();
+  await calmCover.waitFor();
+  assert.equal(await notice.count(), 0, "the word is gone once it has closed");
+  console.log("block screen: own ideas, a breath of ten seconds, a word one minute before the end");
+
+  // Hours without breaks: nothing to allow, no pause, and loosening takes a wait
+  const everyDay = { on: true, days: [0, 1, 2, 3, 4, 5, 6], from: "00:00", to: "00:00" };
+  await setLocal({ pausedUntil: Date.now() + 3_600_000 });
+  await set({ strict: everyDay, dailyMinutes: 10 });
+  await calm.goto("https://www.tiktok.com/following");
+  await calmCover.getByText("No breaks today.").waitFor();
+  assert.equal(await calmCover.locator("#ns-block-allow").isVisible(), false);
+  await shot(calm, "blocked-strict");
+  await popup.bringToFront();
+  await popup.reload();
+  await popup.getByText("No breaks today.").waitFor();
+  await popup.getByText("These are your hours without breaks", { exact: false }).waitFor();
+  assert.equal(await popup.locator("#pauseChoices").isVisible(), false);
+  await shot(popup, "popup-strict");
+  await options.bringToFront();
+  await options.reload();
+  await options.locator("#strictSwitch:checked").waitFor({ state: "attached" });
+  await options.locator("#strictSwitch").click();
+  await options.getByRole("dialog").getByText("You can go on in", { exact: false }).waitFor();
+  await options.getByRole("dialog").getByRole("button", { name: "Keep blocking" }).click();
+  assert.equal((await getSync()).strict.on, true);
+  await set({ strict: { ...everyDay, on: false }, lock: "off", swaps: [], dailyMinutes: 0 });
+  await setLocal({ pausedUntil: 0 });
+  await calm.close();
+  console.log("hours without breaks: a pause doesn't count, nothing to allow, no quick way out");
+
+  // Wind-down
+  await options.reload();
+  await options.locator("#dailyMinutes").selectOption("20");
+  await options.locator("#windDown").selectOption("5");
+  await options.getByText("Today it's 20 minutes.", { exact: false }).waitFor();
+  const ago = new Date(Date.now() - 15 * 86_400_000);
+  await set({ windDownFrom: [ago.getFullYear(), ago.getMonth() + 1, ago.getDate()].map((n) => String(n).padStart(2, "0")).join("-") });
+  await options.getByText("Today it's 10 minutes.", { exact: false }).waitFor();
+  await setLocal({ allowance: null });
+  await p.bringToFront();
+  await go("https://www.instagram.com/reels/");
+  await cover.getByRole("button", { name: "Use today's minutes (10:00 left)" }).waitFor();
+  await options.bringToFront();
+  await options.locator("#dailyMinutes").selectOption("0");
+  await later(async () => (await getSync()).windDown === 0, "no minutes, no wind-down");
+  console.log("wind-down: 20 minutes are 10 after two weeks");
+
+  // Somebody's Reels and TikToks
+  await options.locator("#creatorName").fill("https://www.tiktok.com/@Friend/video/9");
+  await options.getByRole("button", { name: "Add account" }).click();
+  await options.getByText("@friend (TikTok)").waitFor();
+  await options.locator("#creatorName").fill("@friend");
+  await options.getByRole("button", { name: "Add account" }).click();
+  await options.getByText("@friend (Instagram)").waitFor();
+  const who = await browser.newPage();
+  const whoCover = who.locator("#ns-block-overlay");
+  const open = who.getByRole("heading", { name: "Normal site content" });
+  await who.goto("https://www.tiktok.com/@friend");
+  await who.locator("#theirs").click();
+  await who.waitForURL("**/@friend/video/1");
+  await who.locator('html[data-ns-enabled="false"]').waitFor({ state: "attached" });
+  assert(await open.isVisible());
+  await who.evaluate(() => history.pushState({}, "", "/@stranger/video/2"));
+  await whoCover.waitFor();
+  await who.goto("https://www.instagram.com/friend/");
+  await who.locator("#theirs").click();
+  await who.waitForURL("**/friend/reel/FRIEND1/");
+  // Instagram drops the name from the address
+  await who.evaluate(() => history.replaceState({}, "", "/reel/FRIEND1/"));
+  await who.waitForTimeout(500);
+  assert(await open.isVisible());
+  assert.equal(new URL(who.url()).pathname, "/reel/FRIEND1/");
+  await who.evaluate(() => history.pushState({}, "", "/reel/SOMEONE2/"));
+  await whoCover.waitFor(); // this person has words of their own, so the block screen shows
+  await who.close();
+  await set({ creators: [] });
+  console.log("allowed creators: their videos open, also without a name in the address, the next is blocked");
+
+  // YouTube's home feed, end screen and autoplay
+  const yt = await browser.newPage();
+  await yt.goto("https://www.youtube.com/");
+  await yt.locator("#feed").waitFor();
+  await options.reload();
+  for (const id of ["hideYtHome", "hideYtEnd", "stopYtAutoplay"]) await options.locator(`#${id}`).click();
+  await yt.locator("#feed").waitFor({ state: "hidden" });
+  await yt.goto("https://www.youtube.com/watch?v=abcdefghijk");
+  await yt.locator("#endscreen").waitFor({ state: "hidden" });
+  await yt.locator('#autoplay[aria-checked="false"]').waitFor();
+  await yt.waitForTimeout(1500);
+  assert.equal(await yt.locator("#autoplay").getAttribute("aria-checked"), "false", "pressed once, not back on");
+  await set({ hideYtHome: false, hideYtEnd: false, stopYtAutoplay: false });
+  await yt.locator("#endscreen").waitFor();
+  console.log("YouTube: home feed, end screen and autoplay each follow their switch");
+
+  // Quick fixes: nothing goes online until they are switched on
+  assert.deepEqual(fetched, [], "nothing was fetched while the switch was off");
+  assert(await yt.locator("#slipped").isVisible());
+  await options.locator("#quickFixes").click();
+  await yt.locator("#slipped").waitFor({ state: "hidden" });
+  assert.equal(fetched.length, 1);
+  assert.equal(fetched[0].url(), "https://short-stopper.vercel.app/fixes.json");
+  const sent = await fetched[0].allHeaders();
+  assert(!sent.cookie && !sent.referer, "nothing about the person goes along");
+  await yt.goto("https://www.youtube.com/hashtag/shorts");
+  await yt.locator("#ns-block-overlay").waitFor(); // an address the list blocks
+  assert.equal(fetched.length, 1, "once a day");
+  await yt.goto("https://www.youtube.com/watch?v=abcdefghijk");
+  await yt.locator("#slipped").waitFor({ state: "hidden" });
+  await options.locator("#quickFixes").click();
+  await yt.locator("#slipped").waitFor();
+  await later(async () => !("fixes" in (await getLocal())), "switched off, the list is gone");
+  await yt.close();
+  console.log("quick fixes: off means offline, on fetches one list a day, off again removes it");
+
+  // Setting up in one tap
+  await welcome.bringToFront();
+  await welcome.reload();
+  await welcome.locator('input[value="strict"]').check();
+  await later(async () => { const s = await getSync(); return s.lock === "wait" && s.askReason && s.singleVideos === "off"; }, "strict is set");
+  await set({ lock: "off", askReason: false });
+  await welcome.reload();
+  await welcome.locator('input[value="gentle"]').check();
+  await later(async () => { const s = await getSync(); return s.dailyMinutes === 20 && s.lock === "breathe" && s.singleVideos === "any"; }, "gentle is set");
+  await shot(welcome, "welcome-picked");
+  await set({ lock: "off", dailyMinutes: 0, singleVideos: "off" });
+  await options.bringToFront();
+  await options.reload();
+  await options.locator("#enabled:checked").waitFor({ state: "attached" });
+  console.log("welcome: a starting point in one tap");
+
   // Hours of its own for one site
   await options.bringToFront();
   await options.locator("#dailyMinutes").selectOption("0");
@@ -540,6 +726,29 @@ try {
   await stats.getByRole("button", { name: "Close" }).click();
   assert(await stats.locator("#reasonRows li").count() === 3, "the reasons picked are shown");
   console.log("stats: reasons, picture to share");
+
+  // A pattern, and closing those hours
+  await worker.evaluate(async () => {
+    const { stats } = await chrome.storage.local.get("stats");
+    for (const day of Object.values(stats.days)) delete day.hours; // whatever time this test runs at
+    for (let n = 1; n <= 14; n++) {
+      const d = new Date(); d.setDate(d.getDate() - n);
+      if (d.getDay() % 6 === 0) continue;
+      const key = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+      stats.days[key] = { total: 12, channels: { "site:tiktok": 12 }, hours: { 8: 1, 13: 2, 21: 3, 22: 40, 23: 20 } };
+    }
+    await chrome.storage.local.set({ stats });
+  });
+  await stats.reload();
+  await stats.locator("#patternText").waitFor();
+  assert.match(await stats.locator("#patternText").innerText(), /^95% of your stops .* on weekdays between 9:00\sPM and 12:00\sAM\.$/);
+  await stats.locator("#pattern").screenshot(captures ? { path: join(captures, "pattern.png") } : {});
+  await stats.getByRole("button", { name: "No breaks at those times" }).click();
+  await stats.getByText("Set. No breaks at those times.").waitFor();
+  const closedHours = (await getSync()).strict;
+  assert(closedHours.on && closedHours.from === "21:00" && closedHours.to === "00:00");
+  await set({ strict: { ...closedHours, on: false } });
+  console.log("stats: the pattern is found and those hours closed with one button");
 
   if (captures) {
     const names = { feed: ["youtube", "instagram", "tiktok", "facebook"], ads: ["youtube", "instagram", "facebook"] };

@@ -7,7 +7,7 @@ ShortStopper uses Chrome's Manifest V3 architecture with strict security practic
 - **Strict CSP** — No remote scripts, no `unsafe-eval`
 - **Minimal permissions** — Only the domains we need to block
 - **Input validation** — All storage and page data is validated
-- **No remote code** — Everything ships with the extension
+- **No remote code** — Everything ships with the extension. With quick fixes switched on, it fetches `fixes.json` from its own site once a day. That file is data: `policy/fixes.js` drops every entry that isn't a plain selector or path, and the entries can only hide or block more
 
 ## Permission model
 

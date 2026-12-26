@@ -42,14 +42,40 @@ function button(id, text, onClick, className = "ns-block-btn") {
   return node;
 }
 
+/** One of the person's own ideas, and a button for another. */
+function swapRow(swaps) {
+  const row = el("div", "ns-block-swap");
+  const idea = el("p", "");
+  idea.setAttribute("aria-live", "polite");
+  let at = Math.floor(Math.random() * swaps.length);
+  const show = () => {
+    const { text, link } = swaps[at];
+    const words = el(link ? "a" : "strong", "", text);
+    if (link) {
+      words.href = link;
+      words.rel = "noreferrer";
+    }
+    idea.replaceChildren(el("span", "", t("swapLead")), " ", words);
+  };
+  show();
+  row.append(idea);
+  if (swaps.length > 1) {
+    row.append(button("ns-block-another", t("swapAnother"), () => {
+      at = (at + 1) % swaps.length;
+      show();
+    }, "ns-block-link"));
+  }
+  return row;
+}
+
 /**
  * @param {{
  *   title: string, body: string, links?: Array<{ text: string, href: string }>,
- *   own?: { text: string, href: string }, lock?: "off" | "wait" | "phrase", reason?: boolean, allowText?: string,
+ *   own?: { text: string, href: string }, swaps?: Array<{ text: string, link: string }>, lock?: import("./lock.js").Lock, reason?: boolean, allowText?: string,
  *   onBack: () => void, onAllowOnce: ((reason?: string) => void) | null, onOptions: () => void
  * }} opts
  */
-export function showBlockOverlay({ title, body, links = [], own, lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
+export function showBlockOverlay({ title, body, links = [], own, swaps = [], lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
   const open = document.getElementById(OVERLAY_ID);
   // A site can change its address many times under the cover. Leave a cover that
   // says the same alone, so a running wait or half a typed sentence survives.
@@ -79,6 +105,7 @@ export function showBlockOverlay({ title, body, links = [], own, lock = "off", r
     main.append(said);
   }
   main.append(el("p", "ns-block-body", body));
+  if (swaps.length) main.append(swapRow(swaps));
 
   if (links.length) {
     const list = el("nav", "ns-block-links");

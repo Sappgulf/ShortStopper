@@ -25,6 +25,16 @@ export function localizePage(root = document) {
   }
 }
 
+/** "9 PM" or "21:00", the way this person writes times. */
+export const clockTime = (hours, minutes = 0) => new Date(2024, 0, 1, hours, minutes).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** During hours without breaks: "No breaks until 23:59." */
+export function strictText({ from, to }) {
+  if (from === to) return t("strictToday");
+  const [hours, minutes] = to.split(":").map(Number);
+  return t("strictUntil", [clockTime(hours, minutes)]);
+}
+
 /** "9:41", or "2 h 5 min" for longer waits. */
 export function timeLeft(ms) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));

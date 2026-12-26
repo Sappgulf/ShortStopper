@@ -9,23 +9,26 @@ QUÉ DETIENE
 Cada sitio tiene su propio interruptor.
 
 TÚ PONES LAS REGLAS
+• Empieza suave, equilibrado o estricto, y cambia luego lo que quieras.
 • Pausa 10 minutos, una hora o hasta mañana. Vuelve a activarse solo.
 • Deja pasar el video que te mandó alguien y detente igualmente en el siguiente.
-• O date unos minutos al día. El reloj solo corre mientras miras, y luego se cierra hasta mañana.
-• Elige los días y las horas en que funciona, para todo o para un solo sitio.
-• Permite tus canales favoritos de YouTube.
-• Activa el bloqueo de concentración para esperar 30 segundos o escribir una frase antes de aflojar algo. Te frena, pero no puede impedir que quites la extensión.
-• Haz que te pregunte por qué antes de abrir un feed y pon tu propio mensaje en la pantalla de bloqueo.
+• O date unos minutos al día, cada semana menos si quieres. El reloj solo corre mientras miras, y te avisa un minuto antes del final.
+• Elige los días y las horas en que funciona, para todo o para un solo sitio. Quita las pausas en las horas en que más caes.
+• Permite a tus creadores favoritos de YouTube, Instagram y TikTok.
+• Activa el bloqueo de concentración para respirar con calma, esperar 30 segundos o escribir una frase antes de aflojar algo. Te frena, pero no puede impedir que quites la extensión.
+• Haz que te pregunte por qué antes de abrir uno, y pon tu propio mensaje e ideas mejores en la pantalla de bloqueo.
 • Pausa con un atajo de teclado.
 
 EXTRAS OPCIONALES, DESACTIVADOS HASTA QUE LOS ENCIENDAS
 • Oculta las publicaciones con video en Reddit, X, LinkedIn, Threads o Tumblr, y los clips en Twitch. Chrome pide acceso a cada sitio antes.
 • Oculta anuncios en los sitios compatibles, menos Snapchat. Cubre los anuncios que el propio sitio marca y reproduce los anuncios en video sin sonido y a gran velocidad. Las publicaciones de los creadores y las colaboraciones pagadas se quedan.
+• Oculta las sugerencias de la página de inicio de YouTube y del final, y apaga la reproducción automática.
+• Recibe arreglos rápidos. Cuando un sitio cambia, una pequeña lista puede llegar antes de la próxima actualización. No contiene código.
 
 MIRA CÓMO VAS
-Un marcador de nueve días, el resumen de la semana pasada, banderines por 7, 30 y 100 días sin pausa y una estimación del tiempo recuperado. Guarda el marcador como imagen si quieres presumir.
+Un marcador de nueve días, el resumen de la semana pasada, las horas en que más caes, banderines por 7, 30 y 100 días sin pausa y una estimación del tiempo recuperado. Guarda el marcador como imagen si quieres presumir.
 
 PRIVADO
-Sin cuenta, sin seguimiento y sin enviar nada a ningún sitio. Los ajustes y los recuentos diarios se quedan en el almacenamiento de Chrome. Si algo se cuela, un botón abre un informe en GitHub que tú lees y envías.
+Sin cuenta, sin seguimiento y sin enviar nada sobre ti. Los ajustes y los recuentos se quedan en el almacenamiento de Chrome. Solo se conecta para buscar arreglos rápidos, si los activas. Si algo se cuela, un botón abre un informe en GitHub que tú lees y envías.
 
 ShortStopper es un proyecto independiente. No lo hacen ni lo respaldan los sitios en los que funciona.

@@ -198,7 +198,7 @@
     "message": "Ads"
   },
   "optChannels": {
-    "message": "YouTube channels"
+    "message": "Allowed creators"
   },
   "optHide": {
     "message": "What to hide"
@@ -282,7 +282,7 @@
     "message": "Hides posts and banners that YouTube, Instagram, Facebook, Pinterest and TikTok search mark as ads, and plays YouTube video ads muted at high speed. Creators' own posts and paid partnerships stay. YouTube may ask you to turn this off."
   },
   "optAllowed": {
-    "message": "Channels whose Shorts stay open"
+    "message": "YouTube channels whose Shorts stay open"
   },
   "channelName": {
     "message": "Channel handle or address"
@@ -369,7 +369,7 @@
     "message": "All settings reset"
   },
   "privacyText": {
-    "message": "Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Daily counts, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited."
+    "message": "Nothing about you leaves your browser. There is no account and no tracking, and nothing goes online unless you switch on quick fixes. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Counts for each day and hour, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited."
   },
   "privacyShow": {
     "message": "Show what it can access"
@@ -718,5 +718,161 @@
   },
   "flagOpen": {
     "message": "$1 days: not yet"
+  },
+  "noticeMinute": {
+    "message": "One minute left. Then short videos close."
+  },
+  "breatheTitle": {
+    "message": "Take one breath"
+  },
+  "breatheIn": {
+    "message": "Breathe in…"
+  },
+  "breatheOut": {
+    "message": "…and slowly out."
+  },
+  "lockBreatheName": {
+    "message": "One calm breath, 10 seconds"
+  },
+  "swapLead": {
+    "message": "How about this instead?"
+  },
+  "swapAnother": {
+    "message": "Another idea"
+  },
+  "swapTitle": {
+    "message": "Things you'd rather do"
+  },
+  "swapHelp": {
+    "message": "Save up to eight. The block screen suggests one of them."
+  },
+  "swapText": {
+    "message": "Idea"
+  },
+  "swapExample": {
+    "message": "Call Dad"
+  },
+  "swapLink": {
+    "message": "Address (optional)"
+  },
+  "swapAdd": {
+    "message": "Add idea"
+  },
+  "swapFull": {
+    "message": "Eight is the most. Remove one first."
+  },
+  "strictToday": {
+    "message": "No breaks today."
+  },
+  "strictUntil": {
+    "message": "No breaks until $1."
+  },
+  "strictOn": {
+    "message": "Hours without breaks"
+  },
+  "strictHelp": {
+    "message": "For the times you slip most. No pause, no daily minutes and nothing to allow, on every site you block. Loosening a setting then takes a 30-second wait."
+  },
+  "popNoBreaks": {
+    "message": "These are your hours without breaks. You can change them in Options."
+  },
+  "popCreator": {
+    "message": "Allow videos from $1"
+  },
+  "preTitle": {
+    "message": "How firm should it be?"
+  },
+  "preHelp": {
+    "message": "Pick a starting point. You can change every part of it later in Options."
+  },
+  "preGentle": {
+    "message": "Gentle"
+  },
+  "preGentleText": {
+    "message": "Twenty minutes of short videos a day, after a calm breath. Videos friends send you open."
+  },
+  "preBalanced": {
+    "message": "Balanced"
+  },
+  "preBalancedText": {
+    "message": "Feeds stay closed. Three single videos a day may open, and a calm breath comes before any break."
+  },
+  "preStrict": {
+    "message": "Strict"
+  },
+  "preStrictText": {
+    "message": "No feeds and no single videos. A break takes a reason and a 30-second wait."
+  },
+  "windName": {
+    "message": "Take away each week"
+  },
+  "windNone": {
+    "message": "Nothing"
+  },
+  "windPlan": {
+    "message": "Today it's $1 minutes. The last ones are gone on $2."
+  },
+  "windDone": {
+    "message": "You made it: no minutes left, and none needed."
+  },
+  "creTitle": {
+    "message": "Instagram and TikTok accounts whose videos stay open"
+  },
+  "creHelp": {
+    "message": "Their videos open, and the next one by somebody else is blocked again."
+  },
+  "creName": {
+    "message": "Account name or address"
+  },
+  "creAdd": {
+    "message": "Add account"
+  },
+  "creInvalid": {
+    "message": "Enter an account like @name, or its address."
+  },
+  "creThere": {
+    "message": "That account is already on the list."
+  },
+  "ytTitle": {
+    "message": "What keeps you on YouTube"
+  },
+  "ytHelp": {
+    "message": "Off unless you want them. Search, subscriptions and the videos themselves stay."
+  },
+  "ytHome": {
+    "message": "Hide the suggestions on the home page"
+  },
+  "ytEnd": {
+    "message": "Hide the suggestions at the end of a video"
+  },
+  "ytAutoplay": {
+    "message": "Turn autoplay off"
+  },
+  "fixName": {
+    "message": "Get quick fixes"
+  },
+  "fixHelp": {
+    "message": "When a site changes and blocking stops working, a repair can arrive before the next update. With this on, ShortStopper fetches a small public list from its own website once a day. It sends nothing about you, and the list can only hide or block more, never run code. Off unless you want it."
+  },
+  "patTitle": {
+    "message": "When it happens"
+  },
+  "patWeekdays": {
+    "message": "$1% of your stops in the last four weeks were on weekdays between $2 and $3."
+  },
+  "patWeekend": {
+    "message": "$1% of your stops in the last four weeks were at the weekend between $2 and $3."
+  },
+  "patEveryDay": {
+    "message": "$1% of your stops in the last four weeks were between $2 and $3."
+  },
+  "patHelp": {
+    "message": "You can close those hours for good: no pause, no daily minutes and nothing to allow. You can change them in Options."
+  },
+  "patButton": {
+    "message": "No breaks at those times"
+  },
+  "patDone": {
+    "message": "Set. No breaks at those times."
   }
 }

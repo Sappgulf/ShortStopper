@@ -138,6 +138,10 @@ dialog.ask::backdrop { background: rgb(10 28 21 / .72); }
 dialog.ask h2 { font-size: 30px; margin-bottom: 10px; }
 .ns-lock-text { margin-bottom: 12px; }
 .ns-lock-input { width: 100%; margin-bottom: 12px; }
+.ns-breath { width: 84px; height: 84px; margin: 6px 0 14px 6px; border-radius: 50%; background: var(--pole); transform: scale(.45); }
+.ns-breath[data-breath="in"] { transform: scale(1.12); transition: transform 4s ease-in-out; }
+.ns-breath[data-breath="out"] { transform: scale(.45); transition: transform 6s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .ns-breath[data-breath] { transform: none; transition: none; } }
 .ns-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 dialog.ask .btn { margin-top: 10px; }
 dialog.ask .ns-reasons .ns-block-btn { margin: 0; }

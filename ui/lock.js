@@ -2,13 +2,16 @@ import { t } from "../platform/i18n.js";
 import { REASONS } from "../storage/settings.js";
 
 const WAIT_SECONDS = 30;
+const BREATH = { seconds: 10, out: 6 }; // four in, six out
 
 export const REASON_TEXT = { bored: "reasonBored", habit: "reasonHabit", friend: "reasonFriend", work: "reasonWork" };
+
+/** @typedef {"off" | "breathe" | "wait" | "phrase"} Lock */
 
 /**
  * Everything someone chose to be asked before blocking lets go: first why, then the focus lock.
  * @param {HTMLElement} box
- * @param {{ reason: boolean, lock: "off" | "wait" | "phrase" }} steps
+ * @param {{ reason: boolean, lock: Lock }} steps
  * @param {{ button: string, onDone: (reason?: string) => void }} opts
  * @returns {() => void} stops it
  */
@@ -47,10 +50,10 @@ function askReason(box, onPick) {
 }
 
 /**
- * The focus lock: wait, or type a sentence, before blocking gets weaker.
+ * The focus lock: breathe, wait, or type a sentence, before blocking gets weaker.
  * Draws its step inside `box` and calls back once it has been done.
  * @param {HTMLElement} box
- * @param {"wait" | "phrase"} lock
+ * @param {Exclude<Lock, "off">} lock
  * @param {{ button: string, onDone: () => void }} opts
  * @returns {() => void} stops it
  */
@@ -89,10 +92,18 @@ export function askLock(box, lock, { button, onDone }) {
     return () => {};
   }
 
-  let left = WAIT_SECONDS;
-  const show = () => { text.textContent = left > 0 ? t("lockWait", [left]) : t("lockReady"); };
+  const breathing = lock === "breathe";
+  let left = breathing ? BREATH.seconds : WAIT_SECONDS;
+  const circle = document.createElement("div");
+  circle.className = "ns-breath";
+  circle.setAttribute("aria-hidden", "true");
+  const show = () => {
+    text.textContent = left <= 0 ? t("lockReady") : breathing ? t(left > BREATH.out ? "breatheIn" : "breatheOut") : t("lockWait", [left]);
+    circle.dataset.breath = left > BREATH.out ? "in" : "out";
+  };
+  box.append(...(breathing ? [circle] : []), text, go);
+  circle.getBoundingClientRect(); // so the first breath starts small
   show();
-  box.append(text, go);
   const timer = setInterval(() => {
     // Waiting only counts while the person is looking at it.
     if (document.hidden) return;

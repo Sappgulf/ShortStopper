@@ -9,23 +9,26 @@ WAS ES STOPPT
 Jede Seite hat ihren eigenen Schalter.
 
 DU BESTIMMST DIE REGELN
+• Starte sanft, ausgewogen oder streng, und ändere später jeden Teil.
 • Pausiere 10 Minuten, eine Stunde oder bis morgen. Danach geht es von selbst weiter.
 • Lass das eine Video durch, das dir jemand geschickt hat, und stoppe trotzdem beim nächsten.
-• Oder gönn dir ein paar Minuten am Tag. Die Uhr läuft nur, während du schaust, danach ist bis morgen zu.
-• Wähle Tage und Uhrzeiten, für alles oder für eine einzelne Seite.
-• Erlaube deine liebsten YouTube-Kanäle.
-• Mit der Fokussperre wartest du 30 Sekunden oder tippst einen Satz, bevor du etwas lockern kannst. Das bremst dich, kann dich aber nicht daran hindern, die Erweiterung zu entfernen.
-• Lass dich vor dem Öffnen nach dem Grund fragen, und schreib deine eigene Nachricht auf den Sperrbildschirm.
+• Oder gönn dir ein paar Minuten am Tag, auf Wunsch jede Woche weniger. Die Uhr läuft nur, während du schaust, und eine Minute vor Schluss bekommst du Bescheid.
+• Wähle Tage und Uhrzeiten, für alles oder für eine einzelne Seite. Schließ Pausen zu den Zeiten aus, in denen du am ehesten schwach wirst.
+• Erlaube deine Lieblings-Creator auf YouTube, Instagram und TikTok.
+• Mit der Fokussperre atmest du ruhig durch, wartest 30 Sekunden oder tippst einen Satz, bevor du etwas lockern kannst. Das bremst dich, kann dich aber nicht daran hindern, die Erweiterung zu entfernen.
+• Lass dich vor dem Öffnen nach dem Grund fragen, und schreib deine eigene Nachricht und bessere Ideen auf den Sperrbildschirm.
 • Pausiere mit einem Tastenkürzel.
 
 EXTRAS, AUS BIS DU SIE EINSCHALTEST
 • Blende Beiträge mit Video auf Reddit, X, LinkedIn, Threads oder Tumblr aus und Clips auf Twitch. Chrome fragt vorher nach Zugriff auf jede Seite.
 • Blende Werbung auf den unterstützten Seiten aus, außer auf Snapchat. Das betrifft Werbung, die eine Seite selbst kennzeichnet. Videowerbung läuft stumm und sehr schnell. Eigene Beiträge und bezahlte Partnerschaften bleiben.
+• Blende Vorschläge auf der Startseite von YouTube und am Videoende aus, und schalte Autoplay ab.
+• Hol dir Schnellreparaturen. Ändert sich eine Seite, kann eine kleine Liste schon vor dem nächsten Update kommen. Sie enthält keinen Code.
 
 SIEH, WIE ES LÄUFT
-Eine Anzeigetafel über neun Tage, der Rückblick auf die letzte Woche, Wimpel für 7, 30 und 100 Tage ohne Pause und eine Schätzung der gewonnenen Zeit. Speichere die Tafel als Bild, wenn du sie zeigen willst.
+Eine Anzeigetafel über neun Tage, der Rückblick auf die letzte Woche, die Stunden, in denen du am ehesten schwach wirst, Wimpel für 7, 30 und 100 Tage ohne Pause und eine Schätzung der gewonnenen Zeit. Speichere die Tafel als Bild, wenn du sie zeigen willst.
 
 PRIVAT
-Kein Konto, kein Tracking, und nichts wird verschickt. Einstellungen und Tageszahlen bleiben im Speicher von Chrome. Rutscht etwas durch, öffnet ein Knopf eine Meldung auf GitHub, die du selbst liest und abschickst.
+Kein Konto, kein Tracking, und nichts über dich wird verschickt. Einstellungen und Zahlen bleiben im Speicher von Chrome. Online geht es nur für Schnellreparaturen, wenn du sie einschaltest. Rutscht etwas durch, öffnet ein Knopf eine Meldung auf GitHub, die du selbst liest und abschickst.
 
 ShortStopper ist ein unabhängiges Projekt. Es wird von den Seiten, auf denen es läuft, weder gemacht noch unterstützt.

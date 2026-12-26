@@ -5,16 +5,22 @@
   <title>Blocked page</title>
   <link rel="stylesheet" href="../adapters/chrome/no_shorts.css">
   <link rel="stylesheet" href="../adapters/chrome/block-overlay.css">
+  <style>
+    @font-face { font-family: "ShortStopper Board"; src: url("../assets/fonts/board.woff2"); font-weight: 1 1000; }
+    @font-face { font-family: "ShortStopper Text"; src: url("../assets/fonts/text.woff2"); font-weight: 1 1000; }
+  </style>
 </head>
 <body>
   <script type="module">
-    const texts = await (await fetch("../_locales/en/messages.json")).json();
-    window.chrome = { i18n: { getUILanguage: () => "en", getMessage: (key, values = []) => (texts[key]?.message || "").replace(/\$(\d)/g, (_, n) => [].concat(values)[n - 1] ?? "") } };
+    const texts = await (await fetch(`../_locales/${new URLSearchParams(location.search).get("lang") || "en"}/messages.json`)).json();
+    window.chrome = { i18n: { getUILanguage: () => texts.langCode.message, getMessage: (key, values = []) => (texts[key]?.message || "").replace(/\$(\d)/g, (_, n) => [].concat(values)[n - 1] ?? "") } };
     const { showBlockOverlay } = await import("../ui/overlay.js");
+    const idea = new URLSearchParams(location.search).get("idea");
     showBlockOverlay({
-      title: "TikTok blocked",
+      title: texts.blockTitle.message.replace("$1", "TikTok"),
       body: texts.blockBodyTikTok.message,
-      links: [{ text: "Search", href: "#" }, { text: "Messages", href: "#" }],
+      links: [{ text: texts.goSearch.message, href: "#" }, { text: texts.goMessages.message, href: "#" }],
+      swaps: idea ? [{ text: idea, link: "#" }, { text: idea, link: "#" }] : [],
       lock: "off", onBack() {}, onAllowOnce() {}, onOptions() {}
     });
     document.activeElement?.blur();

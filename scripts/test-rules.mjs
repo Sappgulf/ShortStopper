@@ -1,12 +1,13 @@
 // Hours, pauses, the focus lock, streaks, long lists and the routes added in 2.0.
 import assert from "node:assert/strict";
 import { isWeaker } from "../policy/lock_policy.js";
-import { classifyRoute } from "../policy/route_policy.js";
+import { NO_FIXES, isBlockedByFix, parseFixes } from "../policy/fixes.js";
+import { classifyRoute, creatorFromUrl } from "../policy/route_policy.js";
 import { computeMode } from "../policy/settings_policy.js";
 import { siteFromHost } from "../policy/shortform.js";
-import { isWithinSchedule, nextScheduleCheck, nextScheduleStart, pauseEnd, scheduleFor, takeMinutes, takeSingle } from "../policy/time_policy.js";
-import { DEFAULT_SETTINGS, SITES, cleanLink, packSettings, sanitizeSettings, unpackSettings } from "../storage/settings.js";
-import { bestStreak, lastWeek, noteAllowed, reasonCounts, streak, weeks } from "../storage/stats.js";
+import { isBlockingTime, isStrict, isWithinSchedule, minutesOn, nextScheduleCheck, nextScheduleStart, pauseEnd, scheduleFor, takeMinutes, takeSingle, windDownEnd } from "../policy/time_policy.js";
+import { DEFAULT_SETTINGS, PRESETS, SITES, cleanLink, packSettings, sanitizeSettings, unpackSettings } from "../storage/settings.js";
+import { bestStreak, bumpBlocked, findPattern, hourCounts, lastWeek, noteAllowed, reasonCounts, streak, weeks } from "../storage/stats.js";
 
 // 2026-01-05 is a Monday.
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute);
@@ -124,4 +125,82 @@ for (const [url, to] of [
 ]) assert.equal(route(url).convertUrl, to, url);
 for (const url of ["https://www.twitch.tv/someone", "https://www.twitch.tv/someone/videos?filter=archives", "https://www.twitch.tv/directory", "https://www.tumblr.com/dashboard"]) assert(route(url).hidesVideos, url);
 for (const url of ["https://www.twitch.tv/someone/clip/Name-abc", "https://www.tumblr.com/nasa/836825215662260224/a-post"]) assert(!route(url).hidesVideos && route(url).action === "allow", url);
+
+// Added in 2.3: a Twitch address can't point at another website
+assert.equal(route("https://www.twitch.tv//evil.example/videos?filter=clips").convertUrl, "/evil.example/videos");
+
+// Wind-down: 20, 15, 10, 5, none
+const wind = { dailyMinutes: 20, windDown: 5, windDownFrom: "2026-01-05" };
+assert.deepEqual([at(5, 1), at(11, 23), at(12, 0), at(19, 9), at(26, 9), at(33, 9), at(90, 9), at(1, 9)].map((d) => minutesOn(wind, d)), [20, 20, 15, 10, 5, 0, 0, 20]);
+assert.equal(windDownEnd(wind).getTime(), at(33, 0).getTime());
+assert.equal(minutesOn(wind, new Date(windDownEnd(wind).getTime() - 1)), 5, "the last day before the end still has minutes");
+assert.equal(windDownEnd({ ...wind, windDown: 0 }), null);
+assert.equal(minutesOn({ dailyMinutes: 15 }), 15);
+
+// Hours without breaks
+const strict = { ...DEFAULT_SETTINGS, schedule: office, strict: { on: true, days: [1, 2, 3, 4, 5], from: "21:00", to: "00:00" } };
+assert.deepEqual([at(5, 20, 59), at(5, 21), at(5, 23, 59), at(6, 0), at(4, 22)].map((d) => isStrict(strict, d)), [false, true, true, false, false]);
+assert(isBlockingTime(strict, "tiktok", at(5, 22)) && !isBlockingTime(strict, "tiktok", at(5, 18)), "they count outside the blocking hours too");
+
+const today = new Date();
+const dayKey = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+for (const [before, patch, weaker] of [
+  [{ lock: "breathe" }, { lock: "off" }, true], [{ lock: "breathe" }, { lock: "wait" }, false], [{ lock: "wait" }, { lock: "breathe" }, true],
+  [{ dailyMinutes: 20 }, { windDown: 5, windDownFrom: dayKey }, false],
+  [{ dailyMinutes: 20, windDown: 5, windDownFrom: dayKey }, { windDown: 0, windDownFrom: "" }, true],
+  [{ dailyMinutes: 20, windDown: 5, windDownFrom: dayKey }, { windDown: 2 }, true],
+  [{ dailyMinutes: 20, windDown: 5, windDownFrom: dayKey }, { windDown: 10 }, false],
+  [{ strict: strict.strict }, { strict: { ...strict.strict, on: false } }, true], [{}, { strict: strict.strict }, false],
+  [{}, { creators: ["tiktok:nasa"] }, true], [{ creators: ["tiktok:nasa"] }, { creators: [] }, false],
+  [{ hideYtHome: true }, { hideYtHome: false }, true], [{}, { stopYtAutoplay: true }, false], [{ quickFixes: true }, { quickFixes: false }, false],
+  [{}, { swaps: [{ text: "Read", link: "" }] }, false], [{ ...PRESETS.strict }, PRESETS.gentle, true], [{ ...PRESETS.gentle }, PRESETS.strict, false]
+]) assert.equal(isWeaker({ ...DEFAULT_SETTINGS, lock: "wait", ...before }, patch), weaker, JSON.stringify([before, patch]));
+for (const [name, preset] of Object.entries(PRESETS)) {
+  const kept = sanitizeSettings({ ...DEFAULT_SETTINGS, ...preset });
+  for (const key of Object.keys(preset)) assert.deepEqual(kept[key], preset[key], `${name}: ${key}`);
+}
+
+// Whose video is it?
+for (const [site, url, key] of [
+  ["tiktok", "https://www.tiktok.com/@NASA/video/123", "tiktok:nasa"], ["tiktok", "https://www.tiktok.com/foryou", null],
+  ["instagram", "https://www.instagram.com/nasa/reel/Abc/", "instagram:nasa"], ["instagram", "https://www.instagram.com/nasa/reels/", "instagram:nasa"],
+  ["instagram", "https://www.instagram.com/reel/Abc/", null], ["instagram", "https://www.instagram.com/explore/", null],
+  ["instagram", "https://www.instagram.com/direct/inbox/", null], ["youtube", "https://www.youtube.com/@nasa", null]
+]) assert.equal(creatorFromUrl(site, url), key, url);
+
+// What a backup may bring in
+const loose = sanitizeSettings(/** @type {any} */ ({
+  windDown: -4, windDownFrom: "yesterday", lock: "none", creators: ["tiktok:nasa", "tiktok:nasa", "x:nasa", "tiktok:<b>", 7],
+  swaps: [{ text: "  Call\n Dad ", link: "javascript:alert(1)" }, { text: "" }, null, ...Array(20).fill({ text: "x".repeat(200) })], strict: { on: 1, days: "all" }, quickFixes: "yes"
+}));
+assert.deepEqual([loose.windDown, loose.windDownFrom, loose.lock, loose.creators, loose.quickFixes], [0, "", "off", ["tiktok:nasa"], false]);
+assert.deepEqual(loose.swaps[0], { text: "Call Dad", link: "" });
+assert(loose.swaps.length === 8 && loose.swaps[1].text.length === 60 && Array.isArray(loose.strict.days));
+const names = { ...DEFAULT_SETTINGS, creators: Array.from({ length: 500 }, (_, i) => `instagram:${"n".repeat(26)}${1000 + i}`) };
+const parts = packSettings(names).set;
+for (const [key, value] of Object.entries(parts)) assert(key.length + JSON.stringify(value).length <= 8192, `${key} is too large for Chrome Sync`);
+assert.deepEqual(unpackSettings(parts).creators, names.creators);
+
+// Quick fixes: only what looks exactly right gets through
+const fixes = parseFixes({ version: 1, hide: { youtube: ["ytd-new-shelf[is-shorts]", "a{}", "<img>", 5], nowhere: ["div"] }, block: { twitch: ["/clips", "https://evil.example", "/", "javascript:x"] }, code: "alert(1)" });
+assert.deepEqual(fixes, { hide: { youtube: ["ytd-new-shelf[is-shorts]"] }, block: { twitch: ["/clips"] } });
+for (const bad of [null, [], "x", {}, { version: 2, block: { x: ["/home"] } }, { version: 1, hide: [], block: "x" }]) assert.deepEqual(parseFixes(bad), NO_FIXES);
+assert.deepEqual(["/clips", "/Clips/1", "/clipsofmine", "/a/clips"].map((path) => isBlockedByFix(fixes, "twitch", path)), [true, true, false, false]);
+assert.equal(isBlockedByFix(fixes, "x", "/clips"), false);
+
+// The hour of each stop, and the pattern in it. January 2 to 30, 2026: a Friday to a Friday.
+let hours = { blockedDate: "", blockedTotal: 0, stats: { since: "2026-01-01", days: {} } };
+const stop = (day, hour, amount = 1) => { hours = bumpBlocked(hours, { amount, sourceKey: "site:tiktok", date: at(day, hour), maxDays: 90 }).state; };
+for (const day of [12, 13, 14]) stop(day, 22, 10);
+assert.equal(findPattern(hours.stats, at(14, 23)), null, "three evenings are no pattern");
+for (const day of [15, 16, 19]) { stop(day, 21, 2); stop(day, 23, 2); stop(day, 9); }
+assert.deepEqual(hourCounts(Object.values(hours.stats.days)).filter(Boolean), [3, 6, 30, 6]);
+const seen = findPattern(hours.stats, at(19, 23, 30));
+assert.deepEqual([seen.days, seen.from, seen.to, Math.round(seen.share * 100)], [[1, 2, 3, 4, 5], 21, 0, 93]);
+assert.equal(findPattern(hours.stats, at(60, 9)), null, "old evenings don't count");
+stop(24, 22, 3);
+assert.deepEqual(findPattern(hours.stats, at(25, 9)).days, [0, 1, 2, 3, 4, 5, 6]);
+let even = { blockedDate: "", blockedTotal: 0, stats: { since: "2026-01-01", days: {} } };
+for (let day = 1; day <= 20; day++) for (let hour = 0; hour < 24; hour += 2) even = bumpBlocked(even, { amount: 1, sourceKey: "site:tiktok", date: at(day, hour), maxDays: 90 }).state;
+assert.equal(findPattern(even.stats, at(20, 23)), null, "spread over the day is no pattern");
 console.log("rule tests: ok");

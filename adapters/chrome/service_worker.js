@@ -34,9 +34,10 @@ import {
   useMinutesLocal,
   useSingleLocal
 } from "./storage.js";
+import { updateFixes } from "./fixes.js";
 import { matchOptionalSites } from "./optional_sites.js";
 import { adsInDay } from "../../storage/stats.js";
-import { pauseEnd } from "../../policy/time_policy.js";
+import { isStrict, pauseEnd } from "../../policy/time_policy.js";
 
 /** Today's two counts. Ads are never part of the short-video total. */
 function todayCounts(local) {
@@ -50,7 +51,7 @@ function todayCounts(local) {
 /** The badge shows everything stopped today: short videos and ads together. During a pause, two bars. */
 async function showCounts(local) {
   const { blockedTotal, adsTotal } = todayCounts(local);
-  if ((await getLocal("pausedUntil"))?.pausedUntil > Date.now()) return setBadgeText("II");
+  if ((await getLocal("pausedUntil"))?.pausedUntil > Date.now() && !isStrict(await getSettings())) return setBadgeText("II");
   await setBadge(blockedTotal + adsTotal);
 }
 
@@ -63,10 +64,13 @@ async function setBadge(total) {
 // One at a time: a click changes a setting and Chrome's access at almost the same moment.
 let matching = Promise.resolve();
 const updateSites = () => (matching = matching.then(matchOptionalSites).catch(() => {}));
+let fixing = Promise.resolve();
+const checkFixes = () => (fixing = fixing.then(() => updateFixes()).catch(() => {}));
 addAccessChangeListener(updateSites);
 addStorageChangeListener((changes, area) => {
   if (area === "local" && changes.pausedUntil) ensureTodayLocal().then(({ state }) => showCounts(state));
   if (area === "sync" && SITES.some((site) => site.origin && site.key in changes)) updateSites();
+  if (area === "sync" && changes.quickFixes) checkFixes();
 });
 
 chrome.runtime.onInstalled.addListener(async (details) => {
@@ -112,6 +116,7 @@ async function handleMessage(msg) {
     const ensured = await ensureTodayLocal();
     const local = ensured.state || (await getLocalState());
     await showCounts(local);
+    void checkFixes(); // a page was opened: a good moment to see if a day has gone by
     return type === "ns.getStats"
       ? { ok: true, stats: local.stats || { days: {} } }
       : { ok: true, ...todayCounts(local) };
@@ -150,6 +155,7 @@ let queue = Promise.resolve();
 async function togglePause() {
   const settings = await getSettings();
   if (!settings.enabled) return;
+  if (isStrict(settings)) return openPopup();
   if ((await getLocal("pausedUntil"))?.pausedUntil > Date.now()) return setLocal({ pausedUntil: 0 });
   if (settings.lock !== "off" || settings.askReason) return openPopup();
   await setLocal({ pausedUntil: pauseEnd("10min") });

@@ -1,5 +1,6 @@
 const ROOT = new URL("../", location.href).href;
-const TEXTS = await (await fetch(`${ROOT}_locales/en/messages.json`)).json();
+const LANG = new URLSearchParams(location.search).get("lang") || "en";
+const TEXTS = await (await fetch(`${ROOT}_locales/${LANG}/messages.json`)).json();
 
 // Sample settings and counts. The pages below are the extension's own.
 function stub(opts, texts) {
@@ -16,7 +17,7 @@ function stub(opts, texts) {
   });
   const sync = { ...opts.sync };
   window.chrome = {
-    i18n: { getUILanguage: () => "en", getMessage: (key, values = []) => (texts[key]?.message || "").replace(/\$(\d)/g, (_, n) => [].concat(values)[n - 1] ?? "") },
+    i18n: { getUILanguage: () => texts.langCode.message, getMessage: (key, values = []) => (texts[key]?.message || "").replace(/\$(\d)/g, (_, n) => [].concat(values)[n - 1] ?? "") },
     runtime: {
       id: "sample",
       getURL: (p) => p,
@@ -96,6 +97,33 @@ if (which === "5") {
       opts: { sync: { singleVideos: "limit", lock: "wait", schedule: { on: true, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" } } },
       after: `<script type="module">await new Promise((r) => setTimeout(r, 400)); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#singles").offsetTop - 28);<\/script>`
     }));
+}
+// App Store pictures: app1 to app5, drawn as large as the window, for iPhone and iPad.
+if (which.startsWith("app")) {
+  const n = which.slice(3);
+  const words = (await (await fetch("app-pictures.json")).json())[LANG];
+  const pad = innerWidth > 700;
+  const s = scene(pad ? "app pad" : "app", words[n], words[`${n}b`]);
+  const top = Math.ceil(s.querySelector(".copy").getBoundingClientRect().bottom) + (pad ? 48 : 30);
+  const [w, scale] = pad ? [820, 1.1] : [390, 1.03];
+  const box = { w, h: Math.ceil((innerHeight - top) / scale), x: (innerWidth - w * scale) / 2, y: top, scale };
+  const at = (id) => `<script type="module">await new Promise((r) => setTimeout(r, 500)); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("${id}").getBoundingClientRect().top + scrollY - 20);<\/script>`;
+  if (n === "1") {
+    const f = document.createElement("iframe");
+    f.className = "frame";
+    Object.assign(f.style, { width: `${box.w}px`, height: `${box.h}px`, left: `${box.x}px`, top: `${box.y}px`, transform: `scale(${scale})` });
+    f.src = `blocked.html?lang=${LANG}&idea=${encodeURIComponent(words.idea)}`;
+    s.append(f);
+  }
+  if (n === "2") s.append(await page("adapters/chrome/welcome/welcome.html", { ...box, after: at(".presets") + "<script type=module>await new Promise((r) => setTimeout(r, 450)); document.querySelector('input[value=balanced]').checked = true;<\/script>" }));
+  if (n === "3") s.append(await page("adapters/chrome/stats/stats.html", box));
+  if (n === "4") s.append(await page("adapters/chrome/options/options.html", { ...box, after: at("#hours") + (LANG === "en" ? "" : "<script type=module>await new Promise((r) => setTimeout(r, 600)); for (const el of document.querySelectorAll('input[type=time]')) { const { value } = el; el.type = 'text'; el.value = value; el.style.width = '80px'; }<\/script>"), opts: { sync: { windDown: true, schedule: { on: true, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" } } } }));
+  if (n === "5") {
+    const f = await page("adapters/safari/Main.html", { ...box, after: "<script>show(false)<\/script>" });
+    const fonts = '<style>@font-face{font-family:"Board";src:url("../../assets/fonts/board.woff2");font-weight:1 1000}@font-face{font-family:"Text";src:url("../../assets/fonts/text.woff2");font-weight:1 1000}</style>';
+    f.srcdoc = f.srcdoc.replace(/<meta http-equiv[^>]+>/, "").replace("../Style.css", "Style.css").replace("../Icon.png", "../../store/mark.png").replace("</head>", `${fonts}</head>`);
+    s.append(f);
+  }
 }
 if (which === "tile") {
   document.body.innerHTML = '<div class="tile"><img src="mark.png" alt=""></div>';

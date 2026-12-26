@@ -1,5 +1,5 @@
-// Builds the extension's content script, the homepage's script and the site's
-// privacy page. --check fails when one of them is out of date.
+// Builds the extension's content script, the homepage in every language, its
+// script and the site's privacy page. --check fails when one of them is out of date.
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -42,6 +42,38 @@ function toHtml(markdown) {
 
 const policy = toHtml(await readFile(new URL("PRIVACY.md", root), "utf8"));
 await put("site/privacy.html", (await readFile(new URL("site-src/privacy.html", root), "utf8")).replace("<!-- policy -->", () => policy));
+
+/** The homepage once for each language: / is English, /es Spanish and so on. */
+const read = async (path) => readFile(new URL(path, root), "utf8");
+const texts = JSON.parse(await read("site-src/texts.json"));
+const page = await read("site-src/index.html");
+const { version } = JSON.parse(await read("manifest.json"));
+const SITE = "https://short-stopper.vercel.app";
+const languages = Object.keys(texts);
+const alternates = [...languages.map((lang) => `<link rel="alternate" hreflang="${lang}" href="${SITE}${texts[lang].path}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}/">`].join("\n  ");
+for (const lang of languages) {
+  const own = JSON.parse(await read(`_locales/${lang === "pt-br" ? "pt_BR" : lang}/messages.json`));
+  const suffix = lang === "en" ? "" : `-${lang}`;
+  const popup = await readFile(new URL(`site/assets/popup-light${suffix}.png`, root)).catch(() => null);
+  const values = {
+    ...texts[lang],
+    ...Object.fromEntries(Object.entries(texts[lang].script).map(([key, text]) => [`script.${key}`, text])),
+    version, suffix,
+    popupHeight: popup ? popup.readUInt32BE(20) / 2 : 493,
+    demoBlocked: own.blockTitle.message.replace("$1", "TikTok"),
+    demoLead: own.swapLead.message,
+    demoBack: own.blockBack.message
+  };
+  const hints = Object.fromEntries(languages.filter((other) => other !== lang).map((other) => [other, texts[other].hint]));
+  const fill = (text) => text.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
+    if (!(key in values)) throw Error(`${lang}: the homepage has no text for ${key}`);
+    return fill(String(values[key]));
+  });
+  await put(`site/${lang === "en" ? "index" : lang}.html`, fill(page)
+    .replace("<!-- languages -->", () => alternates)
+    .replace("<!-- texts -->", () => JSON.stringify({ ...texts[lang].script, hints }).replace(/</g, "\\u003c"))
+    .replace("<!-- language links -->", () => languages.map((other) => `<a href="${texts[other].path}" hreflang="${other}" lang="${other}"${other === lang ? ' aria-current="page"' : ""}>${texts[other].langName}</a>`).join("")));
+}
 
 for (const { from, to, minify } of BUNDLES) {
   const result = await build({

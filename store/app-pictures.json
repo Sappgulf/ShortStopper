@@ -1,0 +1,67 @@
+{
+ "en": {
+  "1": "The feed never starts.",
+  "1b": "Your own ideas appear in its place. Search, messages and regular videos still work.",
+  "2": "Pick how firm it is.",
+  "2b": "Twenty minutes a day, a few single videos, or nothing at all.",
+  "3": "See what you skipped.",
+  "3b": "Counted on your device and nowhere else. Shown here with sample numbers.",
+  "4": "Set your own hours.",
+  "4b": "Block at work or before bed, and rule out breaks at the times you slip most.",
+  "5": "On in a minute.",
+  "5b": "Switch it on in Safari and choose your sites. No account.",
+  "idea": "Practice guitar"
+ },
+ "es": {
+  "1": "El feed no empieza.",
+  "1b": "En su lugar aparecen tus ideas. La búsqueda, los mensajes y los videos normales siguen funcionando.",
+  "2": "Elige su firmeza.",
+  "2b": "Veinte minutos al día, unos pocos videos sueltos o nada.",
+  "3": "Mira lo que evitaste.",
+  "3b": "Se cuenta en tu dispositivo y en ningún otro lugar. Aquí con números de ejemplo.",
+  "4": "Pon tus horarios.",
+  "4b": "Bloquea en el trabajo o antes de dormir, y quita las pausas en tus horas más débiles.",
+  "5": "Listo en un minuto.",
+  "5b": "Actívala en Safari y elige tus sitios. Sin cuenta.",
+  "idea": "Practicar guitarra"
+ },
+ "fr": {
+  "1": "Le fil ne démarre pas.",
+  "1b": "Vos idées prennent sa place. Recherche, messages et vidéos normales marchent toujours.",
+  "2": "Choisissez sa fermeté.",
+  "2b": "Vingt minutes par jour, quelques vidéos seules, ou rien du tout.",
+  "3": "Voyez ce que vous évitez.",
+  "3b": "Compté sur votre appareil et nulle part ailleurs. Ici avec des chiffres d'exemple.",
+  "4": "Fixez vos horaires.",
+  "4b": "Bloquez au travail ou avant de dormir, et interdisez les pauses aux heures où vous craquez.",
+  "5": "Prête en une minute.",
+  "5b": "Activez-la dans Safari et choisissez vos sites. Sans compte.",
+  "idea": "Travailler la guitare"
+ },
+ "de": {
+  "1": "Der Feed startet gar nicht.",
+  "1b": "Stattdessen siehst du deine eigenen Ideen. Suche, Nachrichten und normale Videos gehen weiter.",
+  "2": "Wähle, wie streng.",
+  "2b": "Zwanzig Minuten am Tag, ein paar einzelne Videos oder gar nichts.",
+  "3": "Sieh, was du auslässt.",
+  "3b": "Gezählt auf deinem Gerät und nirgends sonst. Hier mit Beispielzahlen.",
+  "4": "Bestimme die Zeiten.",
+  "4b": "Blockiere bei der Arbeit oder vor dem Schlafen, und schließ Pausen in schwachen Stunden aus.",
+  "5": "In einer Minute an.",
+  "5b": "In Safari einschalten und Seiten wählen. Ohne Konto.",
+  "idea": "Gitarre üben"
+ },
+ "pt_BR": {
+  "1": "O feed nem começa.",
+  "1b": "No lugar dele aparecem suas ideias. Busca, mensagens e vídeos normais continuam.",
+  "2": "Escolha a firmeza.",
+  "2b": "Vinte minutos por dia, alguns vídeos avulsos ou nada.",
+  "3": "Veja o que você pulou.",
+  "3b": "Contado no seu aparelho e em nenhum outro lugar. Aqui com números de exemplo.",
+  "4": "Defina seus horários.",
+  "4b": "Bloqueie no trabalho ou antes de dormir, e elimine pausas nas suas horas mais fracas.",
+  "5": "Pronto em um minuto.",
+  "5b": "Ative no Safari e escolha seus sites. Sem conta.",
+  "idea": "Praticar violão"
+ }
+}

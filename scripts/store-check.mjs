@@ -81,4 +81,13 @@ for (const lang of (await readdir("_locales")).filter((name) => name !== "en")) 
   for (const word of new Set(words)) assert(words.filter((other) => other === word).length <= 5, `${lang}: "${word}" is there more than 5 times`);
 }
 
+// Apple cuts off nothing: a text that is too long can't be saved.
+for (const lang of await readdir("_locales")) {
+  const text = await readFile(`store/app-store/${lang}.md`, "utf8");
+  for (const [name, most] of Object.entries({ Name: 30, Subtitle: 30, Keywords: 100, "Promotional text": 170, Description: 4000 })) {
+    const value = text.split(`## ${name}\n\n`)[1]?.split("\n\n## ")[0].trim();
+    assert(value && value.length <= most, `App Store, ${lang}: ${name} is missing or longer than ${most} (${value?.length})`);
+  }
+}
+
 console.log("store checks: ok");

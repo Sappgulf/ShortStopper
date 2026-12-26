@@ -89,6 +89,39 @@
 #ns-block-overlay #ns-block-title:focus { outline: none; }
 #ns-block-overlay :focus-visible { outline: 3px solid #b88a00; outline-offset: 2px; }
 
+#ns-block-overlay .ns-breath { width: 84px; height: 84px; margin: 6px 0 14px 6px; border-radius: 50%; background: #f6c83d; transform: scale(.45); }
+#ns-block-overlay .ns-breath[data-breath="in"] { transform: scale(1.12); transition: transform 4s ease-in-out; }
+#ns-block-overlay .ns-breath[data-breath="out"] { transform: scale(.45); transition: transform 6s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { #ns-block-overlay .ns-breath[data-breath] { transform: none; transition: none; } }
+
+#ns-block-overlay #ns-block-swap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 14px; padding: 12px 0; border-block: 1px solid #cfd9d1; }
+#ns-block-overlay #ns-block-swap p { margin: 0; color: #13261e; overflow-wrap: anywhere; }
+#ns-block-overlay #ns-block-swap p > span { color: #3b5146; }
+#ns-block-overlay #ns-block-swap a { color: #17573d; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+#ns-block-overlay #ns-block-swap strong { font-weight: 700; }
+#ns-block-overlay .ns-block-link { min-height: 32px; margin: 0; padding: 4px 0; border: 0; background: none; color: #17573d; cursor: pointer; font: 400 15px/1.4 "ShortStopper Text", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The feed is about to close */
+#ns-notice {
+  position: fixed;
+  inset: 20px 0 auto;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(440px, calc(100% - 32px));
+  height: fit-content;
+  margin: 0 auto;
+  padding: 13px 20px;
+  border: 0;
+  border-left: 6px solid #f6c83d;
+  border-radius: 5px;
+  background: #1d4a37;
+  color: #f6f8f3;
+  font: 600 16px/1.4 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+}
+
 @media (max-width: 480px) {
   #ns-block-overlay #ns-block-board { padding: 24px 20px 18px; }
   #ns-block-overlay #ns-block-main { padding: 18px 20px 22px; }

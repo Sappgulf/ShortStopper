@@ -17,6 +17,9 @@
   ];
   var MAX_CHANNELS = 500;
   var MAX_MESSAGE = 120;
+  var MAX_SWAPS = 8;
+  var MAX_SWAP = 60;
+  var LOCKS = ["off", "breathe", "wait", "phrase"];
   var REASONS = ["bored", "habit", "friend", "work"];
   var MAX_KEY_LENGTH = 60;
   var DEFAULT_SETTINGS = {
@@ -33,13 +36,22 @@
     schedule: { on: false, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" },
     siteSchedules: {},
     dailyMinutes: 0,
+    windDown: 0,
+    windDownFrom: "",
+    strict: { on: false, days: [1, 2, 3, 4, 5], from: "21:00", to: "23:59" },
     askReason: false,
     blockMessage: "",
     blockLink: "",
+    swaps: [],
+    hideYtHome: false,
+    hideYtEnd: false,
+    stopYtAutoplay: false,
+    quickFixes: false,
     lock: "off",
     minutesPerStop: 5,
     channelWhitelist: [],
-    channelOverrides: {}
+    channelOverrides: {},
+    creators: []
   };
   var TOGGLE_KEYS = Object.keys(DEFAULT_SETTINGS).filter((key) => typeof DEFAULT_SETTINGS[key] === "boolean");
   var VALID_CHANNEL_MODES = /* @__PURE__ */ new Set(["hide", "redirect", "both", "off"]);
@@ -50,8 +62,7 @@
   var whole = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
   var clock = (value, fallback) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
   var isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= MAX_KEY_LENGTH;
-  function sanitizeSchedule(raw) {
-    const base = DEFAULT_SETTINGS.schedule;
+  function sanitizeSchedule(raw, base = DEFAULT_SETTINGS.schedule) {
     const value = raw && typeof raw === "object" ? raw : base;
     const days = Array.isArray(value.days) ? value.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : base.days;
     return {
@@ -73,6 +84,12 @@
       return "";
     }
   }
+  var words = (value, length) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
+  function sanitizeSwaps(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.map((swap) => ({ text: words(swap?.text, MAX_SWAP), link: cleanLink(swap?.link) })).filter((swap) => swap.text).slice(0, MAX_SWAPS);
+  }
+  var CREATOR = /^(instagram|tiktok):[a-z0-9._]{1,30}$/;
   function sanitizeSettings(raw) {
     const merged = mergeDefaults(DEFAULT_SETTINGS, raw);
     const overrides = {};
@@ -88,16 +105,23 @@
       schedule: sanitizeSchedule(merged.schedule),
       siteSchedules: sanitizeSiteSchedules(merged.siteSchedules),
       dailyMinutes: whole(merged.dailyMinutes, 0, 120, 0),
-      blockMessage: typeof merged.blockMessage === "string" ? merged.blockMessage.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE) : "",
+      windDown: whole(merged.windDown, 0, 60, 0),
+      windDownFrom: /^\d{4}-\d\d-\d\d$/.test(merged.windDownFrom) && !Number.isNaN(Date.parse(merged.windDownFrom)) ? merged.windDownFrom : "",
+      strict: sanitizeSchedule(merged.strict, DEFAULT_SETTINGS.strict),
+      blockMessage: words(merged.blockMessage, MAX_MESSAGE),
       blockLink: cleanLink(merged.blockLink),
-      lock: oneOf(merged.lock, ["off", "wait", "phrase"], "off"),
+      swaps: sanitizeSwaps(merged.swaps),
+      quickFixes: merged.quickFixes === true,
+      // going online takes a clear yes
+      lock: oneOf(merged.lock, LOCKS, "off"),
       minutesPerStop: whole(merged.minutesPerStop, 1, 60, DEFAULT_SETTINGS.minutesPerStop),
       channelWhitelist: Array.isArray(merged.channelWhitelist) ? [...new Set(merged.channelWhitelist.filter(isKey))].slice(0, MAX_CHANNELS) : [],
-      channelOverrides: overrides
+      channelOverrides: overrides,
+      creators: Array.isArray(merged.creators) ? [...new Set(merged.creators.filter((key) => CREATOR.test(key)))].slice(0, MAX_CHANNELS) : []
     };
   }
   var PARTS = 6;
-  var LISTS = ["channelWhitelist", "channelOverrides"];
+  var LISTS = ["channelWhitelist", "channelOverrides", "creators"];
   var partName = (name, n) => n ? `${name}_${n}` : name;
   var SYNC_KEYS = [
     ...Object.keys(DEFAULT_SETTINGS),
@@ -107,7 +131,7 @@
     const whole2 = { ...stored };
     for (const name of LISTS) {
       const parts = Array.from({ length: PARTS }, (_, n) => stored?.[partName(name, n)]).filter(Boolean);
-      whole2[name] = name === "channelWhitelist" ? parts.filter(Array.isArray).flat() : Object.assign({}, ...parts.filter((part) => typeof part === "object"));
+      whole2[name] = name !== "channelOverrides" ? parts.filter(Array.isArray).flat() : Object.assign({}, ...parts.filter((part) => typeof part === "object"));
     }
     return sanitizeSettings(whole2);
   }
@@ -180,11 +204,11 @@
     }, 400);
   }
   function createDebounced(fn, delayMs) {
-    let timer = null;
+    let timer3 = null;
     return () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
+      if (timer3) clearTimeout(timer3);
+      timer3 = setTimeout(() => {
+        timer3 = null;
         fn();
       }, delayMs);
     };
@@ -530,8 +554,9 @@
   function splitPath(pathname) {
     return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
   }
+  var onThisSite = (pathname) => normalizePath(pathname).replace(/^[/\\]+/, "/");
   function withoutTab(pathname) {
-    return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
+    return onThisSite(pathname).replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
   }
   function hasPrefix(pathname, prefix) {
     return normalizePath(pathname).toLowerCase().startsWith(prefix);
@@ -606,6 +631,7 @@
     "tags",
     "locations"
   ]);
+  var IG_NOT_NAMES = /* @__PURE__ */ new Set([...IG_RESERVED, "about", "api", "challenge", "developer", "emails", "graphql", "legal", "notifications", "press", "privacy", "search", "threads", "web", "your_activity"]);
   function isInstagramProfilePath(parts) {
     if (!parts.length) return false;
     if (IG_RESERVED.has(parts[0])) return false;
@@ -725,10 +751,22 @@
     const singleId = singleIdFor(siteId2, new URL(url).pathname);
     return singleId ? { ...policy, singleId, isFeed: false } : policy;
   }
+  function creatorFromUrl(siteId2, url) {
+    let parts;
+    try {
+      parts = splitPath(new URL(url).pathname);
+    } catch {
+      return null;
+    }
+    const [name = "", kind] = parts;
+    if (siteId2 === "tiktok") return /^@[a-z0-9._]{1,30}$/.test(name) ? `tiktok:${name.slice(1)}` : null;
+    if (siteId2 !== "instagram" || IG_NOT_NAMES.has(name) || !/^[a-z0-9._]{1,30}$/.test(name)) return null;
+    return !kind || ["reel", "reels", "p", "tagged"].includes(kind) ? `instagram:${name}` : null;
+  }
   function classifyVideoTab(siteId2, pathname, search) {
     const parts = splitPath(pathname);
     const isClips = siteId2 === "twitch" && (parts.length === 2 || parts[0] === "directory" && parts.length === 4) && parts.at(-1) === "clips";
-    if (siteId2 === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: pathname };
+    if (siteId2 === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: onThisSite(pathname) };
     if (isClips) return { action: "block", reason: "clips", convertUrl: withoutTab(pathname) };
     if (siteId2 === "tumblr" && parts[0] === "explore" && parts[1] === "video") {
       return { action: "block", reason: "video_tab", convertUrl: "/explore/trending" };
@@ -962,6 +1000,7 @@
     const dd = String(d.getDate()).padStart(2, "0");
     return `${yyyy}-${mm}-${dd}`;
   }
+  var daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 
   // policy/time_policy.js
   var minutes = (clock3) => Number(clock3.slice(0, 2)) * 60 + Number(clock3.slice(3));
@@ -987,6 +1026,13 @@
     return Math.min(...times.filter((time) => time > now.getTime()));
   }
   var scheduleFor = (settings2, siteId2) => settings2.siteSchedules?.[siteId2] || settings2.schedule;
+  var isStrict = (settings2, now = /* @__PURE__ */ new Date()) => !!settings2.strict?.on && isWithinSchedule(settings2.strict, now);
+  var isBlockingTime = (settings2, siteId2, now = /* @__PURE__ */ new Date()) => isStrict(settings2, now) || isWithinSchedule(scheduleFor(settings2, siteId2), now);
+  function minutesOn({ dailyMinutes, windDown = 0, windDownFrom = "" }, now = /* @__PURE__ */ new Date()) {
+    if (!windDown || !windDownFrom) return dailyMinutes;
+    const weeks = Math.max(0, Math.floor(daysBetween(windDownFrom, todayKey(now)) / 7));
+    return Math.max(0, dailyMinutes - weeks * windDown);
+  }
   function takeMinutes(allowance2, minutes2, ms, now = /* @__PURE__ */ new Date()) {
     const date = todayKey(now);
     const before = allowance2?.date === date ? allowance2.usedMs || 0 : 0;
@@ -1050,6 +1096,12 @@
   function t(key, values = []) {
     return globalThis.chrome?.i18n?.getMessage(key, values.map(String)) || key;
   }
+  var clockTime = (hours, minutes2 = 0) => new Date(2024, 0, 1, hours, minutes2).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function strictText({ from, to }) {
+    if (from === to) return t("strictToday");
+    const [hours, minutes2] = to.split(":").map(Number);
+    return t("strictUntil", [clockTime(hours, minutes2)]);
+  }
   function timeLeft(ms) {
     const seconds = Math.max(0, Math.ceil(ms / 1e3));
     if (seconds < 3600) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -1068,10 +1120,10 @@
         settled = true;
         resolve(value);
       };
-      const timer = setTimeout(() => done(null), 2e3);
+      const timer3 = setTimeout(() => done(null), 2e3);
       try {
         chrome.runtime.sendMessage(msg, (response) => {
-          clearTimeout(timer);
+          clearTimeout(timer3);
           if (chrome.runtime.lastError) {
             done(null);
             return;
@@ -1079,7 +1131,7 @@
           done(response);
         });
       } catch {
-        clearTimeout(timer);
+        clearTimeout(timer3);
         done(null);
       }
     });
@@ -1099,6 +1151,7 @@
 
   // ui/lock.js
   var WAIT_SECONDS = 30;
+  var BREATH = { seconds: 10, out: 6 };
   var REASON_TEXT = { bored: "reasonBored", habit: "reasonHabit", friend: "reasonFriend", work: "reasonWork" };
   function askBefore(box, { reason, lock }, { button: button2, onDone }) {
     let stop = () => {
@@ -1170,22 +1223,28 @@
       return () => {
       };
     }
-    let left = WAIT_SECONDS;
+    const breathing = lock === "breathe";
+    let left = breathing ? BREATH.seconds : WAIT_SECONDS;
+    const circle = document.createElement("div");
+    circle.className = "ns-breath";
+    circle.setAttribute("aria-hidden", "true");
     const show = () => {
-      text.textContent = left > 0 ? t("lockWait", [left]) : t("lockReady");
+      text.textContent = left <= 0 ? t("lockReady") : breathing ? t(left > BREATH.out ? "breatheIn" : "breatheOut") : t("lockWait", [left]);
+      circle.dataset.breath = left > BREATH.out ? "in" : "out";
     };
+    box.append(...breathing ? [circle] : [], text, go);
+    circle.getBoundingClientRect();
     show();
-    box.append(text, go);
-    const timer = setInterval(() => {
+    const timer3 = setInterval(() => {
       if (document.hidden) return;
       left--;
       show();
       if (left > 0) return;
-      clearInterval(timer);
+      clearInterval(timer3);
       go.disabled = false;
       go.focus();
     }, 1e3);
-    return () => clearInterval(timer);
+    return () => clearInterval(timer3);
   }
 
   // ui/overlay.js
@@ -1223,7 +1282,31 @@
     node.addEventListener("click", onClick);
     return node;
   }
-  function showBlockOverlay({ title, body, links = [], own, lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
+  function swapRow(swaps) {
+    const row = el("div", "ns-block-swap");
+    const idea = el("p", "");
+    idea.setAttribute("aria-live", "polite");
+    let at = Math.floor(Math.random() * swaps.length);
+    const show = () => {
+      const { text, link } = swaps[at];
+      const words2 = el(link ? "a" : "strong", "", text);
+      if (link) {
+        words2.href = link;
+        words2.rel = "noreferrer";
+      }
+      idea.replaceChildren(el("span", "", t("swapLead")), " ", words2);
+    };
+    show();
+    row.append(idea);
+    if (swaps.length > 1) {
+      row.append(button("ns-block-another", t("swapAnother"), () => {
+        at = (at + 1) % swaps.length;
+        show();
+      }, "ns-block-link"));
+    }
+    return row;
+  }
+  function showBlockOverlay({ title, body, links = [], own, swaps = [], lock = "off", reason = false, allowText = t("blockAllow"), onBack, onAllowOnce, onOptions }) {
     const open = document.getElementById(OVERLAY_ID);
     if (open?.dataset.title === title + body) return;
     clearBlockOverlay();
@@ -1240,15 +1323,16 @@
     const main = el("div", "ns-block-main");
     if (own?.text || own?.href) {
       const said = el("p", "ns-block-own");
-      const words = el(own.href ? "a" : "span", "", own.text || new URL(own.href).hostname.replace(/^www\./, ""));
+      const words2 = el(own.href ? "a" : "span", "", own.text || new URL(own.href).hostname.replace(/^www\./, ""));
       if (own.href) {
-        words.href = own.href;
-        words.rel = "noreferrer";
+        words2.href = own.href;
+        words2.rel = "noreferrer";
       }
-      said.append(words);
+      said.append(words2);
       main.append(said);
     }
     main.append(el("p", "ns-block-body", body));
+    if (swaps.length) main.append(swapRow(swaps));
     if (links.length) {
       const list = el("nav", "ns-block-links");
       list.setAttribute("aria-label", t("blockInstead"));
@@ -1299,6 +1383,107 @@
   // adapters/chrome/storage.js
   async function getSettings() {
     return unpackSettings(await getSync(SYNC_KEYS));
+  }
+
+  // runtime/creator.js
+  var KEY2 = "ns_creator";
+  var reelId = (url) => {
+    try {
+      return new URL(url).pathname.match(/\/(?:reel|reels|p)\/([\w-]+)/)?.[1] || "";
+    } catch {
+      return "";
+    }
+  };
+  function rememberCreator(siteId2, url) {
+    const key = siteId2 === "instagram" && creatorFromUrl(siteId2, url);
+    const id = key && reelId(url);
+    if (!id) return;
+    try {
+      sessionStorage.setItem(KEY2, JSON.stringify({ id, key }));
+    } catch {
+    }
+  }
+  function findCreator(siteId2, url, root = document) {
+    const key = creatorFromUrl(siteId2, url);
+    if (key || siteId2 !== "instagram") return key;
+    const id = reelId(url);
+    if (!id) return null;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(KEY2) || "null");
+      if (kept?.id === id && typeof kept.key === "string") return kept.key;
+    } catch {
+    }
+    const own = root.querySelector('meta[property="og:url"]')?.getAttribute("content") || "";
+    return reelId(own) === id ? creatorFromUrl(siteId2, own) : null;
+  }
+
+  // runtime/youtube_extras.js
+  var TRIES = 20;
+  var timer = 0;
+  function autoplayIsOff() {
+    const button2 = document.querySelector(".ytp-autonav-toggle-button, .ytm-autonav-toggle-button-container [aria-pressed], button.ytm-autonav-toggle-button-container");
+    if (!button2) return false;
+    if (button2.getAttribute("aria-checked") === "true" || button2.getAttribute("aria-pressed") === "true") button2.click();
+    return true;
+  }
+  function setYouTubeExtras({ home, end, autoplay }) {
+    setRootMarks({ "data-ns-yt-home": home ? "true" : null, "data-ns-yt-end": end ? "true" : null });
+    clearInterval(timer);
+    if (!autoplay || location.pathname !== "/watch") return;
+    let tries = 0;
+    timer = setInterval(() => {
+      if (autoplayIsOff() || ++tries >= TRIES) clearInterval(timer);
+    }, 1e3);
+  }
+
+  // policy/fixes.js
+  var NO_FIXES = { hide: {}, block: {} };
+  var MAX_PER_SITE = 40;
+  var SELECTOR = /^[\w\-\s.#:[\]="'*^$|~>+,()/@]{2,200}$/;
+  var PATH = /^\/[\w@\-./]{2,80}$/;
+  function parseFixes(raw) {
+    const read2 = (lists, allowed) => Object.fromEntries(SITES.flatMap(({ id }) => {
+      const list = Array.isArray(lists?.[id]) ? lists[id].filter((item) => typeof item === "string" && allowed.test(item)).slice(0, MAX_PER_SITE) : [];
+      return list.length ? [[id, list]] : [];
+    }));
+    if (raw?.version !== 1) return { hide: {}, block: {} };
+    return { hide: read2(raw.hide, SELECTOR), block: read2(raw.block, PATH) };
+  }
+  function isBlockedByFix(fixes2, siteId2, pathname) {
+    const path = String(pathname).toLowerCase();
+    return (fixes2.block[siteId2] || []).some((start2) => {
+      const want = start2.toLowerCase().replace(/\/$/, "");
+      return path === want || path.startsWith(`${want}/`);
+    });
+  }
+  function markFixed(root, fixes2, siteId2) {
+    for (const selector of fixes2.hide[siteId2] || []) {
+      try {
+        const found = [...root.querySelectorAll(selector)];
+        if (root instanceof Element && root.matches(selector)) found.push(root);
+        for (const el2 of found) if (!el2.matches("html, body, main, #ns-block-overlay") && !el2.querySelector("main")) el2.setAttribute("data-ns-fixed", "");
+      } catch {
+      }
+    }
+  }
+
+  // ui/notice.js
+  var NOTICE_ID = "ns-notice";
+  var timer2 = 0;
+  function clearNotice() {
+    clearTimeout(timer2);
+    document.getElementById(NOTICE_ID)?.remove();
+  }
+  function showNotice(text) {
+    clearNotice();
+    const box = document.createElement("div");
+    box.id = NOTICE_ID;
+    box.setAttribute("role", "status");
+    box.setAttribute("popover", "manual");
+    document.documentElement.append(box);
+    box.showPopover?.();
+    box.textContent = text;
+    timer2 = setTimeout(clearNotice, 12e3);
   }
 
   // runtime/ad_blocker.js
@@ -1678,6 +1863,7 @@
   var mutationFlushTimer = null;
   var SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set(SYNC_KEYS);
   var CHANNEL_WAIT_MS = 2500;
+  var NOTICE_MS = 6e4;
   var pausedUntil = 0;
   var wakeTimer = 0;
   var wakeAt = Infinity;
@@ -1687,6 +1873,8 @@
   var lastTick = 0;
   var unsentMs = 0;
   var wasPaused = false;
+  var noticeFor = 0;
+  var fixes = NO_FIXES;
   var singleVideos = createSingleVideos(() => sendRuntimeMessage({ type: "ns.useSingle" }));
   function getSiteId() {
     return siteFromHost(location.hostname);
@@ -1728,10 +1916,21 @@
   function getPolicyForUrl(siteId2, url, pathname) {
     const cached = routeCache.get(url);
     if (cached) return cached;
-    const policy = resolveRoutePolicy(siteId2, url, pathname);
+    let policy = resolveRoutePolicy(siteId2, url, pathname);
+    if (policy.action !== "block" && isBlockedByFix(fixes, siteId2, pathname)) policy = { action: "block", reason: "quick_fix", isFeed: true };
     routeCache.set(url, policy);
     return policy;
   }
+  var isAllowedCreator = (siteId2, url) => settings.creators.length > 0 && settings.creators.includes(findCreator(siteId2, url));
+  async function onAllowedCreator(siteId2, policy) {
+    const url = location.href;
+    if (isAllowedCreator(siteId2, url)) return true;
+    if (siteId2 !== "instagram" || !policy.singleId || findCreator(siteId2, url) || !settings.creators.some((key) => key.startsWith("instagram:"))) return false;
+    const until = Date.now() + CHANNEL_WAIT_MS;
+    while (Date.now() < until && location.href === url && !findCreator(siteId2, url)) await new Promise((r) => setTimeout(r, 60));
+    return location.href === url && isAllowedCreator(siteId2, url);
+  }
+  var isBlockedLink = (siteId2, u) => getPolicyForUrl(siteId2, u.href, u.pathname).action === "block" && !isAllowedCreator(siteId2, u.href);
   function processMutationBatch() {
     if (!pendingMutations.length) return;
     if (adsActive) {
@@ -1741,6 +1940,7 @@
       pendingMutations.length = 0;
       return;
     }
+    for (const node of pendingMutations) markFixed(node, fixes, effective.__siteId);
     const canHideLinks = !!effective.hideLinks;
     const canRename = !!NAV_LABEL_RULES[effective.__siteId];
     if (!canHideLinks && !canRename) {
@@ -1784,7 +1984,7 @@
     const blocked = links.some((link) => {
       try {
         const u = new URL(link.getAttribute("href"), location.origin);
-        return siteFromHost(u.hostname) === siteId2 && getPolicyForUrl(siteId2, u.href, u.pathname).action === "block";
+        return siteFromHost(u.hostname) === siteId2 && isBlockedLink(siteId2, u);
       } catch {
         return false;
       }
@@ -1815,7 +2015,7 @@
       const targetSite = siteFromHost(u.hostname);
       if (!targetSite || targetSite !== siteId2) return;
       const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
-      if (policy.action !== "block" || inMessages && policy.singleId) return;
+      if (!isBlockedLink(siteId2, u) || inMessages && policy.singleId) return;
       const card = cardFor(a, cardSelectors);
       if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
     });
@@ -1981,6 +2181,8 @@
     window.addEventListener(
       "click",
       (e) => {
+        const clicked = e.target?.closest?.("a[href]");
+        if (clicked) rememberCreator(getSiteId(), clicked.href);
         if (!effective?.enabled || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const anchor = e.target?.closest?.("a[href]");
         if (!anchor || anchor.hasAttribute("download") || anchor.target && anchor.target !== "_self") return;
@@ -1997,7 +2199,7 @@
         const targetSite = siteFromHost(u.hostname);
         if (!targetSite || targetSite !== siteId2) return;
         const policy = getPolicyForUrl(siteId2, u.href, u.pathname);
-        if (policy.action !== "block") return;
+        if (policy.action !== "block" || isAllowedCreator(siteId2, u.href)) return;
         const decision = shouldBlockRoute(effective, policy, siteId2, u.href);
         const mayOpen = policy.singleId && settings.singleVideos !== "off" && !singleVideos.isNext(policy.singleId);
         if (decision.block && !mayOpen) {
@@ -2028,7 +2230,7 @@
     twitch: "/directory/all"
   };
   var isFeedPage = (policy) => policy.action === "block" || !!policy.hidesVideos;
-  var minutesLeft = () => Math.max(0, takeMinutes(allowance, settings.dailyMinutes, 0).leftMs - unsentMs);
+  var minutesLeft = () => Math.max(0, takeMinutes(allowance, minutesOn(settings), 0).leftMs - unsentMs);
   function runClock() {
     if (clock2) return;
     lastTick = Date.now();
@@ -2036,12 +2238,22 @@
       const now = Date.now();
       if (!document.hidden) unsentMs += Math.min(now - lastTick, 2e3);
       lastTick = now;
+      announce(minutesLeft(), 1);
       if (minutesLeft() <= 0) {
         sendMinutes();
         watch.stop();
         applyAll();
       } else if (unsentMs >= 5e3) sendMinutes();
     }, 1e3);
+  }
+  function announce(leftMs, end) {
+    if (leftMs > NOTICE_MS || leftMs <= 0) {
+      if (noticeFor === end) noticeFor = 0;
+      return;
+    }
+    if (noticeFor === end || document.hidden) return;
+    noticeFor = end;
+    if (leftMs > NOTICE_MS - 5e3) showNotice(t("noticeMinute"));
   }
   function stopClock() {
     clearInterval(clock2);
@@ -2051,7 +2263,7 @@
   function sendMinutes() {
     const ms = unsentMs;
     if (!ms) return;
-    allowance = takeMinutes(allowance, settings.dailyMinutes, ms).allowance;
+    allowance = takeMinutes(allowance, minutesOn(settings), ms).allowance;
     unsentMs = 0;
     sendRuntimeMessage({ type: "ns.useMinutes", ms });
   }
@@ -2071,16 +2283,19 @@
   };
   function showBlockedOverlay(siteId2, { url, reason } = {}) {
     const label = getSiteConfig(siteId2)?.label || "";
-    const timed = settings.dailyMinutes > 0;
+    const strict = isStrict(settings);
+    const minutes2 = minutesOn(settings);
+    const timed = minutes2 > 0 && !strict;
     const left = timed ? minutesLeft() : 0;
     const spent = timed && left <= 0;
-    const [title, body] = reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")] : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])] : spent ? [t("blockSpentTitle", [settings.dailyMinutes]), t("blockSpentBody")] : [t("blockTitle", [label]), t(siteId2 === "tiktok" ? "blockBodyTikTok" : "blockBody")];
+    const [title, body] = reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")] : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])] : spent ? [t("blockSpentTitle", [minutes2]), t("blockSpentBody")] : strict ? [t("blockTitle", [label]), strictText(settings.strict)] : [t("blockTitle", [label]), t(siteId2 === "tiktok" ? "blockBodyTikTok" : "blockBody")];
     showBlockOverlay({
       title,
       body,
       own: { text: settings.blockMessage, href: settings.blockLink },
-      // Today's minutes were agreed on beforehand, so the focus lock leaves them alone.
-      lock: timed ? "off" : settings.lock,
+      swaps: settings.swaps,
+      // Today's minutes were agreed on beforehand, so the focus lock leaves them alone. A breath is always fine.
+      lock: timed && settings.lock !== "breathe" ? "off" : settings.lock,
       reason: settings.askReason,
       allowText: timed ? t("blockUseMinutes", [timeLeft(left)]) : t("blockAllow"),
       links: (INSTEAD[siteId2] || []).map(([key, path]) => ({ text: t(key), href: path })),
@@ -2098,7 +2313,7 @@
         else if (history.length > 1) history.back();
         else location.replace("about:blank");
       },
-      onAllowOnce: spent ? null : (why) => {
+      onAllowOnce: spent || strict ? null : (why) => {
         if (timed) {
           if (why) sendRuntimeMessage({ type: "ns.noteAllowed", reason: why, planned: true });
           openFeedOnMinutes(siteId2, url);
@@ -2116,7 +2331,15 @@
   function scheduleWake(siteId2) {
     const now = Date.now();
     const bypassLeft = bypassManager.getRemainingMs(siteId2);
-    const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(scheduleFor(settings, siteId2)) || 0].filter((time) => time > now);
+    const bypassEnd = bypassLeft ? now + bypassLeft : 0;
+    const times = [
+      pausedUntil,
+      pausedUntil - NOTICE_MS,
+      bypassEnd,
+      bypassEnd - NOTICE_MS,
+      nextScheduleCheck(scheduleFor(settings, siteId2)) || 0,
+      nextScheduleCheck(settings.strict) || 0
+    ].filter((time) => time > now);
     clearTimeout(wakeTimer);
     wakeAt = times.length ? Math.min(...times) : Infinity;
     if (wakeAt < Infinity) wakeTimer = setTimeout(applyAll, wakeAt - now + 50);
@@ -2124,6 +2347,7 @@
   function standDown(siteId2, reason) {
     effective = { enabled: false, __siteId: siteId2, __reason: reason };
     setRootFlags(effective);
+    if (reason !== "paused" && reason !== "bypass" && reason !== "minutes") clearNotice();
     setObserverActive(adsActive);
     clearBlockOverlay();
     unhidePage();
@@ -2140,18 +2364,27 @@
       return;
     }
     scheduleWake(siteId2);
-    const paused = pausedUntil > Date.now();
+    const strict = settings.enabled && isStrict(settings);
+    const paused = !strict && pausedUntil > Date.now();
     adsActive = !paused && !!settings.enabled && !!settings.hideAds;
     setAdBlocking(adsActive, siteId2, (amount) => bumpBlocked2(amount, siteId2, true));
     if (adsActive) hideLabelledAds([document]);
     if (wasPaused && !paused) sendRuntimeMessage({ type: "ns.getTotals" });
     wasPaused = paused;
-    const watching = settings.enabled && settings.dailyMinutes > 0 && watch.isOn(siteId2);
+    if (siteId2 === "youtube") {
+      const on = settings.enabled && !paused && isBlockingTime(settings, siteId2);
+      setYouTubeExtras({ home: on && settings.hideYtHome, end: on && settings.hideYtEnd, autoplay: on && settings.stopYtAutoplay });
+    }
+    const watching = settings.enabled && !strict && minutesOn(settings) > 0 && watch.isOn(siteId2);
     if (!watching) stopClock();
-    if (paused) return standDown(siteId2, "paused");
-    if (bypassManager.isActive(siteId2)) return standDown(siteId2, "bypass");
-    if (!isWithinSchedule(scheduleFor(settings, siteId2))) return standDown(siteId2, "schedule");
     const policy = getPolicyForUrl(siteId2, location.href, location.pathname);
+    const bypassLeft = strict ? 0 : bypassManager.getRemainingMs(siteId2);
+    if (paused || bypassLeft) {
+      const left = paused ? pausedUntil - Date.now() : bypassLeft;
+      if (isFeedPage(policy)) announce(left, Math.round((Date.now() + left) / 1e3));
+      return standDown(siteId2, paused ? "paused" : "bypass");
+    }
+    if (!isBlockingTime(settings, siteId2)) return standDown(siteId2, "schedule");
     if (watching) {
       if (minutesLeft() > 0 && watch.visit(siteId2, isFeedPage(policy))) {
         runClock();
@@ -2160,6 +2393,8 @@
       stopClock();
     }
     if (policy.action !== "block") singleVideos.leave();
+    if (settings.enabled && await onAllowedCreator(siteId2, policy)) return token === navToken ? standDown(siteId2, "creator") : void 0;
+    if (token !== navToken) return;
     const channelKeys = await waitForChannelKeys(settings, siteId2);
     if (token !== navToken) return;
     const siteEnabled = isSiteEnabled(settings, siteId2);
@@ -2168,6 +2403,7 @@
     effective.__siteId = siteId2;
     effective.__hideVideos = effective.enabled && !!policy.hidesVideos;
     setRootFlags(effective);
+    clearNotice();
     renameShortFormLabelsOnce(document, effective);
     if (!effective.enabled) {
       setObserverActive(adsActive);
@@ -2189,7 +2425,7 @@
       }
     }
     if (decision.block && single !== "open") {
-      if (!decision.redirectUrl && (settings.dailyMinutes > 0 || settings.blockMessage || settings.blockLink)) {
+      if (!decision.redirectUrl && (minutesOn(settings) > 0 || settings.blockMessage || settings.blockLink || settings.swaps.length)) {
         hardHidePage();
         setObserverActive(false);
         countBlockedPage(siteId2);
@@ -2230,7 +2466,8 @@
     clearBlockOverlay();
     unhidePage();
     hideShortFormLinksOnce(document, effective);
-    setObserverActive(adsActive || !!effective.hideLinks && siteId2 in SITE_LINK_SELECTORS || siteId2 in NAV_LABEL_RULES);
+    markFixed(document, fixes, siteId2);
+    setObserverActive(adsActive || !!fixes.hide[siteId2] || !!effective.hideLinks && siteId2 in SITE_LINK_SELECTORS || siteId2 in NAV_LABEL_RULES);
     debugLog("allowed", { siteId: siteId2, reason: decision.reason, url: location.href });
   }
   var labelRenameAttempts = 0;
@@ -2259,6 +2496,11 @@
     bypassManager.disable(siteId2);
     applyAll();
   }
+  function useFixes(stored) {
+    fixes = settings.quickFixes && stored ? parseFixes(stored) : NO_FIXES;
+    routeCache.clear();
+    for (const el2 of document.querySelectorAll("[data-ns-fixed]")) el2.removeAttribute("data-ns-fixed");
+  }
   async function start() {
     const siteId2 = getSiteId();
     if (siteId2) {
@@ -2270,9 +2512,10 @@
     }
     try {
       settings = await getSettings();
-      const local = await getLocal(["pausedUntil", "allowance"]);
+      const local = await getLocal(["pausedUntil", "allowance", "fixes"]);
       pausedUntil = Number(local?.pausedUntil) || 0;
       allowance = local?.allowance || null;
+      useFixes(local?.fixes);
     } catch {
       settings = { ...DEFAULT_SETTINGS };
     }
@@ -2295,10 +2538,15 @@
         pausedUntil = Number(changes.pausedUntil.newValue) || 0;
         scheduleRouteCheck();
       }
+      if (area === "local" && changes?.fixes) {
+        useFixes(changes.fixes.newValue);
+        scheduleRouteCheck();
+      }
       if (area !== "sync") return;
       const changedKeys = Object.keys(changes || {});
       if (!changedKeys.some((key) => SETTINGS_KEYS_THAT_AFFECT_CONTENT.has(key))) return;
       settings = await getSettings();
+      if (changes.quickFixes) useFixes((await getLocal("fixes"))?.fixes);
       scheduleRouteCheck();
     });
     addRuntimeMessageListener((msg, sender, sendResponse) => {
@@ -2307,7 +2555,9 @@
         const type = getMessageType(msg, CONTENT_MESSAGE_TYPES);
         if (!type) return;
         if (type === "ns.getChannelKey") {
-          sendResponse({ ok: true, channelKeys: getChannelKeys(getSiteId()) });
+          const siteId3 = getSiteId();
+          const creator = findCreator(siteId3, location.href);
+          sendResponse({ ok: true, channelKeys: creator ? [creator] : getChannelKeys(siteId3) });
           return;
         }
         if (type === "ns.getState") {
@@ -2316,7 +2566,7 @@
         }
         if (type === "ns.openFeed") {
           const siteId3 = getSiteId();
-          if (!settings.dailyMinutes || minutesLeft() <= 0) return sendResponse({ ok: false });
+          if (isStrict(settings) || minutesLeft() <= 0) return sendResponse({ ok: false });
           const here = isFeedPage(getPolicyForUrl(siteId3, location.href, location.pathname));
           sendResponse({ ok: true });
           openFeedOnMinutes(siteId3, here ? "" : `${location.origin}${FEED_PATHS[siteId3] || "/"}`);

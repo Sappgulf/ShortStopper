@@ -25,7 +25,7 @@
       <a href="#focus" data-i18n="optLock">Focus lock</a>
       <a href="#screen" data-i18n="optScreen">Block screen</a>
       <a href="#ads" data-i18n="optAds">Ads</a>
-      <a href="#channels" data-i18n="optChannels">YouTube channels</a>
+      <a href="#channels" data-i18n="optChannels">Allowed creators</a>
       <a href="#hide" data-i18n="optHide">What to hide</a>
       <a href="#keys" data-i18n="optKeys">Shortcuts</a>
       <a href="#backup-section" data-i18n="optBackup">Backup</a>
@@ -66,6 +66,10 @@
         <h2 data-i18n="optMinutes">Daily minutes</h2>
         <p class="quiet" data-i18n="optMinutesHelp">Not ready to stop completely? Give yourself a few minutes a day. Feeds stay closed until you open one from the block screen or the popup, and the clock only runs while you watch. When the time is used up, they close until tomorrow.</p>
         <label class="field"><span data-i18n="minutesPerDay">Short videos a day</span><select id="dailyMinutes"></select></label>
+        <div id="windField">
+          <label class="field"><span data-i18n="windName">Take away each week</span><select id="windDown"></select></label>
+          <p class="quiet" id="windText"></p>
+        </div>
       </section>
 
       <section id="hours">
@@ -79,6 +83,11 @@
           <p class="quiet" data-i18n="hoursPerSiteHelp">For example TikTok always blocked, and Instagram only during work.</p>
           <ul id="siteHoursList" class="list"></ul>
         </details>
+        <div id="strictHours">
+          <label class="row"><span data-i18n="strictOn">Hours without breaks</span><input id="strictSwitch" type="checkbox" /></label>
+          <p class="quiet" data-i18n="strictHelp">For the times you slip most. No pause, no daily minutes and nothing to allow, on every site you block. Loosening a setting then takes a 30-second wait.</p>
+          <div id="strictDetail"></div>
+        </div>
       </section>
 
       <section id="focus">
@@ -87,6 +96,7 @@
         <fieldset>
           <legend class="sr" data-i18n="optLock">Focus lock</legend>
           <label class="pick"><input type="radio" name="lock" value="off" /><span data-i18n="lockOff">No lock</span></label>
+          <label class="pick"><input type="radio" name="lock" value="breathe" /><span data-i18n="lockBreatheName">One calm breath, 10 seconds</span></label>
           <label class="pick"><input type="radio" name="lock" value="wait" /><span data-i18n="lockWaitName">Wait 30 seconds</span></label>
           <label class="pick"><input type="radio" name="lock" value="phrase" /><span data-i18n="lockPhraseName">Type a sentence</span></label>
         </fieldset>
@@ -99,6 +109,16 @@
         <p class="quiet" data-i18n="optScreenHelp">Tell yourself what you'd rather be doing. It shows on every block screen, and with an address it becomes a link.</p>
         <label class="stack"><span data-i18n="screenMessage">Your message</span><input id="blockMessage" type="text" maxlength="120" autocomplete="off" placeholder="Go practice guitar" data-i18n-placeholder="screenExample" /></label>
         <label class="stack"><span data-i18n="screenLink">Where it leads (optional)</span><input id="blockLink" type="text" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://" /></label>
+        <h3 class="gap" data-i18n="swapTitle">Things you'd rather do</h3>
+        <p class="quiet" data-i18n="swapHelp">Save up to eight. The block screen suggests one of them.</p>
+        <form id="addSwap" class="add">
+          <label class="sr" for="swapText" data-i18n="swapText">Idea</label>
+          <input id="swapText" type="text" maxlength="60" autocomplete="off" placeholder="Call Dad" data-i18n-placeholder="swapExample" />
+          <label class="sr" for="swapLink" data-i18n="swapLink">Address (optional)</label>
+          <input id="swapLink" type="text" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://" />
+          <button class="btn" type="submit" data-i18n="swapAdd">Add idea</button>
+        </form>
+        <ul id="swapList" class="list"></ul>
       </section>
 
       <section id="ads">
@@ -109,8 +129,8 @@
       </section>
 
       <section id="channels">
-        <h2 data-i18n="optChannels">YouTube channels</h2>
-        <h3 data-i18n="optAllowed">Channels whose Shorts stay open</h3>
+        <h2 data-i18n="optChannels">Allowed creators</h2>
+        <h3 data-i18n="optAllowed">YouTube channels whose Shorts stay open</h3>
         <form id="addChannel" class="add">
           <label class="sr" for="channelName" data-i18n="channelName">Channel handle or address</label>
           <input id="channelName" type="text" placeholder="@channel" autocomplete="off" spellcheck="false" maxlength="200" />
@@ -121,6 +141,15 @@
           <h3 data-i18n="optModes">Channels with their own setting</h3>
           <ul id="overrideList" class="list"></ul>
         </div>
+        <h3 class="gap" data-i18n="creTitle">Instagram and TikTok accounts whose videos stay open</h3>
+        <p class="quiet" data-i18n="creHelp">Their videos open, and the next one by somebody else is blocked again.</p>
+        <form id="addCreator" class="add">
+          <select id="creatorSite" aria-label="Site" data-i18n-label="statsSite"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select>
+          <label class="sr" for="creatorName" data-i18n="creName">Account name or address</label>
+          <input id="creatorName" type="text" placeholder="@name" autocomplete="off" spellcheck="false" maxlength="200" />
+          <button class="btn" type="submit" data-i18n="creAdd">Add account</button>
+        </form>
+        <ul id="creatorList" class="list"></ul>
       </section>
 
       <section id="hide">
@@ -131,6 +160,11 @@
         <label class="row"><span data-i18n="hideMenu">Hide Shorts, Reels and Spotlight in menus</span><input id="hideSidebarEntry" type="checkbox" /></label>
         <label class="row"><span data-i18n="hideTab">Hide the Shorts tab on YouTube channels</span><input id="hideChannelShortsTab" type="checkbox" /></label>
         <p class="quiet" data-i18n="slopNote">A menu entry you keep is renamed “Slop”.</p>
+        <h3 class="gap" data-i18n="ytTitle">What keeps you on YouTube</h3>
+        <p class="quiet" data-i18n="ytHelp">Off unless you want them. Search, subscriptions and the videos themselves stay.</p>
+        <label class="row"><span data-i18n="ytHome">Hide the suggestions on the home page</span><input id="hideYtHome" type="checkbox" /></label>
+        <label class="row"><span data-i18n="ytEnd">Hide the suggestions at the end of a video</span><input id="hideYtEnd" type="checkbox" /></label>
+        <label class="row"><span data-i18n="ytAutoplay">Turn autoplay off</span><input id="stopYtAutoplay" type="checkbox" /></label>
       </section>
 
       <section id="keys">
@@ -152,13 +186,15 @@
 
       <section id="privacy">
         <h2 data-i18n="optPrivacy">Privacy</h2>
-        <p data-i18n="privacyText">Nothing leaves your browser. There is no account, no server and no tracking. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Daily counts, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited.</p>
+        <p data-i18n="privacyText">Nothing about you leaves your browser. There is no account and no tracking, and nothing goes online unless you switch on quick fixes. Your settings are kept in your browser, which copies them to your other devices if its sync is on. Counts for each day and hour, and the reasons you picked, stay on this device for up to 90 days, without the pages, videos or channels you visited.</p>
         <button class="link" id="runSafetyCheck" type="button" data-i18n="privacyShow">Show what it can access</button>
         <pre id="safetyReport" role="status"></pre>
       </section>
 
       <section id="help">
         <h2 data-i18n="optHelp">Help</h2>
+        <label class="row"><span data-i18n="fixName">Get quick fixes</span><input id="quickFixes" type="checkbox" /></label>
+        <p class="quiet" data-i18n="fixHelp">When a site changes and blocking stops working, a repair can arrive before the next update. With this on, ShortStopper fetches a small public list from its own website once a day. It sends nothing about you, and the list can only hide or block more, never run code. Off unless you want it.</p>
         <p data-i18n="helpText">Sites change often, and sometimes a short video gets past. The button opens a report on GitHub with the version filled in. Read it first: nothing is sent until you send it there, and it needs a GitHub account.</p>
         <button class="btn" id="report" type="button" data-i18n="popReport">Something slipped through?</button>
       </section>

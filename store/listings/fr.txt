@@ -9,23 +9,26 @@ CE QU'IL ARRÊTE
 Chaque site a son propre interrupteur.
 
 VOUS FIXEZ LES RÈGLES
+• Commencez en douceur, équilibré ou strict, et changez ensuite ce que vous voulez.
 • Faites une pause de 10 minutes, d'une heure ou jusqu'à demain. Le blocage revient tout seul.
 • Laissez passer la vidéo envoyée par un ami, et arrêtez-vous quand même à la suivante.
-• Ou accordez-vous quelques minutes par jour. Le temps ne compte que pendant que vous regardez, puis tout se ferme jusqu'à demain.
-• Choisissez les jours et les heures, pour tout ou pour un seul site.
-• Autorisez vos chaînes YouTube préférées.
-• Activez le verrou de concentration pour attendre 30 secondes ou taper une phrase avant d'assouplir quoi que ce soit. Il vous ralentit, mais ne peut pas vous empêcher de supprimer l'extension.
-• Faites-vous demander pourquoi avant d'ouvrir un fil, et mettez votre propre message sur l'écran de blocage.
+• Ou accordez-vous quelques minutes par jour, de moins en moins chaque semaine si vous voulez. Le temps ne compte que pendant que vous regardez, et un mot vous prévient une minute avant la fin.
+• Choisissez les jours et les heures, pour tout ou pour un seul site. Interdisez les pauses aux heures où vous craquez le plus.
+• Autorisez vos créateurs préférés sur YouTube, Instagram et TikTok.
+• Activez le verrou de concentration pour respirer calmement, attendre 30 secondes ou taper une phrase avant d'assouplir quoi que ce soit. Il vous ralentit, mais ne peut pas vous empêcher de supprimer l'extension.
+• Faites-vous demander pourquoi avant d'ouvrir un fil, et mettez votre propre message et de meilleures idées sur l'écran de blocage.
 • Mettez en pause avec un raccourci clavier.
 
 OPTIONS EN PLUS, DÉSACTIVÉES AU DÉPART
 • Masquez les publications avec vidéo sur Reddit, X, LinkedIn, Threads ou Tumblr, et les clips sur Twitch. Chrome demande d'abord l'accès à chaque site.
 • Masquez les pubs sur les sites pris en charge, sauf Snapchat. Cela concerne les pubs que le site signale lui-même, et les pubs vidéo passent sans le son à grande vitesse. Les publications des créateurs et les partenariats rémunérés restent.
+• Masquez les suggestions de l'accueil de YouTube et de fin de lecture, et coupez la lecture automatique.
+• Recevez des correctifs rapides. Quand un site change, une petite liste peut arriver avant la prochaine mise à jour. Elle ne contient pas de code.
 
 VOYEZ OÙ VOUS EN ÊTES
-Un tableau de score sur neuf jours, le résumé de la semaine dernière, des fanions pour 7, 30 et 100 jours sans pause et une estimation du temps regagné. Enregistrez le tableau en image si vous voulez le montrer.
+Un tableau de score sur neuf jours, le résumé de la semaine dernière, les heures où vous craquez le plus, des fanions pour 7, 30 et 100 jours sans pause et une estimation du temps regagné. Enregistrez le tableau en image si vous voulez le montrer.
 
 PRIVÉ
-Pas de compte, pas de suivi, et rien n'est envoyé. Les réglages et les totaux quotidiens restent dans le stockage de Chrome. Si quelque chose passe, un bouton ouvre un rapport sur GitHub que vous relisez et envoyez vous-même.
+Pas de compte, pas de suivi, et rien sur vous n'est envoyé. Les réglages et les totaux restent dans le stockage de Chrome. Il ne va en ligne que pour les correctifs rapides, si vous les activez. Si quelque chose passe, un bouton ouvre un rapport sur GitHub que vous relisez et envoyez vous-même.
 
 ShortStopper est un projet indépendant. Il n'est ni créé ni approuvé par les sites sur lesquels il fonctionne.

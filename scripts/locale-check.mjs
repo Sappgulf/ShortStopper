@@ -33,7 +33,7 @@ for (const page of ["popup", "options", "stats", "welcome"]) {
   }
 }
 const scripts = ["popup", "options", "stats", "welcome"].map((page) => `adapters/chrome/${page}/${page}.js`)
-  .concat("adapters/chrome/ui/shared.js", "adapters/chrome/stats/card.js", "adapters/chrome/content_module.js", "ui/overlay.js", "ui/lock.js", "platform/i18n.js");
+  .concat("adapters/chrome/ui/shared.js", "adapters/chrome/stats/card.js", "adapters/chrome/content_module.js", "ui/overlay.js", "ui/lock.js", "adapters/chrome/fixes.js", "platform/i18n.js");
 for (const path of scripts) {
   const code = await readFile(path, "utf8");
   for (const [, key] of code.matchAll(/["'](\w+)["']/g)) if (key in en) used.add(key);

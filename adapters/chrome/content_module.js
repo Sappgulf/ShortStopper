@@ -8,7 +8,7 @@ import { debugLog } from "../../runtime/debug.js";
 import { resolveRoutePolicy, shouldBlockRoute, isSafeRedirectTarget } from "../../policy/decision.js";
 import { getSiteConfig, siteFromHost } from "../../policy/shortform.js";
 import { isSiteEnabled, resolveEffectiveSettings } from "../../policy/settings_policy.js";
-import { isWithinSchedule, nextScheduleCheck, scheduleFor, takeMinutes } from "../../policy/time_policy.js";
+import { isBlockingTime, isStrict, minutesOn, nextScheduleCheck, scheduleFor, takeMinutes } from "../../policy/time_policy.js";
 import { hardHidePage, unhidePage } from "../../ui/page_visibility.js";
 import { clearBlockOverlay, isBlockOverlayOpen, showBlockOverlay } from "../../ui/overlay.js";
 import { setRootFlags } from "../../ui/root_flags.js";
@@ -20,8 +20,12 @@ import {
   sendRuntimeMessage
 } from "../../platform/chrome.js";
 import { CONTENT_MESSAGE_TYPES, getMessageType } from "../../platform/messages.js";
-import { t, timeLeft } from "../../platform/i18n.js";
+import { strictText, t, timeLeft } from "../../platform/i18n.js";
 import { getSettings } from "./storage.js";
+import { findCreator, rememberCreator } from "../../runtime/creator.js";
+import { setYouTubeExtras } from "../../runtime/youtube_extras.js";
+import { NO_FIXES, isBlockedByFix, markFixed, parseFixes } from "../../policy/fixes.js";
+import { clearNotice, showNotice } from "../../ui/notice.js";
 import { hideLabelledAds, setAdBlocking } from "../../runtime/ad_blocker.js";
 
 // ============================================================================
@@ -139,6 +143,8 @@ let mutationFlushTimer = null;
 const SETTINGS_KEYS_THAT_AFFECT_CONTENT = new Set(SYNC_KEYS);
 // How long to wait for YouTube to say whose Short this is.
 const CHANNEL_WAIT_MS = 2500;
+// The notice comes this long before a feed closes.
+const NOTICE_MS = 60_000;
 let pausedUntil = 0;
 let wakeTimer = 0;
 let wakeAt = Infinity;
@@ -148,6 +154,9 @@ let clock = 0;
 let lastTick = 0;
 let unsentMs = 0;
 let wasPaused = false;
+let noticeFor = 0; // the end that has been announced
+/** @type {import("../../policy/fixes.js").Fixes} */
+let fixes = NO_FIXES;
 const singleVideos = createSingleVideos(() => sendRuntimeMessage({ type: "ns.useSingle" }));
 
 // ============================================================================
@@ -210,10 +219,27 @@ function countBlockedPage(siteId) {
 function getPolicyForUrl(siteId, url, pathname) {
   const cached = routeCache.get(url);
   if (cached) return cached;
-  const policy = resolveRoutePolicy(siteId, url, pathname);
+  let policy = resolveRoutePolicy(siteId, url, pathname);
+  if (policy.action !== "block" && isBlockedByFix(fixes, siteId, pathname)) policy = { action: "block", reason: "quick_fix", isFeed: true };
   routeCache.set(url, policy);
   return policy;
 }
+
+const isAllowedCreator = (siteId, url) => settings.creators.length > 0 && settings.creators.includes(findCreator(siteId, url));
+
+/** Is this the page or the video of someone whose videos may open? */
+async function onAllowedCreator(siteId, policy) {
+  const url = location.href;
+  if (isAllowedCreator(siteId, url)) return true;
+  // Only a reel without a name in its address is worth waiting for.
+  if (siteId !== "instagram" || !policy.singleId || findCreator(siteId, url) || !settings.creators.some((key) => key.startsWith("instagram:"))) return false;
+  const until = Date.now() + CHANNEL_WAIT_MS;
+  while (Date.now() < until && location.href === url && !findCreator(siteId, url)) await new Promise((r) => setTimeout(r, 60));
+  return location.href === url && isAllowedCreator(siteId, url);
+}
+
+/** A link that leads to a blocked page, and not to somebody whose videos may open. */
+const isBlockedLink = (siteId, u) => getPolicyForUrl(siteId, u.href, u.pathname).action === "block" && !isAllowedCreator(siteId, u.href);
 
 // ============================================================================
 // LINK HIDING (Batched)
@@ -229,10 +255,11 @@ function processMutationBatch() {
     return;
   }
 
+  for (const node of pendingMutations) markFixed(node, fixes, effective.__siteId);
   const canHideLinks = !!effective.hideLinks;
   const canRename = !!NAV_LABEL_RULES[effective.__siteId];
 
-  if (!canHideLinks && !canRename) {
+  if (!canHideLinks && !canRename) { // the fixes above were all there was to do
     pendingMutations.length = 0;
     return;
   }
@@ -285,7 +312,7 @@ function recheckHiddenCard(a, siteId) {
   const blocked = links.some((link) => {
     try {
       const u = new URL(link.getAttribute("href"), location.origin);
-      return siteFromHost(u.hostname) === siteId && getPolicyForUrl(siteId, u.href, u.pathname).action === "block";
+      return siteFromHost(u.hostname) === siteId && isBlockedLink(siteId, u);
     } catch {
       return false;
     }
@@ -325,7 +352,7 @@ function hideShortFormLinksOnce(rootEl, effective) {
     if (!targetSite || targetSite !== siteId) return;
 
     const policy = getPolicyForUrl(siteId, u.href, u.pathname);
-    if (policy.action !== "block" || (inMessages && policy.singleId)) return;
+    if (!isBlockedLink(siteId, u) || (inMessages && policy.singleId)) return;
     const card = cardFor(a, cardSelectors);
     if (!("nsHiddenLink" in card.dataset)) card.dataset.nsHiddenLink = "";
   });
@@ -536,6 +563,8 @@ function setupClickInterception() {
   window.addEventListener(
     "click",
     (e) => {
+      const clicked = e.target?.closest?.("a[href]");
+      if (clicked) rememberCreator(getSiteId(), clicked.href);
       if (!effective?.enabled || e.defaultPrevented || e.button !== 0 ||
           e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
@@ -560,7 +589,7 @@ function setupClickInterception() {
       if (!targetSite || targetSite !== siteId) return;
 
       const policy = getPolicyForUrl(siteId, u.href, u.pathname);
-      if (policy.action !== "block") return;
+      if (policy.action !== "block" || isAllowedCreator(siteId, u.href)) return;
 
       const decision = shouldBlockRoute(effective, policy, siteId, u.href);
       // One video on its own may open. The page itself decides once it's there.
@@ -606,7 +635,7 @@ const FEED_PATHS = {
 };
 
 const isFeedPage = (policy) => policy.action === "block" || !!policy.hidesVideos;
-const minutesLeft = () => Math.max(0, takeMinutes(allowance, settings.dailyMinutes, 0).leftMs - unsentMs);
+const minutesLeft = () => Math.max(0, takeMinutes(allowance, minutesOn(settings), 0).leftMs - unsentMs);
 
 /** Time runs only while the feed is open and the person can see it. */
 function runClock() {
@@ -617,12 +646,29 @@ function runClock() {
     // A computer that slept in between wasn't watched.
     if (!document.hidden) unsentMs += Math.min(now - lastTick, 2000);
     lastTick = now;
+    announce(minutesLeft(), 1);
     if (minutesLeft() <= 0) {
       sendMinutes();
       watch.stop();
       applyAll();
     } else if (unsentMs >= 5000) sendMinutes();
   }, 1000);
+}
+
+/**
+ * Say once that a feed is about to close.
+ * @param {number} leftMs
+ * @param {number} end which end this is about, so the next one is announced too
+ */
+function announce(leftMs, end) {
+  if (leftMs > NOTICE_MS || leftMs <= 0) {
+    if (noticeFor === end) noticeFor = 0;
+    return;
+  }
+  if (noticeFor === end || document.hidden) return;
+  noticeFor = end;
+  // Opened with less than that left, the button already said so.
+  if (leftMs > NOTICE_MS - 5000) showNotice(t("noticeMinute"));
 }
 
 function stopClock() {
@@ -635,7 +681,7 @@ function sendMinutes() {
   const ms = unsentMs;
   if (!ms) return;
   // Counted here at once, so nothing is free while the message is on its way.
-  allowance = takeMinutes(allowance, settings.dailyMinutes, ms).allowance;
+  allowance = takeMinutes(allowance, minutesOn(settings), ms).allowance;
   unsentMs = 0;
   sendRuntimeMessage({ type: "ns.useMinutes", ms });
 }
@@ -663,20 +709,24 @@ const INSTEAD = {
  */
 function showBlockedOverlay(siteId, { url, reason } = {}) {
   const label = getSiteConfig(siteId)?.label || "";
-  const timed = settings.dailyMinutes > 0;
+  const strict = isStrict(settings);
+  const minutes = minutesOn(settings);
+  const timed = minutes > 0 && !strict;
   const left = timed ? minutesLeft() : 0;
   const spent = timed && left <= 0;
   const [title, body] =
     reason === "next_video" ? [t("blockNextTitle"), t("blockNextBody")]
       : reason === "limit" ? [t("blockLimitTitle"), t("blockLimitBody", [settings.singleLimit])]
-        : spent ? [t("blockSpentTitle", [settings.dailyMinutes]), t("blockSpentBody")]
-          : [t("blockTitle", [label]), t(siteId === "tiktok" ? "blockBodyTikTok" : "blockBody")];
+        : spent ? [t("blockSpentTitle", [minutes]), t("blockSpentBody")]
+          : strict ? [t("blockTitle", [label]), strictText(settings.strict)]
+            : [t("blockTitle", [label]), t(siteId === "tiktok" ? "blockBodyTikTok" : "blockBody")];
   showBlockOverlay({
     title,
     body,
     own: { text: settings.blockMessage, href: settings.blockLink },
-    // Today's minutes were agreed on beforehand, so the focus lock leaves them alone.
-    lock: timed ? "off" : settings.lock,
+    swaps: settings.swaps,
+    // Today's minutes were agreed on beforehand, so the focus lock leaves them alone. A breath is always fine.
+    lock: timed && settings.lock !== "breathe" ? "off" : settings.lock,
     reason: settings.askReason,
     allowText: timed ? t("blockUseMinutes", [timeLeft(left)]) : t("blockAllow"),
     links: (INSTEAD[siteId] || []).map(([key, path]) => ({ text: t(key), href: path })),
@@ -694,7 +744,7 @@ function showBlockedOverlay(siteId, { url, reason } = {}) {
       else if (history.length > 1) history.back();
       else location.replace("about:blank");
     },
-    onAllowOnce: spent ? null : (why) => {
+    onAllowOnce: spent || strict ? null : (why) => {
       if (timed) {
         if (why) sendRuntimeMessage({ type: "ns.noteAllowed", reason: why, planned: true });
         openFeedOnMinutes(siteId, url);
@@ -714,7 +764,11 @@ function showBlockedOverlay(siteId, { url, reason } = {}) {
 function scheduleWake(siteId) {
   const now = Date.now();
   const bypassLeft = bypassManager.getRemainingMs(siteId);
-  const times = [pausedUntil, bypassLeft ? now + bypassLeft : 0, nextScheduleCheck(scheduleFor(settings, siteId)) || 0].filter((time) => time > now);
+  const bypassEnd = bypassLeft ? now + bypassLeft : 0;
+  const times = [
+    pausedUntil, pausedUntil - NOTICE_MS, bypassEnd, bypassEnd - NOTICE_MS,
+    nextScheduleCheck(scheduleFor(settings, siteId)) || 0, nextScheduleCheck(settings.strict) || 0
+  ].filter((time) => time > now);
   clearTimeout(wakeTimer);
   wakeAt = times.length ? Math.min(...times) : Infinity;
   if (wakeAt < Infinity) wakeTimer = setTimeout(applyAll, wakeAt - now + 50);
@@ -724,6 +778,7 @@ function scheduleWake(siteId) {
 function standDown(siteId, reason) {
   effective = { enabled: false, __siteId: siteId, __reason: reason };
   setRootFlags(effective);
+  if (reason !== "paused" && reason !== "bypass" && reason !== "minutes") clearNotice();
   setObserverActive(adsActive);
   clearBlockOverlay();
   unhidePage();
@@ -743,7 +798,9 @@ async function applyAll() {
   }
 
   scheduleWake(siteId);
-  const paused = pausedUntil > Date.now();
+  // During hours without breaks nothing that was allowed before counts.
+  const strict = settings.enabled && isStrict(settings);
+  const paused = !strict && pausedUntil > Date.now();
 
   // Ads have their own switch, apart from the short-form ones.
   adsActive = !paused && !!settings.enabled && !!settings.hideAds;
@@ -754,13 +811,22 @@ async function applyAll() {
   if (wasPaused && !paused) sendRuntimeMessage({ type: "ns.getTotals" });
   wasPaused = paused;
 
-  const watching = settings.enabled && settings.dailyMinutes > 0 && watch.isOn(siteId);
-  if (!watching) stopClock();
-  if (paused) return standDown(siteId, "paused");
-  if (bypassManager.isActive(siteId)) return standDown(siteId, "bypass");
-  if (!isWithinSchedule(scheduleFor(settings, siteId))) return standDown(siteId, "schedule");
+  if (siteId === "youtube") {
+    const on = settings.enabled && !paused && isBlockingTime(settings, siteId);
+    setYouTubeExtras({ home: on && settings.hideYtHome, end: on && settings.hideYtEnd, autoplay: on && settings.stopYtAutoplay });
+  }
 
+  const watching = settings.enabled && !strict && minutesOn(settings) > 0 && watch.isOn(siteId);
+  if (!watching) stopClock();
   const policy = getPolicyForUrl(siteId, location.href, location.pathname);
+  const bypassLeft = strict ? 0 : bypassManager.getRemainingMs(siteId);
+  if (paused || bypassLeft) {
+    const left = paused ? pausedUntil - Date.now() : bypassLeft;
+    if (isFeedPage(policy)) announce(left, Math.round((Date.now() + left) / 1000));
+    return standDown(siteId, paused ? "paused" : "bypass");
+  }
+  if (!isBlockingTime(settings, siteId)) return standDown(siteId, "schedule");
+
   if (watching) {
     if (minutesLeft() > 0 && watch.visit(siteId, isFeedPage(policy))) {
       runClock();
@@ -769,6 +835,8 @@ async function applyAll() {
     stopClock();
   }
   if (policy.action !== "block") singleVideos.leave();
+  if (settings.enabled && await onAllowedCreator(siteId, policy)) return token === navToken ? standDown(siteId, "creator") : undefined;
+  if (token !== navToken) return;
   const channelKeys = await waitForChannelKeys(settings, siteId);
   if (token !== navToken) return;
 
@@ -779,6 +847,7 @@ async function applyAll() {
   effective.__siteId = siteId;
   effective.__hideVideos = effective.enabled && !!policy.hidesVideos;
   setRootFlags(effective);
+  clearNotice();
 
   renameShortFormLabelsOnce(document, effective);
 
@@ -806,7 +875,7 @@ async function applyAll() {
 
   if (decision.block && single !== "open") {
     // Someone with minutes to use, or words of their own to read, gets the block screen.
-    if (!decision.redirectUrl && (settings.dailyMinutes > 0 || settings.blockMessage || settings.blockLink)) {
+    if (!decision.redirectUrl && (minutesOn(settings) > 0 || settings.blockMessage || settings.blockLink || settings.swaps.length)) {
       hardHidePage();
       setObserverActive(false);
       countBlockedPage(siteId);
@@ -861,7 +930,8 @@ async function applyAll() {
   clearBlockOverlay();
   unhidePage();
   hideShortFormLinksOnce(document, effective);
-  setObserverActive(adsActive || (!!effective.hideLinks && siteId in SITE_LINK_SELECTORS) || siteId in NAV_LABEL_RULES);
+  markFixed(document, fixes, siteId);
+  setObserverActive(adsActive || !!fixes.hide[siteId] || (!!effective.hideLinks && siteId in SITE_LINK_SELECTORS) || siteId in NAV_LABEL_RULES);
 
   debugLog("allowed", { siteId, reason: decision.reason, url: location.href });
 }
@@ -913,6 +983,12 @@ function disableBypass(siteId) {
 // ENTRY POINT
 // ============================================================================
 
+function useFixes(stored) {
+  fixes = settings.quickFixes && stored ? parseFixes(stored) : NO_FIXES;
+  routeCache.clear();
+  for (const el of document.querySelectorAll("[data-ns-fixed]")) el.removeAttribute("data-ns-fixed");
+}
+
 export async function start() {
   const siteId = getSiteId();
   if (siteId) {
@@ -925,9 +1001,10 @@ export async function start() {
 
   try {
     settings = await getSettings();
-    const local = await getLocal(["pausedUntil", "allowance"]);
+    const local = await getLocal(["pausedUntil", "allowance", "fixes"]);
     pausedUntil = Number(local?.pausedUntil) || 0;
     allowance = local?.allowance || null;
+    useFixes(local?.fixes);
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
@@ -958,10 +1035,15 @@ export async function start() {
       pausedUntil = Number(changes.pausedUntil.newValue) || 0;
       scheduleRouteCheck();
     }
+    if (area === "local" && changes?.fixes) {
+      useFixes(changes.fixes.newValue);
+      scheduleRouteCheck();
+    }
     if (area !== "sync") return;
     const changedKeys = Object.keys(changes || {});
     if (!changedKeys.some((key) => SETTINGS_KEYS_THAT_AFFECT_CONTENT.has(key))) return;
     settings = await getSettings();
+    if (changes.quickFixes) useFixes((await getLocal("fixes"))?.fixes);
     scheduleRouteCheck();
   });
 
@@ -972,7 +1054,9 @@ export async function start() {
       if (!type) return;
 
       if (type === "ns.getChannelKey") {
-        sendResponse({ ok: true, channelKeys: getChannelKeys(getSiteId()) });
+        const siteId = getSiteId();
+        const creator = findCreator(siteId, location.href);
+        sendResponse({ ok: true, channelKeys: creator ? [creator] : getChannelKeys(siteId) });
         return;
       }
 
@@ -983,7 +1067,7 @@ export async function start() {
 
       if (type === "ns.openFeed") {
         const siteId = getSiteId();
-        if (!settings.dailyMinutes || minutesLeft() <= 0) return sendResponse({ ok: false });
+        if (isStrict(settings) || minutesLeft() <= 0) return sendResponse({ ok: false });
         const here = isFeedPage(getPolicyForUrl(siteId, location.href, location.pathname));
         sendResponse({ ok: true });
         openFeedOnMinutes(siteId, here ? "" : `${location.origin}${FEED_PATHS[siteId] || "/"}`);

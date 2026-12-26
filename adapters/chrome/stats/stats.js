@@ -1,7 +1,7 @@
 import { sendRuntimeMessage, setLocal } from "../../../platform/chrome.js";
-import { localizePage, t } from "../../../platform/i18n.js";
+import { clockTime, localizePage, t } from "../../../platform/i18n.js";
 import { REASONS, SITES, sanitizeSettings } from "../../../storage/settings.js";
-import { MILESTONES, adsInDay, bestStreak, lastWeek, reasonCounts, streak, todayKey, weeks } from "../../../storage/stats.js";
+import { MILESTONES, adsInDay, bestStreak, findPattern, hourCounts, lastWeek, reasonCounts, streak, todayKey, weeks } from "../../../storage/stats.js";
 import { REASON_TEXT } from "../../../ui/lock.js";
 import { getSettings } from "../storage.js";
 import { $, change, drawNumber, report } from "../ui/shared.js";
@@ -141,6 +141,39 @@ function drawReasons(days) {
   }));
 }
 
+const two = (n) => String(n).padStart(2, "0");
+const strictFor = (found) => ({ on: true, days: found.days, from: `${two(found.from)}:00`, to: `${two(found.to)}:00` });
+
+/** The hours of the last four weeks, and the stretch that stands out. */
+function drawPattern(stats) {
+  const counts = hourCounts(lastDays(28).map((key) => stats.days?.[key]));
+  const found = findPattern(stats);
+  $("pattern").hidden = !found;
+  if (!found) return;
+  const inside = (hour) => (hour - found.from + 24) % 24 < (found.to - found.from + 24) % 24;
+  const days = { 5: "patWeekdays", 2: "patWeekend", 7: "patEveryDay" }[found.days.length];
+  const text = t(days, [Math.round(found.share * 100), clockTime(found.from), clockTime(found.to)]);
+  $("patternText").textContent = text;
+  $("hourBars").setAttribute("aria-label", text);
+  const most = Math.max(...counts);
+  $("hourBars").replaceChildren(...counts.map((count, hour) => {
+    const bar = document.createElement("i");
+    bar.style.height = `${(count / most) * 100}%`;
+    bar.className = inside(hour) ? "peak" : "";
+    bar.title = `${clockTime(hour)}: ${number(count)}`;
+    return bar;
+  }));
+  $("hourNames").replaceChildren(...[0, 6, 12, 18].map((hour) => cell(clockTime(hour), "", "span")));
+  const closed = JSON.stringify(settings.strict) === JSON.stringify(strictFor(found));
+  $("closeHours").hidden = $("patternHelp").hidden = closed;
+  $("patternStatus").textContent = closed ? t("patDone") : "";
+  $("closeHours").onclick = async () => {
+    const result = await change(settings, { strict: strictFor(found) });
+    if (result === "saved") drawPattern(stats);
+    else report(result, $("patternStatus"));
+  };
+}
+
 async function openShare() {
   const days = lastDays(INNINGS);
   const count = (site, key) => latest.days?.[key]?.channels?.[`site:${site.id}`] || 0;
@@ -227,6 +260,7 @@ async function refresh() {
   drawBoard(stats, totals?.blockedTotal || 0);
   drawRecap(stats);
   drawFlags(stats);
+  drawPattern(stats);
   drawReasons(list.map((d) => stats.days?.[d.key]));
   drawTime(stats);
   drawChart(list);

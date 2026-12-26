@@ -23,6 +23,7 @@ FILES=(
   adapters/chrome/service_worker.js
   adapters/chrome/storage.js
   adapters/chrome/optional_sites.js
+  adapters/chrome/fixes.js
   adapters/chrome/generated/content.js
   adapters/chrome/no_shorts.css
   adapters/chrome/block-overlay.css
@@ -32,7 +33,9 @@ FILES=(
   adapters/chrome/stats
   adapters/chrome/welcome
   platform
+  policy/fixes.js
   policy/lock_policy.js
+  policy/route_policy.js
   policy/settings_policy.js
   policy/shortform.js
   policy/shorts.js
@@ -49,6 +52,10 @@ FILES=(
 
 # -X leaves out machine-specific file details, so the same files give the same list.
 zip -q -X -r "$OUT_ZIP" "${FILES[@]}" -x "*.DS_Store"
+CHECK="$(mktemp -d)"
+trap 'rm -rf "$CHECK"' EXIT
+unzip -q "$OUT_ZIP" -d "$CHECK"
+node scripts/package-check.mjs "$CHECK" || { rm -f "$OUT_ZIP"; exit 1; }
 echo "Created: $OUT_ZIP"
 
 if [[ $STORE == 0 ]]; then

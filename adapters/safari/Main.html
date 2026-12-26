@@ -2,24 +2,159 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="../Style.css">
   <title>ShortStopper</title>
 </head>
 <body>
   <header>
-    <img src="../Icon.png" width="88" height="88" alt="">
-    <h1>Turn ShortStopper on in Safari</h1>
+    <div class="wrap">
+      <img src="../Icon.png" width="76" height="76" alt="">
+      <h1 data-t="title">Turn it on in Safari</h1>
+      <p id="lede" data-t="lede">ShortStopper closes short video feeds on websites and leaves the rest open. Safari needs your OK first.</p>
+      <button id="settings" type="button" data-t="button" hidden>Open Safari's settings</button>
+    </div>
   </header>
-  <main>
-    <ol>
-      <li>Open <b>Settings</b>, then <b>Apps</b>, then <b>Safari</b>.</li>
-      <li>Tap <b>Extensions</b>, then <b>ShortStopper</b>, and allow it.</li>
-      <li>Under <b>Permissions</b>, allow the sites you want it to cover.</li>
-      <li>In Safari, tap the page menu beside the address to pause or change it.</li>
-    </ol>
-    <p>It works on websites in Safari. The YouTube, Instagram and TikTok apps are separate, and no extension can reach them.</p>
+  <main class="wrap">
+    <section id="steps">
+      <h2 data-t="how">How to turn it on</h2>
+      <ol>
+        <li data-t="s1">Open Settings, then Apps, then Safari, then Extensions.</li>
+        <li data-t="s2">Tap ShortStopper and switch on Allow Extension.</li>
+        <li data-t="s3">Under Permissions, allow the sites you want it to cover.</li>
+      </ol>
+    </section>
+    <section>
+      <h2 data-t="use">Using it</h2>
+      <p data-t="use1">In Safari, tap the page menu beside the address, then ShortStopper. There you pause it, pick your sites and open all options.</p>
+      <p data-t="use2">Start by choosing how firm it should be: from twenty minutes a day to no feeds at all.</p>
+    </section>
+    <section>
+      <h2 data-t="covers">What it covers</h2>
+      <dl>
+        <div><dt>YouTube</dt><dd>Shorts</dd></div>
+        <div><dt>Instagram, Facebook</dt><dd>Reels</dd></div>
+        <div><dt>TikTok</dt><dd data-t="feeds">All feeds</dd></div>
+        <div><dt>Snapchat</dt><dd>Spotlight</dd></div>
+        <div><dt>Pinterest</dt><dd>Watch</dd></div>
+      </dl>
+      <p data-t="apps">It works on websites in Safari. The apps of YouTube, Instagram and TikTok are separate, and no extension can reach them. Many people delete those apps and use the websites.</p>
+    </section>
+    <footer>
+      <button type="button" data-open="privacy" data-t="privacy">Privacy policy</button>
+      <button type="button" data-open="help" data-t="help">Report a problem</button>
+    </footer>
   </main>
+  <script>
+    const TEXTS = {
+      "es": {
+        "title": "Actívalo en Safari",
+        "lede": "ShortStopper cierra los feeds de videos cortos en los sitios web y deja abierto lo demás. Safari necesita antes tu permiso.",
+        "button": "Abrir los ajustes de Safari",
+        "how": "Cómo activarlo",
+        "s1": "Abre Ajustes, luego Apps, luego Safari y luego Extensiones.",
+        "s2": "Toca ShortStopper y activa Permitir extensión.",
+        "s3": "En Permisos, permite los sitios que quieras cubrir.",
+        "use": "Cómo se usa",
+        "use1": "En Safari, toca el menú de página junto a la dirección y luego ShortStopper. Ahí lo pausas, eliges tus sitios y abres todas las opciones.",
+        "use2": "Empieza eligiendo qué tan firme debe ser: desde veinte minutos al día hasta ningún feed.",
+        "covers": "Qué cubre",
+        "feeds": "Todos los feeds",
+        "apps": "Funciona en los sitios web en Safari. Las apps de YouTube, Instagram y TikTok van aparte, y ninguna extensión puede llegar a ellas. Mucha gente borra esas apps y usa los sitios web.",
+        "privacy": "Política de privacidad",
+        "help": "Informar de un problema",
+        "on": {
+          "title": "ShortStopper está activo",
+          "lede": "Los feeds de videos cortos están cerrados en Safari en los sitios que permitiste. Lo demás funciona como antes.",
+          "button": "Cambiarlo en los ajustes de Safari"
+        }
+      },
+      "fr": {
+        "title": "Activez-la dans Safari",
+        "lede": "ShortStopper ferme les fils de vidéos courtes sur les sites web et laisse le reste ouvert. Safari a d'abord besoin de votre accord.",
+        "button": "Ouvrir les réglages de Safari",
+        "how": "Comment l'activer",
+        "s1": "Ouvrez Réglages, puis Apps, puis Safari, puis Extensions.",
+        "s2": "Touchez ShortStopper et activez Autoriser l'extension.",
+        "s3": "Sous Autorisations, autorisez les sites à couvrir.",
+        "use": "Comment l'utiliser",
+        "use1": "Dans Safari, touchez le menu de page à côté de l'adresse, puis ShortStopper. Vous pouvez y faire une pause, choisir vos sites et ouvrir toutes les options.",
+        "use2": "Commencez par choisir le niveau de fermeté : de vingt minutes par jour à aucun fil.",
+        "covers": "Ce qu'elle couvre",
+        "feeds": "Tous les fils",
+        "apps": "Elle agit sur les sites web dans Safari. Les apps YouTube, Instagram et TikTok sont à part, et aucune extension ne peut les atteindre. Beaucoup de gens suppriment ces apps et utilisent les sites web.",
+        "privacy": "Politique de confidentialité",
+        "help": "Signaler un problème",
+        "on": {
+          "title": "ShortStopper est activée",
+          "lede": "Les fils de vidéos courtes sont fermés dans Safari sur les sites autorisés. Le reste fonctionne comme avant.",
+          "button": "Modifier dans les réglages de Safari"
+        }
+      },
+      "de": {
+        "title": "In Safari einschalten",
+        "lede": "ShortStopper schließt Kurzvideo-Feeds auf Websites und lässt den Rest offen. Safari braucht zuerst dein Okay.",
+        "button": "Safari-Einstellungen öffnen",
+        "how": "So schaltest du es ein",
+        "s1": "Öffne Einstellungen, dann Apps, dann Safari, dann Erweiterungen.",
+        "s2": "Tippe auf ShortStopper und schalte „Erweiterung erlauben“ ein.",
+        "s3": "Erlaube unter „Berechtigungen“ die gewünschten Seiten.",
+        "use": "So benutzt du es",
+        "use1": "Tippe in Safari auf das Seitenmenü neben der Adresse und dann auf ShortStopper. Dort machst du Pause, wählst deine Seiten und öffnest alle Optionen.",
+        "use2": "Wähle zuerst, wie streng es sein soll: von zwanzig Minuten am Tag bis zu gar keinen Feeds.",
+        "covers": "Was es abdeckt",
+        "feeds": "Alle Feeds",
+        "apps": "Es wirkt auf Websites in Safari. Die Apps von YouTube, Instagram und TikTok sind getrennt, und keine Erweiterung kann sie erreichen. Viele löschen diese Apps und nutzen die Websites.",
+        "privacy": "Datenschutzerklärung",
+        "help": "Problem melden",
+        "on": {
+          "title": "ShortStopper ist an",
+          "lede": "Kurzvideo-Feeds sind in Safari auf den erlaubten Seiten geschlossen. Alles andere geht wie zuvor.",
+          "button": "In den Safari-Einstellungen ändern"
+        }
+      },
+      "pt": {
+        "title": "Ative no Safari",
+        "lede": "O ShortStopper fecha os feeds de vídeos curtos nos sites e deixa o resto aberto. Antes, o Safari precisa da sua permissão.",
+        "button": "Abrir os ajustes do Safari",
+        "how": "Como ativar",
+        "s1": "Abra Ajustes, depois Apps, depois Safari e depois Extensões.",
+        "s2": "Toque em ShortStopper e ative Permitir Extensão.",
+        "s3": "Em Permissões, permita os sites que você quer cobrir.",
+        "use": "Como usar",
+        "use1": "No Safari, toque no menu da página ao lado do endereço e depois em ShortStopper. Ali você pausa, escolhe seus sites e abre todas as opções.",
+        "use2": "Comece escolhendo quão firme deve ser: de vinte minutos por dia até nenhum feed.",
+        "covers": "O que ele cobre",
+        "feeds": "Todos os feeds",
+        "apps": "Ele funciona nos sites dentro do Safari. Os apps do YouTube, Instagram e TikTok são separados, e nenhuma extensão chega até eles. Muita gente apaga esses apps e usa os sites.",
+        "privacy": "Política de privacidade",
+        "help": "Relatar um problema",
+        "on": {
+          "title": "O ShortStopper está ativo",
+          "lede": "Os feeds de vídeos curtos estão fechados no Safari nos sites que você permitiu. O resto funciona como antes.",
+          "button": "Mudar nos ajustes do Safari"
+        }
+      }
+    };
+    const lang = (navigator.language || "en").slice(0, 2);
+    const own = TEXTS[lang];
+    if (own) {
+      document.documentElement.lang = lang;
+      for (const el of document.querySelectorAll("[data-t]")) el.textContent = own[el.dataset.t] || el.textContent;
+    }
+    const ON = { title: "ShortStopper is on", lede: "Short video feeds are closed in Safari on the sites you allowed. Everything else works as before.", button: "Change it in Safari's settings", ...own?.on };
+    const OFF = Object.fromEntries(["title", "lede", "button"].map((key) => [key, document.querySelector(`[data-t="${key}"]`).textContent]));
+    // The app calls this once it has asked Safari.
+    function show(isOn) {
+      for (const [key, text] of Object.entries(isOn ? ON : OFF)) document.querySelector(`[data-t="${key}"]`).textContent = text;
+      document.body.dataset.on = String(isOn);
+      document.getElementById("settings").hidden = false;
+      document.getElementById("steps").hidden = isOn;
+    }
+    const tell = (name) => window.webkit?.messageHandlers.controller.postMessage(name);
+    document.getElementById("settings").addEventListener("click", () => tell("settings"));
+    for (const button of document.querySelectorAll("[data-open]")) button.addEventListener("click", () => tell(button.dataset.open));
+  </script>
 </body>
 </html>

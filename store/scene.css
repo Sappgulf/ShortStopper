@@ -21,3 +21,12 @@ p { font-size: 25px; line-height: 1.42; color: #d5e2d9; margin-top: 28px; max-wi
 .marquee div { position: absolute; left: 660px; top: 50%; transform: translateY(-50%); width: 660px; }
 .marquee h1 { font-size: 150px; }
 .marquee p { font-size: 34px; max-width: none; color: #cfe3d4; }
+.app { width: 100vw; height: 100vh; border: 0; }
+.app .mark { display: none; }
+.app .copy { left: 26px; top: 44px; right: 26px; width: auto; transform: none; }
+.app h1 { font-size: 60px; }
+.app p { max-width: none; margin-top: 14px; font-size: 18.5px; line-height: 1.38; }
+.app .frame { border-radius: 14px 14px 0 0; }
+.pad .copy { left: 65px; top: 72px; right: 65px; }
+.pad h1 { font-size: 112px; }
+.pad p { font-size: 28px; margin-top: 20px; }

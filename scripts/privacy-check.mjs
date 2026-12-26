@@ -13,8 +13,9 @@ const ROOTS = [
 ];
 
 const NETWORK_PATTERNS = [
-  // The one exception reads the font files inside the extension itself.
-  /fetch\s*\((?!getRuntimeUrl\(`assets\/fonts\/)/,
+  // Two exceptions: the font files inside the extension itself, and the quick
+  // fixes, checked below.
+  /fetch\s*\((?!getRuntimeUrl\(`assets\/fonts\/|FIXES_URL, \{ credentials: "omit", referrerPolicy: "no-referrer")/,
   /XMLHttpRequest/,
   /navigator\.sendBeacon/,
   /sendBeacon\s*\(/,
@@ -54,6 +55,17 @@ async function main() {
         hits.push({ file, pattern: pattern.toString() });
       }
     }
+  }
+
+  // Quick fixes: one address, one place, after asking whether the switch is on, and off by default.
+  const fixes = await fs.readFile("adapters/chrome/fixes.js", "utf8");
+  const uses = (await Promise.all(files.map((file) => fs.readFile(file, "utf8")))).join("\n").match(/fetch\s*\(FIXES_URL/g) || [];
+  const settings = await fs.readFile("storage/settings.js", "utf8");
+  if (uses.length !== 1 ||
+      !fixes.includes('const FIXES_URL = "https://short-stopper.vercel.app/fixes.json";') ||
+      !(fixes.indexOf("if (!quickFixes) return") > 0 && fixes.indexOf("if (!quickFixes) return") < fixes.indexOf("fetch(")) ||
+      !settings.includes("quickFixes: false")) {
+    hits.push({ file: "adapters/chrome/fixes.js", pattern: "quick fixes must stay one address, asked for only when switched on" });
   }
 
   if (hits.length) {

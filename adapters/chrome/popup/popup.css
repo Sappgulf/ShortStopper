@@ -1,7 +1,7 @@
 body { width: min(348px, 100vw); background: var(--panel); font-size: 14.5px; line-height: 1.4; }
 
-/* An iPhone shows the popup as a sheet as wide as the screen. */
-@supports (-webkit-touch-callout: none) { body { width: 100%; } }
+/* An iPhone shows the popup as a sheet as wide as the screen, an iPad as a bubble as narrow as it can be. */
+@supports (-webkit-touch-callout: none) { body { width: 100%; min-width: 348px; } }
 
 header { padding: 8px 16px 13px; border-bottom: 4px solid var(--pole); }
 .power h1 { font-size: 27px; }
@@ -22,6 +22,7 @@ h2 { font-size: 19px; margin-bottom: 3px; }
 
 .pauses { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; margin: 6px 0 4px; }
 .pauses .btn { padding: 5px 8px; min-height: 36px; font-size: 13.5px; }
+#noBreaks { margin: 2px 0 6px; color: var(--quiet); }
 #resume { width: 100%; margin: 6px 0 4px; }
 
 .minutes { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-variant-numeric: tabular-nums; }

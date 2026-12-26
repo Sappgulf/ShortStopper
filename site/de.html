@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShortStopper: Shorts-, Reels- und TikTok-Feeds in Chrome blockieren</title>
+  <meta name="description" content="Eine kostenlose Chrome-Erweiterung, die Kurzvideo-Feeds blockiert und normale Videos, Suche und Nachrichten in Ruhe lässt. Ohne Konto, ohne Tracking.">
+  <meta name="theme-color" content="#1d4a37">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://short-stopper.vercel.app/de">
+  <meta property="og:title" content="ShortStopper">
+  <meta property="og:description" content="Videos behalten. Feed auslassen.">
+  <meta property="og:image" content="https://short-stopper.vercel.app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://short-stopper.vercel.app/de">
+  <link rel="alternate" hreflang="en" href="https://short-stopper.vercel.app/">
+  <link rel="alternate" hreflang="es" href="https://short-stopper.vercel.app/es">
+  <link rel="alternate" hreflang="fr" href="https://short-stopper.vercel.app/fr">
+  <link rel="alternate" hreflang="de" href="https://short-stopper.vercel.app/de">
+  <link rel="alternate" hreflang="pt-br" href="https://short-stopper.vercel.app/pt-br">
+  <link rel="alternate" hreflang="x-default" href="https://short-stopper.vercel.app/">
+  <link rel="icon" href="/assets/icon48.png" sizes="48x48">
+  <link rel="preload" href="/assets/fonts/board.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/json" id="texts">{"callStopped":"Gestoppt","callOpen":"Offen","callNone":"Unklar","bad":"Das ist keine Webadresse. Füge eine wie youtube.com/shorts/… ein.","elsewhere":"ShortStopper läuft nicht auf $1. Dort ändert sich nichts.","player":"Das Short öffnet sich im normalen YouTube-Player, ohne ein nächstes zum Weiterwischen.","tab":"Du landest auf dem Profil selbst, ohne den Tab mit Kurzvideos.","single":"Du kannst einzelne Videos auf $1 auch zulassen und trotzdem beim nächsten stoppen.","covered":"ShortStopper deckt die Seite ab. Suche, Nachrichten und Profile auf TikTok bleiben offen.","home":"Du landest stattdessen auf der Startseite von $1.","posts":"Wenn du $1 einschaltest, werden Beiträge mit Video beim Scrollen ausgeblendet.","same":"Dieser Teil von $1 funktioniert wie immer.","copied":"Kopiert. Füge es in die Adressleiste von Chrome ein.","copyFailed":"Kopieren ging nicht. Markiere die Adresse und kopiere sie selbst.","hints":{"en":"Read this page in English","es":"Leer esta página en español","fr":"Lire cette page en français","pt-br":"Ler esta página em português"}}</script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="hint" data-hint hidden></a>
+  <a class="skip" href="#top">Zum Inhalt</a>
+  <div class="wall">
+    <header class="wrap site-head">
+      <a href="#top" class="brand"><img src="/assets/icon128.png" alt="" width="36" height="36">ShortStopper</a>
+      <nav aria-label="Hauptmenü"><a href="#missions">Installieren</a><a href="#troubleshoot">Hilfe</a><a href="https://github.com/Sappgulf/ShortStopper">Quellcode</a></nav>
+    </header>
+
+    <main id="top">
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title"><span>Videos behalten.</span> <span>Feed auslassen.</span></h1>
+          <p class="lede">ShortStopper blockiert Shorts, Reels, TikTok und andere endlose Videofeeds in Chrome. Normale Videos, Suche und Nachrichten bleiben, wo sie sind.</p>
+          <a href="/download" class="button">Für Chrome herunterladen</a>
+          <p class="note">Kostenlos. Version 2.3.0 ist ein direkter Download für Chrome am Computer, du <a href="#missions">lädst sie also von Hand</a>.</p>
+        </div>
+        <picture class="popup">
+          <source srcset="/assets/popup-dark-de.png" media="(prefers-color-scheme: dark)">
+          <img src="/assets/popup-light-de.png" width="348" height="502" alt="Das ShortStopper-Fenster über einer YouTube-Seite: die Zahlen von heute, Schalter für diese Seite und diesen Kanal, drei Pausenlängen und ein Werbeschalter, die anderen Seiten eingeklappt.">
+        </picture>
+      </section>
+
+      <section class="wrap score" aria-labelledby="score-title">
+        <h2 id="score-title">Was gestoppt wird und was bleibt</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="score-title">
+          <table>
+            <thead><tr><th scope="col">Seite</th><th scope="col">Gestoppt</th><th scope="col">Bleibt offen</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">YouTube</th><td>Shorts-Feed, -Reihen und -Tabs</td><td>Videos, Suche, Abos</td></tr>
+              <tr><th scope="row">Instagram</th><td>Reels</td><td>Beiträge, Storys, Nachrichten</td></tr>
+              <tr><th scope="row">TikTok</th><td>Für dich, Folge ich, Entdecken</td><td>Suche, Profile, Nachrichten</td></tr>
+              <tr><th scope="row">Facebook</th><td>Reels</td><td>Gruppen, Veranstaltungen, Marketplace</td></tr>
+              <tr><th scope="row">Snapchat</th><td>Spotlight</td><td>Chat, Profile</td></tr>
+              <tr><th scope="row">Pinterest</th><td>Watch</td><td>Pins, Pinnwände, Suche</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Schalte jede Seite einzeln ein oder aus. Du kannst auch Videobeiträge auf Reddit, X, LinkedIn, Threads und Tumblr und Clips auf Twitch ausblenden. Diese sind anfangs aus, und Chrome fragt vorher nach dem Zugriff.</p>
+      </section>
+    </main>
+  </div>
+
+  <section class="wrap demo" aria-labelledby="demo-title" data-demo>
+    <div>
+      <h2 id="demo-title">Ein Besuch von Anfang bis Ende</h2>
+      <ol>
+        <li><h3>Du öffnest TikTok</h3><p>Aus Gewohnheit, wie immer.</p></li>
+        <li><h3>Der Feed startet gar nicht</h3><p>Stattdessen siehst du deine eigenen Ideen.</p></li>
+        <li><h3>Du machst etwas Besseres</h3><p>Ein Klick, und du bist da.</p></li>
+      </ol>
+      <button type="button" class="again" data-again hidden>Noch einmal abspielen</button>
+    </div>
+    <div class="stage" role="img" aria-label="Ein gezeichnetes Beispiel: Jemand tippt tiktok.com, der Sperrbildschirm von ShortStopper erscheint mit der Idee „Gitarre üben“, und ein Klick öffnet eine Gitarrenstunde.">
+      <div class="bar"><i></i><i></i><i></i><span class="address"><span class="typed">tiktok.com</span><span class="arrived">chords.example</span></span><b class="count"><span>0</span><span>1</span></b></div>
+      <div class="view">
+        <div class="blocked"><strong>TikTok: blockiert</strong><div><p>Wie wäre es stattdessen damit?</p><p class="idea">Gitarre üben</p><span class="back">Zurück</span></div></div>
+        <div class="lesson"><strong>Deine ersten drei Akkorde</strong>
+          <svg viewBox="0 0 330 112" aria-hidden="true"><text x="44" y="14">Em</text><path d="M12 24V104"/><path d="M25 24V104"/><path d="M38 24V104"/><path d="M51 24V104"/><path d="M64 24V104"/><path d="M77 24V104"/><path d="M12 24H77"/><path d="M12 44H77"/><path d="M12 64H77"/><path d="M12 84H77"/><path d="M12 104H77"/><circle cx="25" cy="54" r="5.5"/><circle cx="38" cy="54" r="5.5"/><text x="164" y="14">G</text><path d="M132 24V104"/><path d="M145 24V104"/><path d="M158 24V104"/><path d="M171 24V104"/><path d="M184 24V104"/><path d="M197 24V104"/><path d="M132 24H197"/><path d="M132 44H197"/><path d="M132 64H197"/><path d="M132 84H197"/><path d="M132 104H197"/><circle cx="132" cy="74" r="5.5"/><circle cx="145" cy="54" r="5.5"/><circle cx="197" cy="74" r="5.5"/><text x="284" y="14">C</text><path d="M252 24V104"/><path d="M265 24V104"/><path d="M278 24V104"/><path d="M291 24V104"/><path d="M304 24V104"/><path d="M317 24V104"/><path d="M252 24H317"/><path d="M252 44H317"/><path d="M252 64H317"/><path d="M252 84H317"/><path d="M252 104H317"/><circle cx="265" cy="74" r="5.5"/><circle cx="278" cy="54" r="5.5"/><circle cx="304" cy="34" r="5.5"/></svg></div>
+        <svg class="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 11-6.5 1 3.8 7-2.8 1.5-3.7-7L5 20z"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap check" aria-labelledby="check-title" hidden>
+    <div>
+      <h2 id="check-title">Einen Link prüfen</h2>
+      <p>Füge eine Adresse ein und sieh die Entscheidung. Sie fällt hier auf der Seite nach den Regeln der Erweiterung, und die Adresse wird nirgendwohin gesendet.</p>
+    </div>
+    <div>
+      <form data-check>
+        <label class="sr" for="link">Webadresse</label>
+        <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="youtube.com/shorts/dQw4w9WgXcQ">
+        <button class="button" type="submit">Prüfen</button>
+      </form>
+      <div class="result" role="status"><strong data-call="stopped">Gestoppt</strong><span data-why>Das Short öffnet sich im normalen YouTube-Player, ohne ein nächstes zum Weiterwischen.</span></div>
+      <p class="examples">Oder probier <button type="button" data-example>tiktok.com/foryou</button> <button type="button" data-example>tiktok.com/messages</button> <button type="button" data-example>instagram.com/reel/C1a2b3</button> <button type="button" data-example>youtube.com/feed/subscriptions</button></p>
+    </div>
+  </section>
+
+  <section class="wrap own" aria-labelledby="own-title">
+    <h2 id="own-title">Du bestimmst die Regeln</h2>
+    <dl>
+      <div><dt>Mach eine Pause</dt><dd>10 Minuten, eine Stunde oder bis morgen. Danach blockiert es von selbst wieder.</dd></div>
+      <div><dt>Gönn dir ein paar Minuten</dt><dd>Lege fest, wie viele am Tag. Die Uhr läuft nur, während du schaust, und eine Minute vor Schluss bekommst du Bescheid.</dd></div>
+      <div><dt>Gewöhn es dir ab</dt><dd>Lass die Minuten jede Woche schrumpfen: zwanzig, fünfzehn, zehn, dann keine mehr.</dd></div>
+      <div><dt>Öffne das eine von Freunden</dt><dd>Lass einzelne Videos durch, oder nur ein paar am Tag. Das nächste in der Reihe wird trotzdem gestoppt.</dd></div>
+      <div><dt>Blockiere zu festen Zeiten</dt><dd>Wähle Tage und Zeiten, etwa werktags von neun bis fünf. Jede Seite kann eigene haben.</dd></div>
+      <div><dt>Schließ deine schwachen Stunden</dt><dd>Die Statistik zeigt, wann du am ehesten schwach wirst. Ein Knopf schließt Pausen zu diesen Zeiten aus.</dd></div>
+      <div><dt>Behalte Lieblings-Creator</dt><dd>Erlaube die Kurzvideos der YouTube-Kanäle und der Instagram- und TikTok-Konten deiner Wahl.</dd></div>
+      <div><dt>Mach das Nachgeben schwerer</dt><dd>Bevor sich etwas lockert, atmest du ruhig durch, wartest 30 Sekunden oder tippst einen Satz.</dd></div>
+      <div><dt>Sag erst, warum</dt><dd>Wähle einen Grund, bevor ein Feed aufgeht. Die Statistik zeigt, was dich am meisten hineinzieht.</dd></div>
+      <div><dt>Hab etwas Besseres parat</dt><dd>Hinterlass dir eine Nachricht und ein paar Ideen. Der Sperrbildschirm zeigt sie, wenn du sie brauchst.</dd></div>
+      <div><dt>Mach YouTube ruhiger</dt><dd>Blende Vorschläge auf der Startseite und am Videoende aus und schalte Autoplay ab. Jedes hat seinen Schalter.</dd></div>
+      <div><dt>Blende auch Werbung aus</dt><dd>Ein Schalter für Werbung auf YouTube, Instagram, Facebook, Pinterest und in der TikTok-Suche. Anfangs aus.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap picture" aria-labelledby="stats-title">
+    <div>
+      <h2 id="stats-title">Sieh, was du ausgelassen hast</h2>
+      <p>Eine Anzeigetafel für neun Tage, deine Serie ohne Pause und eine Schätzung der gewonnenen Zeit. Sonntags gibt es einen Wochenrückblick, und du kannst die Tafel als Bild speichern und teilen. Die Zahlen bleiben auf deinem Computer. Sie verraten nicht, welche Seiten, Videos oder Kanäle du besucht hast.</p>
+    </div>
+    <img src="/assets/stats-de.png" width="1180" height="626" loading="lazy" alt="Die Statistikseite mit Beispielzahlen: eine Tafel mit einer Zeile je Seite, einer Spalte für jeden der neun Tage und einer Summe.">
+  </section>
+
+  <section class="wrap install" id="missions" aria-labelledby="install-title">
+    <h2 id="install-title">In Chrome am Computer installieren</h2>
+    <ol>
+      <li><h3>Herunterladen und entpacken</h3><p>Leg den Ordner an einen festen Platz. Chrome startet ShortStopper von dort.</p><a class="button" href="/download">Für Chrome herunterladen</a></li>
+      <li><h3>Die Erweiterungsseite öffnen</h3><p>Füge diese Adresse in Chrome ein und schalte oben rechts den <strong>Entwicklermodus</strong> ein.</p><p class="copy"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions" hidden>Kopieren</button></p><p data-copy-status role="status"></p></li>
+      <li><h3>Den Ordner laden</h3><p>Wähle <strong>Entpackte Erweiterung laden</strong> und dann den Ordner, in dem <code>manifest.json</code> liegt. Es öffnet sich eine Seite, auf der du wählst, wie streng es sein soll.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap help" id="troubleshoot" aria-labelledby="help-title">
+    <h2 id="help-title">Hilfe</h2>
+    <div>
+      <details><summary>Chrome meldet, dass das Manifest fehlt</summary><p>Entpacke zuerst den Download. Wähle dann den Ordner, in dem <code>manifest.json</code> direkt liegt, nicht das ZIP oder den Ordner darüber.</p></details>
+      <details><summary>Ich sehe „Entpackte Erweiterung laden“ nicht</summary><p>Prüfe, ob der Entwicklermodus an ist. Firmen oder Schulen können ihn auf ihren Computern abgeschaltet haben. Dann lässt sich ShortStopper dort nicht installieren.</p></details>
+      <details><summary>Ich sehe immer noch Kurzvideos</summary><p>Öffne ShortStopper über die Symbolleiste. Prüfe, ob es nicht pausiert und die Seite eingeschaltet ist, und lade den Tab neu. Wenn es weiter passiert, <a href="https://github.com/Sappgulf/ShortStopper/issues">melde es</a> mit dem Namen der Seite. Lass private Adressen weg.</p></details>
+      <details><summary>Wie aktualisiere ich?</summary><p>Ersetze die Dateien in deinem ShortStopper-Ordner durch die neuen. Klicke auf <code>chrome://extensions</code> bei ShortStopper auf <strong>Neu laden</strong> und lade offene Tabs neu. Deine Einstellungen bleiben.</p></details>
+      <details><summary>Was speichert es?</summary><p>Deine Einstellungen und Zahlen für jeden Tag und jede Stunde, im Speicher von Chrome. Es gibt kein Konto und kein Tracking, und online geht es nur, wenn du die Schnellreparaturen einschaltest. Ist die Chrome-Synchronisierung an, kopiert Chrome deine Einstellungen in deine anderen Browser. Die <a href="/privacy" hreflang="en">Datenschutzerklärung</a> (auf Englisch) nennt alles.</p></details>
+      <details><summary>Welche Sprachen spricht es?</summary><p>Deutsch, Englisch, Spanisch, Französisch und brasilianisches Portugiesisch. Es folgt der Sprache von Chrome.</p></details>
+    </div>
+  </section>
+
+  <footer class="wall">
+    <div class="wrap"><span>ShortStopper von <a href="https://austinmadeit.com/">Austin</a></span><a href="/privacy">Datenschutz</a><a href="/checksums/ShortStopper-2.3.0-SHA256.txt">Prüfsumme</a></div>
+    <nav class="wrap languages" aria-label="Sprache"><a href="/" hreflang="en" lang="en">English</a><a href="/es" hreflang="es" lang="es">Español</a><a href="/fr" hreflang="fr" lang="fr">Français</a><a href="/de" hreflang="de" lang="de" aria-current="page">Deutsch</a><a href="/pt-br" hreflang="pt-br" lang="pt-br">Português</a></nav>
+  </footer>
+</body>
+</html>

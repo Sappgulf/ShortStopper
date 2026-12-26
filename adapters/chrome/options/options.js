@@ -1,14 +1,20 @@
 import { addStorageChangeListener, createTab, getRuntimeUrl, getShortcuts, openShortcutSettings, permissionsGetAll } from "../../../platform/chrome.js";
 import { localizePage, t } from "../../../platform/i18n.js";
+import { creatorFromUrl } from "../../../policy/route_policy.js";
+import { siteFromHost } from "../../../policy/shortform.js";
+import { minutesOn, windDownEnd } from "../../../policy/time_policy.js";
 import { channelKeyFromUrl, normalizeKey } from "../../../runtime/channel.js";
-import { DEFAULT_SETTINGS, SITES, TOGGLE_KEYS, cleanLink, sanitizeSettings } from "../../../storage/settings.js";
+import { CREATOR, DEFAULT_SETTINGS, MAX_SWAPS, SITES, TOGGLE_KEYS, cleanLink, sanitizeSettings } from "../../../storage/settings.js";
+import { todayKey } from "../../../storage/stats.js";
 import { getSettings } from "../storage.js";
 import { $, change, openReport, report, siteOn, siteRow, sitesOf, watchAccess } from "../ui/shared.js";
 
 let settings;
 let mainHours;
+let strictHours;
 const siteHours = {};
 const MINUTES = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
+const STEPS = [0, 1, 2, 3, 5, 10, 15];
 
 function smallButton(text, about, onClick) {
   const button = document.createElement("button");
@@ -27,6 +33,60 @@ function item(text, ...controls) {
   li.append(span, ...controls);
   return li;
 }
+
+const nameOf = (id) => SITES.find((site) => site.id === id).name;
+
+function drawMinutes() {
+  const today = minutesOn(settings);
+  const choices = [...new Set([...MINUTES, today])].sort((a, b) => a - b);
+  $("dailyMinutes").replaceChildren(...choices.map((n) => new Option(n ? t("minutesCount", [n]) : t("minutesNone"), String(n), false, n === today)));
+  $("windField").hidden = !settings.dailyMinutes;
+  const steps = [...new Set([...STEPS, settings.windDown])].sort((a, b) => a - b);
+  $("windDown").replaceChildren(...steps.map((n) => new Option(n ? t("minutesCount", [n]) : t("windNone"), String(n), false, n === settings.windDown)));
+  const end = windDownEnd(settings);
+  $("windText").textContent = !end ? "" : today
+    ? t("windPlan", [today, end.toLocaleDateString([], { day: "numeric", month: "long" })])
+    : t("windDone");
+}
+
+/** Every change starts the wind-down again from today's minutes. */
+function saveMinutes(dailyMinutes, step) {
+  const windDown = dailyMinutes ? step : 0;
+  return save({ dailyMinutes, windDown, windDownFrom: windDown ? todayKey() : "" });
+}
+
+function drawSwaps() {
+  $("swapList").replaceChildren(...settings.swaps.map((swap) => item(
+    swap.link ? `${swap.text} (${new URL(swap.link).hostname.replace(/^www\./, "")})` : swap.text,
+    smallButton(t("channelRemove"), swap.text, () => save({ swaps: settings.swaps.filter((other) => other !== swap) }))
+  )));
+}
+
+function drawCreators() {
+  $("creatorList").replaceChildren(...settings.creators.map((key) => {
+    const [site, name] = key.split(":");
+    const text = `@${name} (${nameOf(site)})`;
+    return item(text, smallButton(t("channelRemove"), text, () => save({ creators: settings.creators.filter((other) => other !== key) })));
+  }));
+}
+
+/** "@name", a bare name, or the address of an account or one of its videos. */
+function readCreator(text, site) {
+  const value = text.trim();
+  if (/^[\w.-]+\.[a-z]{2,}\/|^https?:/i.test(value)) {
+    try {
+      const url = new URL(/^https?:/i.test(value) ? value : `https://${value}`);
+      return creatorFromUrl(siteFromHost(url.hostname), url.href);
+    } catch {
+      return null;
+    }
+  }
+  const key = `${site}:${value.replace(/^@/, "").toLowerCase()}`;
+  return CREATOR.test(key) ? key : null;
+}
+
+/** What was typed as an address: https is added, and "" means it isn't one. */
+const readLink = (typed) => cleanLink(!typed || /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
 
 function drawChannels() {
   const allowed = settings.channelWhitelist.map((key) => item(key, smallButton(t("channelRemove"), key, () =>
@@ -69,8 +129,13 @@ function draw() {
   mainHours.draw(settings.schedule);
   drawSiteHours();
 
-  const choices = [...new Set([...MINUTES, settings.dailyMinutes])].sort((a, b) => a - b);
-  $("dailyMinutes").replaceChildren(...choices.map((n) => new Option(n ? t("minutesCount", [n]) : t("minutesNone"), String(n), false, n === settings.dailyMinutes)));
+  $("strictSwitch").checked = settings.strict.on;
+  $("strictDetail").hidden = !settings.strict.on;
+  strictHours.draw(settings.strict);
+
+  drawMinutes();
+  drawSwaps();
+  drawCreators();
   // A save that comes back late mustn't wipe what is being typed.
   for (const id of ["blockMessage", "blockLink"]) if (document.activeElement !== $(id)) $(id).value = settings[id];
 
@@ -155,6 +220,7 @@ function hoursEditor(onChange, ids = {}) {
   };
 }
 
+const saveStrict = () => save({ strict: { on: $("strictSwitch").checked, ...strictHours.read() } });
 const saveSchedule = () => save({ schedule: { on: $("scheduleOn").checked, ...mainHours.read() } });
 
 /** One line for each site: the hours above, always, or hours of its own. */
@@ -193,6 +259,7 @@ async function drawKeys() {
   const names = { "_execute_action": t("keysPopup"), "toggle-pause": t("shortcutPause") };
   const keys = (await getShortcuts()).filter((command) => names[command.name]);
   $("keys").hidden = !keys.length;
+  document.querySelector('a[href="#keys"]').hidden = !keys.length;
   $("keyList").replaceChildren(...keys.map((command) => {
     const key = document.createElement("kbd");
     key.textContent = command.shortcut || t("keysNone");
@@ -207,6 +274,8 @@ async function drawKeys() {
   $("postSites").append(...sitesOf("posts").map((site) => siteRow(site, site.name)));
   mainHours = hoursEditor(saveSchedule, { days: "days", from: "scheduleFrom", to: "scheduleTo" });
   $("mainHours").append(mainHours.box);
+  strictHours = hoursEditor(saveStrict, { days: "strictDays", from: "strictFrom", to: "strictTo" });
+  $("strictDetail").append(strictHours.box);
   makeSiteHours();
   void drawKeys();
   settings = await getSettings();
@@ -224,11 +293,33 @@ async function drawKeys() {
     save({ singleLimit: sanitizeSettings({ singleLimit: $("singleLimit").valueAsNumber }).singleLimit });
   });
   $("scheduleOn").addEventListener("change", saveSchedule);
-  $("dailyMinutes").addEventListener("change", () => save({ dailyMinutes: Number($("dailyMinutes").value) }));
+  $("strictSwitch").addEventListener("change", saveStrict);
+  $("dailyMinutes").addEventListener("change", () => saveMinutes(Number($("dailyMinutes").value), settings.windDown));
+  $("windDown").addEventListener("change", () => saveMinutes(minutesOn(settings), Number($("windDown").value)));
+  $("addSwap").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const typed = $("swapLink").value.trim();
+    const [swap] = sanitizeSettings({ swaps: [{ text: $("swapText").value, link: readLink(typed) }] }).swaps;
+    if (!swap) return $("swapText").focus();
+    if (typed && !swap.link) return report(t("linkInvalid"));
+    if (settings.swaps.length >= MAX_SWAPS) return report(t("swapFull"));
+    if (await save({ swaps: [...settings.swaps, swap] })) {
+      $("swapText").value = $("swapLink").value = "";
+      $("swapText").focus();
+    }
+  });
+  $("addCreator").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = readCreator($("creatorName").value, $("creatorSite").value);
+    if (!key) return report(t("creInvalid"));
+    if (settings.creators.includes(key)) return report(t("creThere"));
+    if (settings.creators.length >= 500) return report(t("channelsFull"));
+    if (await save({ creators: [...settings.creators, key] })) $("creatorName").value = "";
+  });
   $("blockMessage").addEventListener("change", () => save({ blockMessage: sanitizeSettings({ blockMessage: $("blockMessage").value }).blockMessage }));
   $("blockLink").addEventListener("change", () => {
     const typed = $("blockLink").value.trim();
-    const link = cleanLink(!typed || /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+    const link = readLink(typed);
     if (typed && !link) return report(t("linkInvalid"));
     save({ blockLink: link });
   });

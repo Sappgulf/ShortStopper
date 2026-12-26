@@ -34,7 +34,7 @@ ShortStopper is a Chrome extension that blocks short video feeds. The rest of ea
 3. Open `chrome://extensions` in Chrome
 4. Enable **Developer mode** (toggle in top right)
 5. Click **Load unpacked**.
-6. Select the extracted folder that contains `manifest.json`. A page opens where you choose your sites. Pin ShortStopper from the extensions menu to reach its pause and site controls.
+6. Select the extracted folder that contains `manifest.json`. A page opens where you pick how firm it should be: gentle, balanced or strict. Pin ShortStopper from the extensions menu to reach its pause and site controls.
 
 > This is an unpacked Chrome release, not a Chrome Web Store listing. For an update, replace the files in the same unpacked folder and use **Reload** on its extension card. Then reload any site tabs that were already open.
 
@@ -67,26 +67,32 @@ bash scripts/safari.sh macos  # Mac app, needs Xcode
 
 - **Edge** takes the Chrome package as it is. Open `edge://extensions`, turn on Developer mode and load the folder.
 - **Firefox** 140 or later. Open `about:debugging`, choose This Firefox, then Load Temporary Add-on. It stays until Firefox closes. A lasting install needs Mozilla's signature. This build has not been run in Firefox yet.
-- **Safari** 18 or later. The script builds an unsigned app for the simulator. For your own phone, open the project it makes in Xcode and choose your team. The iPhone build has been tried in the simulator with TikTok and YouTube. The Mac build has only been compiled.
+- **Safari** 18 or later. The script builds an unsigned app for the simulator. For your own phone or the App Store, see [store/APP_STORE.md](store/APP_STORE.md). The app has been tried with TikTok in the iPhone and iPad simulators, not yet on a real device. The Mac build has only been compiled.
 
 On a phone it covers websites in the browser. No extension can reach the YouTube, Instagram or TikTok apps.
 
 ## Features
 
+### Setup
+Gentle, Balanced or Strict sets everything in one tap. Every part can be changed later.
+
 ### Blocking
 - **Feeds only.** Normal videos, search, profiles and messages stay open.
 - **A useful way out.** A Short opens in YouTube's regular player. Other feeds send you to the site's home page. Where that page is a feed too, as on TikTok, a block screen offers search and messages instead.
 - **Single videos.** Let the one a friend sent open, always or a few times a day. The next one is still stopped. Off by default.
-- **YouTube channels.** Allow the Shorts of channels you pick, or give a channel its own setting.
+- **Allowed creators.** Allow the short videos of YouTube channels and of Instagram and TikTok accounts you pick, or give a YouTube channel its own setting.
+- **A quieter YouTube.** Hide the suggestions on the home page and at the end of a video, and turn autoplay off. Each has its own switch, off by default.
+- **Quick fixes.** Off by default. Once a day, fetch a small list that repairs blocking when a site changes.
 
 ### Your rules
 - **Pause** for 10 minutes, an hour or until tomorrow. Blocking comes back by itself.
-- **Daily minutes.** A few minutes a day instead of none. The clock runs only while you watch, and then feeds are closed until tomorrow.
+- **Daily minutes.** A few minutes a day instead of none. The clock runs only while you watch, and then feeds are closed until tomorrow. A notice appears one minute before the end. With wind-down on, the minutes shrink each week.
 - **Blocking hours** on the days and times you choose, for everything or for one site.
+- **Hours without breaks** for the times you slip most. No pause and no daily minutes then. Stats finds those times and sets them with one button.
 - **Ask me why first.** Pick a reason before a pause or a feed opens. Stats show what pulls you in.
-- **Your own block screen.** Add a message, and a link to go with it.
+- **Your own block screen.** Add a message with a link, and a list of better things to do.
 - **Keyboard shortcuts** to open the popup, and to pause and start again.
-- **Focus lock.** Wait 30 seconds or type a sentence before you can loosen anything. It slows you down. It can't stop you from removing the extension.
+- **Focus lock.** Take one calm breath, wait 30 seconds or type a sentence before you can loosen anything. It slows you down. It can't stop you from removing the extension.
 
 ### Ads
 - **One switch, off by default.** It hides posts, results and banners that YouTube, Instagram, Facebook, Pinterest and TikTok search mark as ads.
@@ -111,11 +117,12 @@ English, Spanish, French, German and Brazilian Portuguese. Texts are in `_locale
 
 ## Privacy
 
-**ShortStopper does not collect, transmit, or sell any data.**
+**ShortStopper does not collect, transmit, or sell anything about you.**
 
 - Settings stored in `chrome.storage.sync`, which Chrome copies between your browsers if Chrome Sync is on
 - All stats stored locally in `chrome.storage.local`
-- No external network requests. "Something slipped through?" opens a GitHub form that you send yourself
+- No network requests, unless you switch on quick fixes. That fetches one public file a day and sends nothing about you
+- "Something slipped through?" opens a GitHub form that you send yourself
 - No analytics or tracking
 - No accounts required
 

@@ -1,4 +1,4 @@
-import { todayKey } from "../storage/stats.js";
+import { daysBetween, todayKey } from "../storage/stats.js";
 
 const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
 
@@ -54,6 +54,31 @@ export function nextScheduleStart(schedule, now = new Date()) {
  * @param {string} siteId
  */
 export const scheduleFor = (settings, siteId) => settings.siteSchedules?.[siteId] || settings.schedule;
+
+/** Are these the hours without breaks? */
+export const isStrict = (settings, now = new Date()) => !!settings.strict?.on && isWithinSchedule(settings.strict, now);
+
+/** Is blocking on for this site right now? Hours without breaks count on every site. */
+export const isBlockingTime = (settings, siteId, now = new Date()) =>
+  isStrict(settings, now) || isWithinSchedule(scheduleFor(settings, siteId), now);
+
+/**
+ * How many minutes there are on a day. With wind-down on, fewer each week.
+ * @param {{ dailyMinutes: number, windDown?: number, windDownFrom?: string }} settings
+ * @param {Date} [now]
+ */
+export function minutesOn({ dailyMinutes, windDown = 0, windDownFrom = "" }, now = new Date()) {
+  if (!windDown || !windDownFrom) return dailyMinutes;
+  const weeks = Math.max(0, Math.floor(daysBetween(windDownFrom, todayKey(now)) / 7));
+  return Math.max(0, dailyMinutes - weeks * windDown);
+}
+
+/** The day on which no minutes are left, or null without wind-down. */
+export function windDownEnd({ dailyMinutes, windDown, windDownFrom }) {
+  if (!windDown || !windDownFrom || !dailyMinutes) return null;
+  const [year, month, day] = windDownFrom.split("-").map(Number);
+  return new Date(year, month - 1, day + 7 * Math.ceil(dailyMinutes / windDown));
+}
 
 /**
  * Take time from today's minutes. Asking with 0 only looks.

@@ -9,23 +9,26 @@ O QUE ELE BARRA
 Cada site tem sua própria chave.
 
 VOCÊ FAZ AS REGRAS
+• Comece suave, equilibrado ou rígido, e mude qualquer parte depois.
 • Pause por 10 minutos, uma hora ou até amanhã. O bloqueio volta sozinho.
 • Deixe passar o vídeo que alguém mandou e pare mesmo assim no próximo.
-• Ou dê a si alguns minutos por dia. O relógio só corre enquanto você assiste, e depois tudo fecha até amanhã.
-• Escolha os dias e horários, para tudo ou para um site só.
-• Libere seus canais favoritos do YouTube.
-• Ative a trava de foco para esperar 30 segundos ou digitar uma frase antes de afrouxar algo. Ela atrasa você, mas não impede que você remova a extensão.
-• Faça o ShortStopper perguntar o motivo antes de abrir um feed e coloque sua própria mensagem na tela de bloqueio.
+• Ou dê a si alguns minutos por dia, menos a cada semana se quiser. O relógio só corre enquanto você assiste, e há um aviso um minuto antes do fim.
+• Escolha os dias e horários, para tudo ou para um site só. Elimine pausas nas horas em que você mais escorrega.
+• Libere seus criadores favoritos no YouTube, Instagram e TikTok.
+• Ative a trava de foco para respirar com calma, esperar 30 segundos ou digitar uma frase antes de afrouxar algo. Ela atrasa você, mas não impede que você remova a extensão.
+• Faça o ShortStopper perguntar o motivo antes de abrir um feed, e coloque sua própria mensagem e ideias melhores na tela de bloqueio.
 • Pause com um atalho de teclado.
 
 EXTRAS OPCIONAIS, DESLIGADOS ATÉ VOCÊ ATIVAR
 • Oculte posts com vídeo no Reddit, X, LinkedIn, Threads ou Tumblr, e clipes na Twitch. O Chrome pede acesso a cada site antes.
 • Oculte anúncios nos sites compatíveis, menos no Snapchat. Vale para os anúncios que o próprio site identifica, e os anúncios em vídeo passam sem som e em alta velocidade. Posts dos criadores e parcerias pagas continuam.
+• Oculte as sugestões da página inicial do YouTube e do fim da reprodução, e desligue a reprodução automática.
+• Receba consertos rápidos. Quando um site muda, uma pequena lista pode chegar antes da próxima atualização. Ela não contém código.
 
 VEJA COMO ESTÁ INDO
-Um placar de nove dias, o resumo da semana passada, flâmulas por 7, 30 e 100 dias sem pausa e uma estimativa do tempo recuperado. Salve o placar como imagem se quiser mostrar.
+Um placar de nove dias, o resumo da semana passada, as horas em que você mais escorrega, flâmulas por 7, 30 e 100 dias sem pausa e uma estimativa do tempo recuperado. Salve o placar como imagem se quiser mostrar.
 
 PRIVADO
-Sem conta, sem rastreamento e nada é enviado. As configurações e contagens diárias ficam no armazenamento do Chrome. Se algo escapar, um botão abre um relato no GitHub que você mesmo lê e envia.
+Sem conta, sem rastreamento e nada sobre você é enviado. As configurações e contagens ficam no armazenamento do Chrome. Ele só usa a internet para buscar consertos rápidos, se você ligar. Se algo escapar, um botão abre um relato no GitHub que você mesmo lê e envia.
 
 O ShortStopper é um projeto independente. Não é feito nem apoiado pelos sites em que funciona.

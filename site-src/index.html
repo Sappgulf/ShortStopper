@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#1d4a37">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://short-stopper.vercel.app{{path}}">
+  <meta property="og:title" content="ShortStopper">
+  <meta property="og:description" content="{{hero1}} {{hero2}}">
+  <meta property="og:image" content="https://short-stopper.vercel.app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://short-stopper.vercel.app{{path}}">
+  <!-- languages -->
+  <link rel="icon" href="/assets/icon48.png" sizes="48x48">
+  <link rel="preload" href="/assets/fonts/board.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/json" id="texts"><!-- texts --></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="hint" data-hint hidden></a>
+  <a class="skip" href="#top">{{skip}}</a>
+  <div class="wall">
+    <header class="wrap site-head">
+      <a href="#top" class="brand"><img src="/assets/icon128.png" alt="" width="36" height="36">ShortStopper</a>
+      <nav aria-label="{{navMain}}"><a href="#missions">{{navInstall}}</a><a href="#troubleshoot">{{navHelp}}</a><a href="https://github.com/Sappgulf/ShortStopper">{{navSource}}</a></nav>
+    </header>
+
+    <main id="top">
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title"><span>{{hero1}}</span> <span>{{hero2}}</span></h1>
+          <p class="lede">{{lede}}</p>
+          <a href="/download" class="button">{{download}}</a>
+          <p class="note">{{heroNote}}</p>
+        </div>
+        <picture class="popup">
+          <source srcset="/assets/popup-dark{{suffix}}.png" media="(prefers-color-scheme: dark)">
+          <img src="/assets/popup-light{{suffix}}.png" width="348" height="{{popupHeight}}" alt="{{popupAlt}}">
+        </picture>
+      </section>
+
+      <section class="wrap score" aria-labelledby="score-title">
+        <h2 id="score-title">{{scoreTitle}}</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="score-title">
+          <table>
+            <thead><tr><th scope="col">{{site}}</th><th scope="col">{{stopped}}</th><th scope="col">{{stays}}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">YouTube</th><td>{{yt1}}</td><td>{{yt2}}</td></tr>
+              <tr><th scope="row">Instagram</th><td>Reels</td><td>{{ig2}}</td></tr>
+              <tr><th scope="row">TikTok</th><td>{{tt1}}</td><td>{{tt2}}</td></tr>
+              <tr><th scope="row">Facebook</th><td>Reels</td><td>{{fb2}}</td></tr>
+              <tr><th scope="row">Snapchat</th><td>Spotlight</td><td>{{sc2}}</td></tr>
+              <tr><th scope="row">Pinterest</th><td>Watch</td><td>{{pi2}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">{{scoreNote}}</p>
+      </section>
+    </main>
+  </div>
+
+  <section class="wrap demo" aria-labelledby="demo-title" data-demo>
+    <div>
+      <h2 id="demo-title">{{demoTitle}}</h2>
+      <ol>
+        <li><h3>{{demo1}}</h3><p>{{demo1b}}</p></li>
+        <li><h3>{{demo2}}</h3><p>{{demo2b}}</p></li>
+        <li><h3>{{demo3}}</h3><p>{{demo3b}}</p></li>
+      </ol>
+      <button type="button" class="again" data-again hidden>{{demoAgain}}</button>
+    </div>
+    <div class="stage" role="img" aria-label="{{demoAlt}}">
+      <div class="bar"><i></i><i></i><i></i><span class="address"><span class="typed">tiktok.com</span><span class="arrived">chords.example</span></span><b class="count"><span>0</span><span>1</span></b></div>
+      <div class="view">
+        <div class="blocked"><strong>{{demoBlocked}}</strong><div><p>{{demoLead}}</p><p class="idea">{{demoIdea}}</p><span class="back">{{demoBack}}</span></div></div>
+        <div class="lesson"><strong>{{demoLesson}}</strong>
+          <svg viewBox="0 0 330 112" aria-hidden="true"><text x="44" y="14">Em</text><path d="M12 24V104"/><path d="M25 24V104"/><path d="M38 24V104"/><path d="M51 24V104"/><path d="M64 24V104"/><path d="M77 24V104"/><path d="M12 24H77"/><path d="M12 44H77"/><path d="M12 64H77"/><path d="M12 84H77"/><path d="M12 104H77"/><circle cx="25" cy="54" r="5.5"/><circle cx="38" cy="54" r="5.5"/><text x="164" y="14">G</text><path d="M132 24V104"/><path d="M145 24V104"/><path d="M158 24V104"/><path d="M171 24V104"/><path d="M184 24V104"/><path d="M197 24V104"/><path d="M132 24H197"/><path d="M132 44H197"/><path d="M132 64H197"/><path d="M132 84H197"/><path d="M132 104H197"/><circle cx="132" cy="74" r="5.5"/><circle cx="145" cy="54" r="5.5"/><circle cx="197" cy="74" r="5.5"/><text x="284" y="14">C</text><path d="M252 24V104"/><path d="M265 24V104"/><path d="M278 24V104"/><path d="M291 24V104"/><path d="M304 24V104"/><path d="M317 24V104"/><path d="M252 24H317"/><path d="M252 44H317"/><path d="M252 64H317"/><path d="M252 84H317"/><path d="M252 104H317"/><circle cx="265" cy="74" r="5.5"/><circle cx="278" cy="54" r="5.5"/><circle cx="304" cy="34" r="5.5"/></svg></div>
+        <svg class="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l14 11-6.5 1 3.8 7-2.8 1.5-3.7-7L5 20z"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap check" aria-labelledby="check-title" hidden>
+    <div>
+      <h2 id="check-title">{{checkTitle}}</h2>
+      <p>{{checkText}}</p>
+    </div>
+    <div>
+      <form data-check>
+        <label class="sr" for="link">{{checkLabel}}</label>
+        <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="youtube.com/shorts/dQw4w9WgXcQ">
+        <button class="button" type="submit">{{checkButton}}</button>
+      </form>
+      <div class="result" role="status"><strong data-call="stopped">{{script.callStopped}}</strong><span data-why>{{script.player}}</span></div>
+      <p class="examples">{{checkOr}} <button type="button" data-example>tiktok.com/foryou</button> <button type="button" data-example>tiktok.com/messages</button> <button type="button" data-example>instagram.com/reel/C1a2b3</button> <button type="button" data-example>youtube.com/feed/subscriptions</button></p>
+    </div>
+  </section>
+
+  <section class="wrap own" aria-labelledby="own-title">
+    <h2 id="own-title">{{ownTitle}}</h2>
+    <dl>
+      <div><dt>{{own1}}</dt><dd>{{own1b}}</dd></div>
+      <div><dt>{{own2}}</dt><dd>{{own2b}}</dd></div>
+      <div><dt>{{own3}}</dt><dd>{{own3b}}</dd></div>
+      <div><dt>{{own4}}</dt><dd>{{own4b}}</dd></div>
+      <div><dt>{{own5}}</dt><dd>{{own5b}}</dd></div>
+      <div><dt>{{own6}}</dt><dd>{{own6b}}</dd></div>
+      <div><dt>{{own7}}</dt><dd>{{own7b}}</dd></div>
+      <div><dt>{{own8}}</dt><dd>{{own8b}}</dd></div>
+      <div><dt>{{own9}}</dt><dd>{{own9b}}</dd></div>
+      <div><dt>{{own10}}</dt><dd>{{own10b}}</dd></div>
+      <div><dt>{{own11}}</dt><dd>{{own11b}}</dd></div>
+      <div><dt>{{own12}}</dt><dd>{{own12b}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap picture" aria-labelledby="stats-title">
+    <div>
+      <h2 id="stats-title">{{statsTitle}}</h2>
+      <p>{{statsText}}</p>
+    </div>
+    <img src="/assets/stats{{suffix}}.png" width="1180" height="626" loading="lazy" alt="{{statsAlt}}">
+  </section>
+
+  <section class="wrap install" id="missions" aria-labelledby="install-title">
+    <h2 id="install-title">{{installTitle}}</h2>
+    <ol>
+      <li><h3>{{step1}}</h3><p>{{step1b}}</p><a class="button" href="/download">{{download}}</a></li>
+      <li><h3>{{step2}}</h3><p>{{step2b}}</p><p class="copy"><code>chrome://extensions</code><button type="button" data-copy="chrome://extensions" hidden>{{copy}}</button></p><p data-copy-status role="status"></p></li>
+      <li><h3>{{step3}}</h3><p>{{step3b}}</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap help" id="troubleshoot" aria-labelledby="help-title">
+    <h2 id="help-title">{{navHelp}}</h2>
+    <div>
+      <details><summary>{{help1}}</summary><p>{{help1b}}</p></details>
+      <details><summary>{{help2}}</summary><p>{{help2b}}</p></details>
+      <details><summary>{{help3}}</summary><p>{{help3b}}</p></details>
+      <details><summary>{{help4}}</summary><p>{{help4b}}</p></details>
+      <details><summary>{{help5}}</summary><p>{{help5b}}</p></details>
+      <details><summary>{{help6}}</summary><p>{{help6b}}</p></details>
+    </div>
+  </section>
+
+  <footer class="wall">
+    <div class="wrap"><span>{{footBy}}</span><a href="/privacy">{{footPrivacy}}</a><a href="/checksums/ShortStopper-{{version}}-SHA256.txt">{{footSum}}</a></div>
+    <nav class="wrap languages" aria-label="{{footLang}}"><!-- language links --></nav>
+  </footer>
+</body>
+</html>

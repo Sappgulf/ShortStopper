@@ -68,6 +68,12 @@ export function bumpBlocked(state, { amount = 1, sourceKey = null, date = new Da
   next.stats.days[t] = next.stats.days[t] || { total: 0, channels: {} };
   next.stats.days[t].total = (next.stats.days[t].total || 0) + add;
 
+  // The hour, for the pattern on the Stats page. Never the minute, or what it was.
+  const hour = date.getHours();
+  const day = next.stats.days[t];
+  day.hours ||= {};
+  day.hours[hour] = (day.hours[hour] || 0) + add;
+
   if (sourceKey) {
     const key = String(sourceKey);
     next.stats.days[t].channels[key] = (next.stats.days[t].channels[key] || 0) + add;
@@ -93,6 +99,7 @@ export function resetToday(state, date = new Date(), maxDays) {
   next.stats.days[t] = next.stats.days[t] || { total: 0, channels: {} };
   next.stats.days[t].total = 0;
   delete next.stats.days[t].ads;
+  delete next.stats.days[t].hours;
   next.stats.days[t].channels = {};
   pruneDays(next.stats.days, maxDays);
   return { state: next };
@@ -173,7 +180,7 @@ export function noteAllowed(state, date, maxDays, reason = "", planned = false) 
 
 const daysBefore = (date, n) => todayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - n));
 /** Whole days between two dates, whatever the clocks did in between. */
-const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+export const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /**
  * Days in a row, today included, on which blocking was never paused.
@@ -217,6 +224,44 @@ export function lastWeek(stats, date = new Date()) {
     clean: known.filter((day) => !day.allowed).length,
     known: known.length
   };
+}
+
+/** Short videos stopped in each hour of the day, over the given days. */
+export function hourCounts(days) {
+  const counts = Array(24).fill(0);
+  for (const day of days) for (const [hour, count] of Object.entries(day?.hours || {})) counts[hour] += count;
+  return counts;
+}
+
+const PATTERN = { days: 28, stops: 20, onDays: 5, hours: 3, share: 0.4 };
+
+/**
+ * The three hours in which most short videos were stopped, if they really stand
+ * out: at least 20 stops in four weeks, two in five of them then, on five days or more.
+ * @param {import("./settings.js").LocalState["stats"]} stats
+ * @param {Date} [date]
+ * @returns {{ days: number[], from: number, to: number, share: number } | null} hours of the day, `to` not included
+ */
+export function findPattern(stats, date = new Date()) {
+  const known = [];
+  for (let n = 0; n < PATTERN.days; n++) {
+    const at = new Date(date.getFullYear(), date.getMonth(), date.getDate() - n);
+    const hours = stats?.days?.[todayKey(at)]?.hours;
+    if (hours) known.push({ weekday: at.getDay(), hours });
+  }
+  const total = hourCounts(known).reduce((a, b) => a + b, 0);
+  if (total < PATTERN.stops) return null;
+  const inWindow = (day, from) => Array.from({ length: PATTERN.hours }, (_, i) => day.hours[(from + i) % 24] || 0).reduce((a, b) => a + b, 0);
+  let best = null;
+  for (let from = 0; from < 24; from++) {
+    const then = known.filter((day) => inWindow(day, from));
+    const count = then.reduce((sum, day) => sum + inWindow(day, from), 0);
+    if (then.length >= PATTERN.onDays && count > (best?.count || 0)) best = { from, count, then };
+  }
+  if (!best || best.count / total < PATTERN.share) return null;
+  const weekend = best.then.filter((day) => day.weekday % 6 === 0).length;
+  const days = weekend === 0 ? [1, 2, 3, 4, 5] : weekend === best.then.length ? [0, 6] : [0, 1, 2, 3, 4, 5, 6];
+  return { days, from: best.from, to: (best.from + PATTERN.hours) % 24, share: best.count / total };
 }
 
 /** Why feeds were opened, over the given days. */

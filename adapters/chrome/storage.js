@@ -10,7 +10,7 @@ import {
   packSettings,
   unpackSettings
 } from "../../storage/settings.js";
-import { takeMinutes, takeSingle } from "../../policy/time_policy.js";
+import { minutesOn, takeMinutes, takeSingle } from "../../policy/time_policy.js";
 import { bumpAds, bumpBlocked, ensureTodayState, keepSiteCountsOnly, markOldCounting, noteAllowed, resetToday, todayKey } from "../../storage/stats.js";
 
 export async function getSettings() {
@@ -100,8 +100,8 @@ export async function useSingleLocal(date = new Date()) {
 
 /** Use some of today's minutes. Only the time is kept, not what was watched. */
 export async function useMinutesLocal(ms, date = new Date()) {
-  const { dailyMinutes } = await getSettings();
-  const res = takeMinutes((await getLocal("allowance"))?.allowance, dailyMinutes, ms, date);
+  const minutes = minutesOn(await getSettings(), date);
+  const res = takeMinutes((await getLocal("allowance"))?.allowance, minutes, ms, date);
   if (ms) await setLocal({ allowance: res.allowance });
   return { leftMs: res.leftMs };
 }

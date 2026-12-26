@@ -12,10 +12,12 @@ function splitPath(pathname) {
   return normalizePath(pathname).toLowerCase().split("/").filter(Boolean);
 }
 
+/** One slash at the start: "//name" would be read as another website. */
+const onThisSite = (pathname) => normalizePath(pathname).replace(/^[/\\]+/, "/");
+
 /** The channel or profile a tab of short videos belongs to: /@name/shorts gives /@name. */
 function withoutTab(pathname) {
-  // One slash at the start: "//name" would be read as another website.
-  return normalizePath(pathname).replace(/^[/\\]+/, "/").replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
+  return onThisSite(pathname).replace(/\/(shorts|reels|reels_tab|clips)(\/.*)?$/i, "");
 }
 
 function hasPrefix(pathname, prefix) {
@@ -116,6 +118,9 @@ const IG_RESERVED = new Set([
   "tags",
   "locations"
 ]);
+
+/** First words of an address that are Instagram's own, not somebody's name. */
+const IG_NOT_NAMES = new Set([...IG_RESERVED, "about", "api", "challenge", "developer", "emails", "graphql", "legal", "notifications", "press", "privacy", "search", "threads", "web", "your_activity"]);
 
 /**
  * @param {string[]} parts
@@ -316,11 +321,29 @@ export function classifyRoute(siteId, url) {
   return singleId ? { ...policy, singleId, isFeed: false } : policy;
 }
 
+/**
+ * Whose page or video an address is, as "tiktok:name", when the address says so.
+ * @param {string} siteId
+ * @param {string} url
+ */
+export function creatorFromUrl(siteId, url) {
+  let parts;
+  try {
+    parts = splitPath(new URL(url).pathname);
+  } catch {
+    return null;
+  }
+  const [name = "", kind] = parts;
+  if (siteId === "tiktok") return /^@[a-z0-9._]{1,30}$/.test(name) ? `tiktok:${name.slice(1)}` : null;
+  if (siteId !== "instagram" || IG_NOT_NAMES.has(name) || !/^[a-z0-9._]{1,30}$/.test(name)) return null;
+  return !kind || ["reel", "reels", "p", "tagged"].includes(kind) ? `instagram:${name}` : null;
+}
+
 /** Pages on the optional sites that hold nothing but short videos. */
 function classifyVideoTab(siteId, pathname, search) {
   const parts = splitPath(pathname);
   const isClips = siteId === "twitch" && (parts.length === 2 || (parts[0] === "directory" && parts.length === 4)) && parts.at(-1) === "clips";
-  if (siteId === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: pathname };
+  if (siteId === "twitch" && parts[1] === "videos" && /[?&]filter=clips\b/.test(search)) return { action: "block", reason: "clips", convertUrl: onThisSite(pathname) };
   if (isClips) return { action: "block", reason: "clips", convertUrl: withoutTab(pathname) };
   if (siteId === "tumblr" && parts[0] === "explore" && parts[1] === "video") {
     return { action: "block", reason: "video_tab", convertUrl: "/explore/trending" };

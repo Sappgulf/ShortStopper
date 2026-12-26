@@ -38,6 +38,15 @@ h1 { font-size: clamp(42px, 7vw, 68px); max-width: 16ch; }
 .reasons .track { height: 14px; }
 .reasons i { display: block; height: 100%; background: var(--videos); }
 
+/* A day, hour by hour */
+#patternText { max-width: 60ch; margin-top: 6px; font-size: 18px; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 20px; border-bottom: 1px solid var(--edge); }
+.hours i { flex: 1; min-height: 2px; background: color-mix(in srgb, var(--videos) 35%, var(--page)); }
+.hours i.peak { background: var(--videos); }
+.hour-names { display: grid; grid-template-columns: repeat(4, 1fr); margin: 5px 0 16px; color: var(--quiet); }
+#pattern .btn { margin-top: 12px; }
+#patternStatus { margin-left: 4px; font-weight: 600; }
+
 dialog.ask.share { width: min(860px, calc(100% - 24px)); }
 .share canvas { display: block; width: 100%; height: auto; border-radius: 4px; margin: 6px 0 12px; }
 .share .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

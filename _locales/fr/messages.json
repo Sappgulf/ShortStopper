@@ -198,7 +198,7 @@
     "message": "Pubs"
   },
   "optChannels": {
-    "message": "Chaînes YouTube"
+    "message": "Créateurs autorisés"
   },
   "optHide": {
     "message": "Éléments à masquer"
@@ -282,7 +282,7 @@
     "message": "Masque les publications et bannières que YouTube, Instagram, Facebook, Pinterest et la recherche TikTok signalent comme pubs, et passe les pubs vidéo YouTube sans son en accéléré. Les publications et partenariats des créateurs restent. YouTube peut vous demander de désactiver ceci."
   },
   "optAllowed": {
-    "message": "Chaînes dont les Shorts restent ouverts"
+    "message": "Chaînes YouTube dont les Shorts restent ouverts"
   },
   "channelName": {
     "message": "Identifiant ou adresse de la chaîne"
@@ -369,7 +369,7 @@
     "message": "Réglages réinitialisés"
   },
   "privacyText": {
-    "message": "Rien ne quitte votre navigateur. Pas de compte, pas de serveur, pas de suivi. Vos réglages sont gardés dans le navigateur, qui les copie sur vos autres appareils si la synchronisation est active. Les totaux quotidiens et les raisons choisies restent sur cet appareil jusqu'à 90 jours, sans les pages, vidéos ou chaînes consultées."
+    "message": "Rien sur vous ne quitte votre navigateur. Il n'y a ni compte ni pistage, et rien ne passe par Internet sauf si vous activez les correctifs rapides. Vos réglages sont conservés dans votre navigateur, qui les copie sur vos autres appareils si sa synchronisation est activée. Les décomptes par jour et par heure, et les raisons choisies, restent sur cet appareil jusqu'à 90 jours, sans les pages, vidéos ou chaînes visitées."
   },
   "privacyShow": {
     "message": "Voir à quoi elle a accès"
@@ -718,5 +718,161 @@
   },
   "flagOpen": {
     "message": "$1 jours : pas encore"
+  },
+  "noticeMinute": {
+    "message": "Plus qu'une minute. Ensuite, les vidéos courtes se ferment."
+  },
+  "breatheTitle": {
+    "message": "Respirez un instant"
+  },
+  "breatheIn": {
+    "message": "Inspirez…"
+  },
+  "breatheOut": {
+    "message": "…et expirez lentement."
+  },
+  "lockBreatheName": {
+    "message": "Une respiration calme, 10 secondes"
+  },
+  "swapLead": {
+    "message": "Et si vous faisiez plutôt ça ?"
+  },
+  "swapAnother": {
+    "message": "Une autre idée"
+  },
+  "swapTitle": {
+    "message": "Ce que vous préféreriez faire"
+  },
+  "swapHelp": {
+    "message": "Enregistrez-en jusqu'à huit. L'écran de blocage vous en propose une."
+  },
+  "swapText": {
+    "message": "Idée"
+  },
+  "swapExample": {
+    "message": "Appeler papa"
+  },
+  "swapLink": {
+    "message": "Adresse (facultative)"
+  },
+  "swapAdd": {
+    "message": "Ajouter une idée"
+  },
+  "swapFull": {
+    "message": "Huit au maximum. Retirez-en une d'abord."
+  },
+  "strictToday": {
+    "message": "Aucune pause aujourd'hui."
+  },
+  "strictUntil": {
+    "message": "Aucune pause avant $1."
+  },
+  "strictOn": {
+    "message": "Heures sans pause"
+  },
+  "strictHelp": {
+    "message": "Pour les moments où vous craquez le plus. Ni pause, ni minutes du jour, ni autorisation, sur tous les sites que vous bloquez. Assouplir un réglage demande alors 30 secondes d'attente."
+  },
+  "popNoBreaks": {
+    "message": "Ce sont vos heures sans pause. Vous pouvez les modifier dans les options."
+  },
+  "popCreator": {
+    "message": "Autoriser les vidéos de $1"
+  },
+  "preTitle": {
+    "message": "Quel niveau de fermeté ?"
+  },
+  "preHelp": {
+    "message": "Choisissez un point de départ. Tout peut être modifié ensuite dans les options."
+  },
+  "preGentle": {
+    "message": "Doux"
+  },
+  "preGentleText": {
+    "message": "Vingt minutes de vidéos courtes par jour, après une respiration calme. Les vidéos envoyées par vos amis s'ouvrent."
+  },
+  "preBalanced": {
+    "message": "Équilibré"
+  },
+  "preBalancedText": {
+    "message": "Les fils restent fermés. Trois vidéos seules peuvent s'ouvrir par jour, et une respiration calme précède chaque pause."
+  },
+  "preStrict": {
+    "message": "Strict"
+  },
+  "preStrictText": {
+    "message": "Ni fils ni vidéos seules. Une pause demande une raison et 30 secondes d'attente."
+  },
+  "windName": {
+    "message": "Retirer chaque semaine"
+  },
+  "windNone": {
+    "message": "Rien"
+  },
+  "windPlan": {
+    "message": "Aujourd'hui : $1 minutes. Il n'en restera plus le $2."
+  },
+  "windDone": {
+    "message": "C'est fait : plus de minutes, et plus besoin."
+  },
+  "creTitle": {
+    "message": "Comptes Instagram et TikTok dont les vidéos restent ouvertes"
+  },
+  "creHelp": {
+    "message": "Leurs vidéos s'ouvrent, et la suivante, de quelqu'un d'autre, est de nouveau bloquée."
+  },
+  "creName": {
+    "message": "Nom ou adresse du compte"
+  },
+  "creAdd": {
+    "message": "Ajouter un compte"
+  },
+  "creInvalid": {
+    "message": "Saisissez un compte comme @nom, ou son adresse."
+  },
+  "creThere": {
+    "message": "Ce compte est déjà dans la liste."
+  },
+  "ytTitle": {
+    "message": "Ce qui vous retient sur YouTube"
+  },
+  "ytHelp": {
+    "message": "Désactivé sauf si vous le voulez. La recherche, les abonnements et les vidéos restent."
+  },
+  "ytHome": {
+    "message": "Masquer les suggestions de la page d'accueil"
+  },
+  "ytEnd": {
+    "message": "Masquer les suggestions à la fin d'une vidéo"
+  },
+  "ytAutoplay": {
+    "message": "Désactiver la lecture automatique"
+  },
+  "fixName": {
+    "message": "Recevoir les correctifs rapides"
+  },
+  "fixHelp": {
+    "message": "Quand un site change et que le blocage ne marche plus, une réparation peut arriver avant la prochaine mise à jour. Avec cette option, ShortStopper récupère une fois par jour une petite liste publique sur son propre site. Il n'envoie rien sur vous, et la liste peut seulement masquer ou bloquer davantage, jamais exécuter du code. Désactivé sauf si vous le voulez."
+  },
+  "patTitle": {
+    "message": "À quel moment"
+  },
+  "patWeekdays": {
+    "message": "$1 % de vos arrêts des quatre dernières semaines ont eu lieu en semaine, entre $2 et $3."
+  },
+  "patWeekend": {
+    "message": "$1 % de vos arrêts des quatre dernières semaines ont eu lieu le week-end, entre $2 et $3."
+  },
+  "patEveryDay": {
+    "message": "$1 % de vos arrêts des quatre dernières semaines ont eu lieu entre $2 et $3."
+  },
+  "patHelp": {
+    "message": "Vous pouvez fermer ces heures pour de bon : ni pause, ni minutes du jour, ni autorisation. Vous pouvez les modifier dans les options."
+  },
+  "patButton": {
+    "message": "Aucune pause à ces heures"
+  },
+  "patDone": {
+    "message": "C'est réglé. Aucune pause à ces heures."
   }
 }

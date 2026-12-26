@@ -13,20 +13,29 @@
  * @property {Schedule} schedule
  * @property {Record<string, Schedule>} siteSchedules a site with its own hours. With `on` false it is always blocked.
  * @property {number} dailyMinutes minutes a day the feeds may be open, 0 for none
+ * @property {number} windDown how many of those minutes go each week, 0 for none
+ * @property {string} windDownFrom the day that began, YYYY-MM-DD
+ * @property {Schedule} strict hours without breaks: no pause, no minutes, nothing to allow
  * @property {boolean} askReason ask why before a feed is opened
  * @property {string} blockMessage the person's own words on the block screen
  * @property {string} blockLink and somewhere to go instead
- * @property {"off" | "wait" | "phrase"} lock a hurdle before blocking can be weakened
+ * @property {Array<{ text: string, link: string }>} swaps things to do instead, one of which the block screen suggests
+ * @property {"off" | "breathe" | "wait" | "phrase"} lock a hurdle before blocking can be weakened
+ * @property {boolean} hideYtHome YouTube's home feed, off unless chosen
+ * @property {boolean} hideYtEnd the suggestions over the end of a video
+ * @property {boolean} stopYtAutoplay
+ * @property {boolean} quickFixes look once a day for repairs to the blocking. The only thing that goes online.
  * @property {number} minutesPerStop used only for the time estimate on the Stats page
  * @property {string[]} channelWhitelist
  * @property {Record<string, "hide" | "redirect" | "both" | "off">} channelOverrides
+ * @property {string[]} creators "instagram:name" or "tiktok:name", whose videos stay open
  */
 
 /**
  * @typedef {Object} LocalState
  * @property {string} blockedDate
  * @property {number} blockedTotal
- * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number>, allowed?: number, reasons?: Record<string, number> }>, oldCountUntil?: string, since?: string, lastAllowed?: string, best?: number }} stats
+ * @property {{ days: Record<string, { total: number, channels: Record<string, number>, ads?: Record<string, number>, hours?: Record<string, number>, allowed?: number, reasons?: Record<string, number> }>, oldCountUntil?: string, since?: string, lastAllowed?: string, best?: number }} stats
  */
 
 /**
@@ -53,6 +62,9 @@ export const SITES = [
 export const MAX_DAYS = 90;
 export const MAX_CHANNELS = 500;
 export const MAX_MESSAGE = 120;
+export const MAX_SWAPS = 8;
+export const MAX_SWAP = 60;
+export const LOCKS = ["off", "breathe", "wait", "phrase"];
 /** What someone can answer when asked why they open a feed. */
 export const REASONS = ["bored", "habit", "friend", "work"];
 const MAX_KEY_LENGTH = 60;
@@ -75,14 +87,23 @@ export const DEFAULT_SETTINGS = {
   schedule: { on: false, days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00" },
   siteSchedules: {},
   dailyMinutes: 0,
+  windDown: 0,
+  windDownFrom: "",
+  strict: { on: false, days: [1, 2, 3, 4, 5], from: "21:00", to: "23:59" },
   askReason: false,
   blockMessage: "",
   blockLink: "",
+  swaps: [],
+  hideYtHome: false,
+  hideYtEnd: false,
+  stopYtAutoplay: false,
+  quickFixes: false,
   lock: "off",
   minutesPerStop: 5,
 
   channelWhitelist: [],
-  channelOverrides: {}
+  channelOverrides: {},
+  creators: []
 };
 
 export const TOGGLE_KEYS = Object.keys(DEFAULT_SETTINGS).filter((key) => typeof DEFAULT_SETTINGS[key] === "boolean");
@@ -98,6 +119,13 @@ export const DEFAULT_LOCAL_STATE = {
 // allowlist always applies, so its separate switch is gone too.
 export const RETIRED_SYNC_KEYS = ["strictRedirect", "adBlockEnabled", "adblockInsights", "whitelistMode"];
 export const RETIRED_LOCAL_KEYS = ["adblockHistory"];
+
+/** The starting points on the welcome page. Sites and ads are chosen apart from them. */
+export const PRESETS = {
+  gentle: { singleVideos: "any", dailyMinutes: 20, windDown: 0, windDownFrom: "", lock: "breathe", askReason: false },
+  balanced: { singleVideos: "limit", singleLimit: 3, dailyMinutes: 0, windDown: 0, windDownFrom: "", lock: "breathe", askReason: false },
+  strict: { singleVideos: "off", dailyMinutes: 0, windDown: 0, windDownFrom: "", lock: "wait", askReason: true }
+};
 
 export const VALID_CHANNEL_MODES = new Set(["hide", "redirect", "both", "off"]);
 
@@ -117,8 +145,7 @@ const whole = (value, min, max, fallback) =>
 const clock = (value, fallback) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback);
 const isKey = (value) => typeof value === "string" && value.length > 0 && value.length <= MAX_KEY_LENGTH;
 
-function sanitizeSchedule(raw) {
-  const base = DEFAULT_SETTINGS.schedule;
+function sanitizeSchedule(raw, base = DEFAULT_SETTINGS.schedule) {
   const value = raw && typeof raw === "object" ? raw : base;
   const days = Array.isArray(value.days) ? value.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : base.days;
   return {
@@ -145,6 +172,15 @@ export function cleanLink(value) {
   }
 }
 
+const words = (value, length) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "");
+
+function sanitizeSwaps(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((swap) => ({ text: words(swap?.text, MAX_SWAP), link: cleanLink(swap?.link) })).filter((swap) => swap.text).slice(0, MAX_SWAPS);
+}
+
+export const CREATOR = /^(instagram|tiktok):[a-z0-9._]{1,30}$/;
+
 /**
  * @param {Partial<Settings> | null | undefined} raw
  * @returns {Settings}
@@ -164,14 +200,22 @@ export function sanitizeSettings(raw) {
     schedule: sanitizeSchedule(merged.schedule),
     siteSchedules: sanitizeSiteSchedules(merged.siteSchedules),
     dailyMinutes: whole(merged.dailyMinutes, 0, 120, 0),
-    blockMessage: typeof merged.blockMessage === "string" ? merged.blockMessage.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE) : "",
+    windDown: whole(merged.windDown, 0, 60, 0),
+    windDownFrom: /^\d{4}-\d\d-\d\d$/.test(merged.windDownFrom) && !Number.isNaN(Date.parse(merged.windDownFrom)) ? merged.windDownFrom : "",
+    strict: sanitizeSchedule(merged.strict, DEFAULT_SETTINGS.strict),
+    blockMessage: words(merged.blockMessage, MAX_MESSAGE),
     blockLink: cleanLink(merged.blockLink),
-    lock: oneOf(merged.lock, ["off", "wait", "phrase"], "off"),
+    swaps: sanitizeSwaps(merged.swaps),
+    quickFixes: merged.quickFixes === true, // going online takes a clear yes
+    lock: oneOf(merged.lock, LOCKS, "off"),
     minutesPerStop: whole(merged.minutesPerStop, 1, 60, DEFAULT_SETTINGS.minutesPerStop),
     channelWhitelist: Array.isArray(merged.channelWhitelist)
       ? [...new Set(merged.channelWhitelist.filter(isKey))].slice(0, MAX_CHANNELS)
       : [],
-    channelOverrides: overrides
+    channelOverrides: overrides,
+    creators: Array.isArray(merged.creators)
+      ? [...new Set(merged.creators.filter((key) => CREATOR.test(key)))].slice(0, MAX_CHANNELS)
+      : []
   };
 }
 
@@ -179,7 +223,7 @@ export function sanitizeSettings(raw) {
 // passes. Lists are therefore spread over several items: name, name_1, name_2…
 const PARTS = 6;
 const PART_BYTES = 7000;
-const LISTS = ["channelWhitelist", "channelOverrides"];
+const LISTS = ["channelWhitelist", "channelOverrides", "creators"];
 const partName = (name, n) => (n ? `${name}_${n}` : name);
 const bytes = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
 
@@ -227,7 +271,7 @@ export function unpackSettings(stored) {
   const whole = { ...stored };
   for (const name of LISTS) {
     const parts = Array.from({ length: PARTS }, (_, n) => stored?.[partName(name, n)]).filter(Boolean);
-    whole[name] = name === "channelWhitelist"
+    whole[name] = name !== "channelOverrides"
       ? parts.filter(Array.isArray).flat()
       : Object.assign({}, ...parts.filter((part) => typeof part === "object"));
   }

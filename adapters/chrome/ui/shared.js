@@ -1,6 +1,7 @@
 import { t } from "../../../platform/i18n.js";
 import { addAccessChangeListener, createTab, getVersion, permissionsGetAll, requestAccess, sendRuntimeMessage } from "../../../platform/chrome.js";
 import { isWeaker } from "../../../policy/lock_policy.js";
+import { isStrict } from "../../../policy/time_policy.js";
 import { SITES } from "../../../storage/settings.js";
 import { askBefore } from "../../../ui/lock.js";
 import { saveSettings } from "../storage.js";
@@ -58,7 +59,7 @@ export const sitesOf = (kind) => SITES.filter((site) => site.kind === kind);
 
 /**
  * Ask why, and with the focus lock on wait or type, before blocking lets go.
- * @param {{ reason?: boolean, lock?: "off" | "wait" | "phrase" }} steps
+ * @param {{ reason?: boolean, lock?: import("../../../ui/lock.js").Lock }} steps
  * @returns {Promise<{ ok: boolean, reason?: string }>} not ok when given up
  */
 export function passGate({ reason = false, lock = "off" }) {
@@ -69,7 +70,7 @@ export function passGate({ reason = false, lock = "off" }) {
     dialog.setAttribute("aria-labelledby", "askTitle");
     const title = document.createElement("h2");
     title.id = "askTitle";
-    title.textContent = t(reason ? "reasonTitle" : "lockTitle");
+    title.textContent = t(reason ? "reasonTitle" : lock === "breathe" ? "breatheTitle" : "lockTitle");
     const step = document.createElement("div");
     const cancel = document.createElement("button");
     cancel.type = "button";
@@ -99,7 +100,9 @@ export function passGate({ reason = false, lock = "off" }) {
  * @returns {Promise<"saved" | "kept" | "failed" | "denied">}
  */
 export async function change(settings, patch) {
-  if (isWeaker(settings, patch) && !(await passGate({ lock: settings.lock })).ok) return "kept";
+  // Hours without breaks can be ended early, but not on a whim.
+  const lock = settings.enabled && isStrict(settings) && ["off", "breathe"].includes(settings.lock) ? "wait" : settings.lock;
+  if (isWeaker(settings, patch) && !(await passGate({ lock })).ok) return "kept";
   const ask = SITES.filter((site) => site.origin && patch[site.key] && !given.has(site.origin));
   // Saved first, because the browser's question can close the popup that asked it.
   // Both start in the same moment, because Firefox only asks right after a click.

@@ -198,7 +198,7 @@
     "message": "Anúncios"
   },
   "optChannels": {
-    "message": "Canais do YouTube"
+    "message": "Criadores permitidos"
   },
   "optHide": {
     "message": "O que ocultar"
@@ -282,7 +282,7 @@
     "message": "Oculta posts e banners que YouTube, Instagram, Facebook, Pinterest e a busca do TikTok marcam como anúncios, e passa os anúncios em vídeo do YouTube sem som e em alta velocidade. Posts e parcerias pagas dos criadores ficam. O YouTube pode pedir que você desative isso."
   },
   "optAllowed": {
-    "message": "Canais cujos Shorts continuam abertos"
+    "message": "Canais do YouTube cujos Shorts continuam abertos"
   },
   "channelName": {
     "message": "Nome ou endereço do canal"
@@ -369,7 +369,7 @@
     "message": "Configurações redefinidas"
   },
   "privacyText": {
-    "message": "Nada sai do seu navegador. Não há conta, servidor nem rastreamento. Suas configurações ficam no navegador, que as copia para seus outros dispositivos se a sincronização estiver ativa. As contagens diárias e os motivos escolhidos ficam neste dispositivo por até 90 dias, sem as páginas, vídeos ou canais que você visitou."
+    "message": "Nada sobre você sai do seu navegador. Não há conta nem rastreamento, e nada usa a internet a menos que você ligue os consertos rápidos. Suas configurações ficam no navegador, que as copia para seus outros dispositivos se a sincronização estiver ligada. As contagens de cada dia e hora, e os motivos que você escolheu, ficam neste dispositivo por até 90 dias, sem as páginas, os vídeos ou os canais que você visitou."
   },
   "privacyShow": {
     "message": "Mostrar o que ela pode acessar"
@@ -718,5 +718,161 @@
   },
   "flagOpen": {
     "message": "$1 dias: ainda não"
+  },
+  "noticeMinute": {
+    "message": "Falta um minuto. Depois os vídeos curtos fecham."
+  },
+  "breatheTitle": {
+    "message": "Respire uma vez"
+  },
+  "breatheIn": {
+    "message": "Inspire…"
+  },
+  "breatheOut": {
+    "message": "…e solte o ar devagar."
+  },
+  "lockBreatheName": {
+    "message": "Uma respiração calma, 10 segundos"
+  },
+  "swapLead": {
+    "message": "Que tal isto?"
+  },
+  "swapAnother": {
+    "message": "Outra ideia"
+  },
+  "swapTitle": {
+    "message": "Coisas que você prefere fazer"
+  },
+  "swapHelp": {
+    "message": "Salve até oito. A tela de bloqueio sugere uma delas."
+  },
+  "swapText": {
+    "message": "Ideia"
+  },
+  "swapExample": {
+    "message": "Ligar para o pai"
+  },
+  "swapLink": {
+    "message": "Endereço (opcional)"
+  },
+  "swapAdd": {
+    "message": "Adicionar ideia"
+  },
+  "swapFull": {
+    "message": "O máximo é oito. Remova uma antes."
+  },
+  "strictToday": {
+    "message": "Sem pausas hoje."
+  },
+  "strictUntil": {
+    "message": "Sem pausas até: $1."
+  },
+  "strictOn": {
+    "message": "Horas sem pausas"
+  },
+  "strictHelp": {
+    "message": "Para os momentos em que você mais escorrega. Sem pausa, sem minutos diários e sem nada para permitir, em todos os sites que você bloqueia. Mudar uma configuração exige então esperar 30 segundos."
+  },
+  "popNoBreaks": {
+    "message": "Estas são suas horas sem pausas. Você pode mudá-las em Opções."
+  },
+  "popCreator": {
+    "message": "Permitir vídeos de $1"
+  },
+  "preTitle": {
+    "message": "Quão firme deve ser?"
+  },
+  "preHelp": {
+    "message": "Escolha um ponto de partida. Depois você pode mudar tudo em Opções."
+  },
+  "preGentle": {
+    "message": "Suave"
+  },
+  "preGentleText": {
+    "message": "Vinte minutos de vídeos curtos por dia, depois de uma respiração calma. Vídeos que amigos enviam abrem."
+  },
+  "preBalanced": {
+    "message": "Equilibrado"
+  },
+  "preBalancedText": {
+    "message": "Os feeds ficam fechados. Três vídeos avulsos por dia podem abrir, e uma respiração calma vem antes de cada pausa."
+  },
+  "preStrict": {
+    "message": "Rigoroso"
+  },
+  "preStrictText": {
+    "message": "Sem feeds e sem vídeos avulsos. Uma pausa exige um motivo e 30 segundos de espera."
+  },
+  "windName": {
+    "message": "Tirar a cada semana"
+  },
+  "windNone": {
+    "message": "Nada"
+  },
+  "windPlan": {
+    "message": "Hoje são $1 minutos. Eles acabam de vez em $2."
+  },
+  "windDone": {
+    "message": "Você conseguiu: não há mais minutos, nem precisa."
+  },
+  "creTitle": {
+    "message": "Contas do Instagram e do TikTok cujos vídeos continuam abertos"
+  },
+  "creHelp": {
+    "message": "Os vídeos delas abrem, e o próximo de outra pessoa volta a ser bloqueado."
+  },
+  "creName": {
+    "message": "Nome ou endereço da conta"
+  },
+  "creAdd": {
+    "message": "Adicionar conta"
+  },
+  "creInvalid": {
+    "message": "Digite uma conta como @nome ou o endereço dela."
+  },
+  "creThere": {
+    "message": "Essa conta já está na lista."
+  },
+  "ytTitle": {
+    "message": "O que prende você no YouTube"
+  },
+  "ytHelp": {
+    "message": "Desligado, a menos que você queira. Busca, inscrições e os próprios vídeos continuam."
+  },
+  "ytHome": {
+    "message": "Ocultar as sugestões da página inicial"
+  },
+  "ytEnd": {
+    "message": "Ocultar as sugestões no fim de um vídeo"
+  },
+  "ytAutoplay": {
+    "message": "Desligar a reprodução automática"
+  },
+  "fixName": {
+    "message": "Receber consertos rápidos"
+  },
+  "fixHelp": {
+    "message": "Quando um site muda e o bloqueio para de funcionar, um conserto pode chegar antes da próxima atualização. Com isto ligado, o ShortStopper busca uma vez por dia uma pequena lista pública no próprio site. Ele não envia nada sobre você, e a lista só pode ocultar ou bloquear mais, nunca executar código. Desligado, a menos que você queira."
+  },
+  "patTitle": {
+    "message": "Quando acontece"
+  },
+  "patWeekdays": {
+    "message": "$1% das suas paradas nas últimas quatro semanas foram em dias úteis, entre $2 e $3."
+  },
+  "patWeekend": {
+    "message": "$1% das suas paradas nas últimas quatro semanas foram no fim de semana, entre $2 e $3."
+  },
+  "patEveryDay": {
+    "message": "$1% das suas paradas nas últimas quatro semanas foram entre $2 e $3."
+  },
+  "patHelp": {
+    "message": "Você pode fechar essas horas de vez: sem pausa, sem minutos diários e sem nada para permitir. Você pode mudá-las em Opções."
+  },
+  "patButton": {
+    "message": "Sem pausas nesses horários"
+  },
+  "patDone": {
+    "message": "Pronto. Sem pausas nesses horários."
   }
 }

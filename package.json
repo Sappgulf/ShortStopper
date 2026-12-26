@@ -8,6 +8,7 @@
     "test": "node scripts/test-policy.mjs && node scripts/test_fixes.mjs && node scripts/test-rules.mjs && node scripts/locale-check.mjs && node scripts/accuracy-check.mjs && node scripts/store-check.mjs && node scripts/privacy-check.mjs && node scripts/test-integration-smoke.mjs",
     "test:browser": "node scripts/test-extension-browser.mjs",
     "pictures": "node scripts/store-pictures.mjs",
+    "pictures:app-store": "node scripts/app-store-pictures.mjs",
     "check:live": "node scripts/live-check.mjs",
     "package:store": "bash scripts/package-chrome.sh --store",
     "package:browsers": "node scripts/package-browsers.mjs"
